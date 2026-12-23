@@ -13,7 +13,7 @@ struct GrayIconButton: View {
     var width: CGFloat = 50
     var height: CGFloat = 42
     /// Moves the picture off the center, where the hybrid draws it.
-    var imageOffset = CGSize(width: 0, height: 1.5)
+    var imageOffset = CGSize(width: 0, height: 2)
     var label: String
     var action: () -> Void
 
@@ -64,7 +64,7 @@ struct TileButton: View {
                 .overlay(alignment: .topLeading) {
                     if count > 0 { CountBadge(count: count).offset(x: -badgeInset, y: -9) }
                 }
-            Text(caption).ionicFont(14, .semibold).foregroundStyle(Palette.tileCaption).offset(x: captionOffset)
+            Text(caption).ionicFont(14, .semibold).foregroundStyle(Palette.tileCaption).offset(x: captionOffset, y: 0.67)
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(caption)

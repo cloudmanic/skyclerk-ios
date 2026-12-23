@@ -9,21 +9,33 @@ import XCTest
 
 /// Base for the tests of the entry, label and receipt screens.
 class EntryUITestCase: HomeUITestCase {
-    /// Opens a screen directly, on sample data or as the given user of the test server.
-    func open(_ screen: String, as server: TestServer?) {
+    /// Opens a screen directly, on sample data or as the given user of the test server. Sample data can hold back one answer.
+    func open(_ screen: String, as server: TestServer?, holding request: String? = nil) {
+        launch(screen, with: server.map { ["SKYCLERK_EMAIL": $0.email, "SKYCLERK_PASSWORD": $0.password] }, holding: request)
+    }
+
+    /// Opens a screen as the shared user of the test server, for tests that only look.
+    func openAsSampleUser(_ screen: String) throws {
+        try XCTSkipUnless(usesServer, "Needs SERVER=local.")
+        let account = ProcessInfo.processInfo.environment.filter { ["SKYCLERK_EMAIL", "SKYCLERK_PASSWORD"].contains($0.key) && !$0.value.isEmpty }
+        try XCTSkipUnless(account.count == 2, "Set SKYCLERK_EMAIL and SKYCLERK_PASSWORD to sign in on a server.")
+        launch(screen, with: account)
+    }
+
+    /// Starts the app on a screen, signed in with an account, or on sample data without one.
+    private func launch(_ screen: String, with account: [String: String]?, holding request: String? = nil) {
         let environment = ProcessInfo.processInfo.environment
-        var values = ["SKYCLERK_RESET": "1", "SKYCLERK_SCREEN": screen]
-        if let server {
+        var values = account ?? ["SKYCLERK_DEMO": "1"]
+        values["SKYCLERK_RESET"] = "1"
+        values["SKYCLERK_SCREEN"] = screen
+        values["SKYCLERK_DEMO_HOLD"] = request
+        if account != nil {
             for name in ["SKYCLERK_SERVER_URL", "SKYCLERK_CLIENT_ID", "SKYCLERK_TURNSTILE_TOKEN"] { values[name] = environment[name] }
-            values["SKYCLERK_EMAIL"] = server.email
-            values["SKYCLERK_PASSWORD"] = server.password
-        } else {
-            values["SKYCLERK_DEMO"] = "1"
         }
         app.launchEnvironment = values
         app.launch()
         waitFor(element("back"), timeout: 30)
-        if server != nil { allowLocation() }
+        if account != nil { allowLocation() }
     }
 
     /// A fresh user when the run has a server, otherwise nil for sample data.
@@ -50,15 +62,14 @@ class EntryUITestCase: HomeUITestCase {
         element("keyboard-done").tap()
     }
 
-    /// Picks rows in the alert that a button opens and keeps a picture under a name.
-    func pick(_ rows: [String], from button: String, screenshot: String) {
+    /// Picks rows in the alert that a button opens.
+    func pick(_ rows: [String], from button: String) {
         app.buttons[button].firstMatch.tap()
         for row in rows {
             let choice = element("alert").buttons[row]
             waitFor(choice)
             choice.tap()
         }
-        attachScreenshot(screenshot)
         closeAlert("Select")
     }
 

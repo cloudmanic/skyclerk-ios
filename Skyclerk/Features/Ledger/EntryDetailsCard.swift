@@ -35,6 +35,7 @@ private struct EntryCardHeader: View {
                 .font(.system(size: 12, weight: .bold))
                 .tracking(0.4)
                 .foregroundStyle(Palette.cardText)
+                .offset(y: 0.34)
                 .frame(minHeight: 15)
                 .accessibilityIdentifier("entry-contact")
             // Keeps its place when empty, because the hybrid leaves the gap too.
@@ -69,6 +70,7 @@ private struct EntryDetailRow: View {
             Text(value).foregroundStyle(Palette.noteText)
         }
         .ionicFont(17)
+        .offset(y: 0.34)
         .padding(.vertical, 1.5)
         .padding(.trailing, 16)
         .frame(minHeight: 43)

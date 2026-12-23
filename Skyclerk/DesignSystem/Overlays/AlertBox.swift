@@ -20,9 +20,10 @@ struct AlertBox: View {
                     .ionicFont(17, .semibold)
                     .multilineTextAlignment(.center)
                     .frame(minHeight: 20.4)
-                    .padding(.top, 20)
+                    // A third of a point short of Ionic's 20 and 7, which is how browsers round them.
+                    .padding(.top, 19.67)
                     .padding(.horizontal, 16)
-                    .padding(.bottom, 7)
+                    .padding(.bottom, 6.67)
                     .accessibilityAddTraits(.isHeader)
                 messageText
                 content
@@ -36,9 +37,17 @@ struct AlertBox: View {
         .foregroundStyle(.black)
         .background(Color(hex: 0xF9F9F9))
         .clipShape(.rect(cornerRadius: 13, style: .circular))
+        // Browsers round a box with a scrolling or an empty list up to the next pixel.
+        .offset(y: isPixelHigher ? -0.34 : 0)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
         .accessibilityIdentifier("alert")
+    }
+
+    /// Whether the box holds a list that scrolls or has no rows.
+    private var isPixelHigher: Bool {
+        guard model.content == .radio || model.content == .checkboxes else { return false }
+        return model.options.isEmpty || model.options.count > 5
     }
 
     @ViewBuilder private var messageText: some View {
@@ -49,6 +58,7 @@ struct AlertBox: View {
                     // CSS lines are 16 points high here, half a point more than the system's.
                     .lineSpacing(0.5)
                     .multilineTextAlignment(.center)
+                    .offset(y: 0.67)
                     .frame(maxWidth: .infinity)
                     .padding(.horizontal, 16)
                     .padding(.bottom, 21.5)
@@ -69,9 +79,11 @@ struct AlertBox: View {
             .padding(.top, 10)
             .padding(.horizontal, 16)
             .padding(.bottom, 21)
+        case .radio where model.options.isEmpty, .checkboxes where model.options.isEmpty:
+            EmptyView()
         case .radio, .checkboxes:
             Self.line.frame(height: Metrics.hairline)
-            CappedScroll(maxHeight: 239) {
+            CappedScroll(maxHeight: 239.34) {
                 LazyVStack(spacing: 0) {
                     ForEach(model.options.indices, id: \.self) { option($0) }
                 }
@@ -96,6 +108,7 @@ struct AlertBox: View {
                     .ionicFont(14)
                     .foregroundStyle(isRadio && isOn ? Palette.primary : .black)
                     .lineLimit(1)
+                    .offset(y: 1)
                     .padding(.horizontal, 13)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if isRadio {
@@ -120,6 +133,7 @@ struct AlertBox: View {
                 .ionicFont(17, index == model.buttons.count - 1 ? .bold : .regular)
                 .foregroundStyle(Palette.primary)
                 .lineLimit(1)
+                .offset(y: 0.9)
                 .padding(.horizontal, 6)
                 .frame(maxWidth: .infinity)
                 .frame(height: 44)
@@ -170,7 +184,7 @@ private struct CheckCircle: View {
         Circle()
             .fill(isOn ? Palette.primary : .white)
             .overlay { Circle().strokeBorder(isOn ? Palette.primary : Palette.hairline, lineWidth: 1) }
-            .overlay { Tick(size: CGSize(width: 5, height: 12), thickness: 1).fill(.white).offset(y: -1).opacity(isOn ? 1 : 0) }
+            .overlay { Tick(size: CGSize(width: 5, height: 12), thickness: 1).fill(.white).offset(x: 0.5, y: -1).opacity(isOn ? 1 : 0) }
             .frame(width: 24, height: 24)
     }
 }

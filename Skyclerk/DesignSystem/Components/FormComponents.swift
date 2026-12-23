@@ -32,7 +32,7 @@ struct FormTitle: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 8) {
-            if let icon { Image(icon) }
+            if let icon { Image(icon).offset(y: -2 / 3) }
             text.ionicFont(size, .bold)
         }
         .foregroundStyle(color)
@@ -141,6 +141,8 @@ struct DateField: View {
             Text(DateText.field(date))
                 .ionicFont(17)
                 .foregroundStyle(.black)
+                // The hybrid lines the date up with the shorter amount field beside it.
+                .offset(y: -1.4)
                 .padding(.horizontal, 8)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .frame(height: Metrics.dateFieldHeight)

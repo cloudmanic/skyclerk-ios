@@ -48,10 +48,11 @@ struct LabelsView: View {
         Button(action: save) {
             HStack(spacing: 5) {
                 Image(.saveLabel)
-                Text("SAVE LABEL")
+                Text("SAVE LABEL").offset(y: 0.67)
             }
         }
         .buttonStyle(GradientButtonStyle(gradient: .lightGray, glows: false))
+        .offset(x: 0.4)
         .containerRelativeFrame(.horizontal) { width, _ in max(0, width - 64) * 0.7 }
         .padding(.top, 20)
         .padding(.bottom, 4)
@@ -110,7 +111,7 @@ private struct LabelRow: View {
             HStack(spacing: 8) {
                 Text(name).ionicFont(16, .semibold).foregroundStyle(Palette.formLabel).lineLimit(1)
                 Spacer(minLength: 0)
-                Image(isOn ? .checkLight : .checkDark).frame(width: 44)
+                Image(isOn ? .checkLight : .checkDark).offset(y: 0.34).frame(width: 44)
             }
             .padding(.leading, 16)
             .frame(height: 44)

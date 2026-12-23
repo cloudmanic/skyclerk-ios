@@ -29,7 +29,7 @@ final class EntryEndToEndTests: EndToEndTestCase {
         element("alert").buttons["Cascade Design Co"].tap()
         closeAlert("Select")
         waitForValue("Cascade Design Co", of: "Contact Name")
-        pick(["Commissions & Fees"], from: "Categories", screenshot: "e2e-expense-categories")
+        pick(["Commissions & Fees"], from: "Categories")
 
         element("Date").tap()
         waitFor(app.buttons["Done"])

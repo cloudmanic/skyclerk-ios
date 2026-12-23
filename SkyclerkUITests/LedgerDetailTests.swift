@@ -26,7 +26,6 @@ final class LedgerDetailTests: EntryUITestCase {
         XCTAssertEqual(element("entry-Note").value as? String, note)
         waitFor(element("entry-map"))
         XCTAssertFalse(element("attachment-0").exists)
-        attachScreenshot("Entry with map")
         element("back").tap()
         waitFor(element("tab-Settings"))
     }
@@ -43,7 +42,6 @@ final class LedgerDetailTests: EntryUITestCase {
             XCTAssertEqual(element("attachment-0").frame.width, size, accuracy: 0.5)
             XCTAssertEqual(element("entry-contact").label, "JANE DOE")
             XCTAssertFalse(element("entry-map").exists)
-            attachScreenshot("Entry with \(count) files")
         }
     }
 
@@ -69,7 +67,6 @@ final class LedgerDetailTests: EntryUITestCase {
         open("ledger/\(id)", as: server)
         app.buttons["Delete Entry"].tap()
         waitFor(app.staticTexts["Are you sure you want to delete this ledger entry?"])
-        attachScreenshot("Delete confirm")
         closeAlert("No, just joking.")
         XCTAssertTrue(app.buttons["Delete Entry"].exists)
         app.buttons["Delete Entry"].tap()

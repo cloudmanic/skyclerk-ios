@@ -43,10 +43,11 @@ struct LedgerEditorView: View {
         Button { Task { await save() } } label: {
             HStack(spacing: 5) {
                 Image(kind == .income ? .addIncomeIcon : .addExpenseIcon)
-                Text(kind.addTitle.uppercased())
+                Text(kind.addTitle.uppercased()).offset(y: 0.34)
             }
         }
         .buttonStyle(GradientButtonStyle(gradient: kind == .income ? .success : .danger, glows: false))
+        .offset(x: 0.4)
         .containerRelativeFrame(.horizontal) { width, _ in max(0, width - 64) * 0.7 }
         .padding(.top, 25)
         .padding(.bottom, 4)
