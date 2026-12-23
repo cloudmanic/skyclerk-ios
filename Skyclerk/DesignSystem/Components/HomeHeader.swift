@@ -47,6 +47,7 @@ struct SegmentBar: View {
                         .darkTextShadow()
                         .lineLimit(1)
                         .padding(.horizontal, 10)
+                        .offset(y: -2 / 3)
                         .frame(maxWidth: .infinity)
                         .frame(height: 32)
                         .background(tab == selection ? Palette.segmentSelected : .clear, in: .rect(cornerRadius: 5, style: .circular))

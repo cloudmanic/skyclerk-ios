@@ -33,6 +33,8 @@ struct ButtonGradient: Sendable {
     static let footerSuccess = ButtonGradient(normal: (0x678250, 0x77965C), pressed: (0x4D6439, 0x597541))
     static let footerDanger = ButtonGradient(normal: (0xA73632, 0xBD4743), pressed: (0x80211E, 0xA0322F))
 
-    /// The bar behind the profit and loss total.
-    static let profitBar = LinearGradient(colors: [.black, Color(hex: 0x262626)], startPoint: .bottom, endPoint: .top)
+    /// The bar behind the profit and loss total. Blended in plain RGB like CSS; the default blend darkens too soon.
+    static var profitBar: some ShapeStyle {
+        .linearGradient(Gradient(colors: [.black, Color(hex: 0x262626)]).colorSpace(.device), startPoint: .bottom, endPoint: .top)
+    }
 }
