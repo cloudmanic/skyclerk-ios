@@ -151,6 +151,11 @@ final class EntryScreenshotTests: EntryUITestCase {
         let server = try await requiredUser()
         for name in ["Client A", "Marketing", "Tax Deductible", "Travel"] { try await server.addLabel(name) }
         open("upload-receipt", as: server)
+        // Back in through the tab, which is where the app returns to after sending.
+        element("back").tap()
+        waitFor(element("tab-Snap!Clerk"))
+        element("tab-Snap!Clerk").tap()
+        app.buttons["Upload New Receipt"].tap()
         waitFor(element("receipt-labels"))
         settleAndShoot("94-upload-receipt-empty")
         app.buttons["Categories"].tap()
