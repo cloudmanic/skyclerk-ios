@@ -25,7 +25,10 @@ struct RootView: View {
             default: break
             }
         }
-        .task { await signInFromLaunchOptions() }
+        .task {
+            await signInFromLaunchOptions()
+            openLaunchScreen()
+        }
     }
 
     /// One navigation stack per flow; the id makes SwiftUI replace it instead of reusing its state.
@@ -63,6 +66,12 @@ struct RootView: View {
         } catch {
             await app.overlays.message("Oops! Login Error", error.userMessage)
         }
+    }
+
+    /// Opens the screen named in the launch options, so UI tests need not find their way through Home.
+    private func openLaunchScreen() {
+        guard let screen = LaunchOptions.screen, app.session.isSignedIn else { return }
+        if case let .ledgerEditor(kind) = screen { app.addEntry(kind) } else { app.router.push(screen) }
     }
 }
 

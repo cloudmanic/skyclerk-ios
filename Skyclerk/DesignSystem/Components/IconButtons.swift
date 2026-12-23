@@ -51,6 +51,8 @@ struct TileButton: View {
     var count = 0
     /// How far the badge's left edge sits outside the tile. The hybrid uses 2, 13 and 19 from left to right.
     var badgeInset: CGFloat = 2
+    /// How far the caption sits from the tile's center. The hybrid's outer captions lean outwards by 2.
+    var captionOffset: CGFloat = 0
     var action: () -> Void
 
     var body: some View {
@@ -60,11 +62,12 @@ struct TileButton: View {
                 .overlay(alignment: .topLeading) {
                     if count > 0 { CountBadge(count: count).offset(x: -badgeInset, y: -9) }
                 }
-            Text(caption).ionicFont(14, .semibold).foregroundStyle(Palette.tileCaption)
+            Text(caption).ionicFont(14, .semibold).foregroundStyle(Palette.tileCaption).offset(x: captionOffset)
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(caption)
         .accessibilityValue(count > 0 ? "\(count)" : "")
+        .accessibilityIdentifier("tile-\(caption)")
     }
 }
 
