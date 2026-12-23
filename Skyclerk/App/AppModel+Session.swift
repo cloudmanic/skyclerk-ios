@@ -71,9 +71,18 @@ extension AppModel {
         guard router.root == .home, router.path.last != .paywall else { return }
         switch verdict {
         case .ok: break
-        case .paymentRequired: router.show(.paywall)
+        case .paymentRequired: Task { await showPaywallIfItHelps() }
         case .signedOut: sessionExpired()
         }
+    }
+
+    /// Forces the paywall, but only on an account that can pay through the App Store. Anyone who pays another way
+    /// could not get past it, so they keep Home.
+    private func showPaywallIfItHelps() async {
+        let accountID = session.accountID
+        guard let billing = try? await api.billing(), billing.processor == .none, session.accountID == accountID,
+              router.root == .home, router.path.last != .paywall else { return }
+        router.show(.paywall)
     }
 
     /// Opens a fresh Home and loads it.
