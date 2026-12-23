@@ -11,7 +11,7 @@ The goal is parity with the hybrid app in `../skyclerk-mobile`. Every intentiona
 - Always-location and microphone permission texts are gone; neither is used.
 - After a rejected token the login form starts empty. The hybrid can still show the last email.
 - A second tap on a button that is still working is ignored, so nothing is sent twice.
-- The keyboard has a Done button on every screen with text fields, because the number pad cannot be closed without it.
+- The keyboard has a Done button on the entry, Labels and Upload Receipt screens, because the number pad cannot be closed without it.
 
 ## Messages
 - Every server error shows its text. The hybrid shows a blank alert for some.
