@@ -106,6 +106,8 @@ final class HomeAccountTests: HomeUITestCase {
             .matching(NSPredicate(format: "identifier BEGINSWITH 'receipt-' AND label CONTAINS 'Pending' AND label CONTAINS 'Meals'")).firstMatch
         waitFor(receipt)
         XCTAssertFalse(element("get-started").exists)
+        XCTAssertTrue(element("toast").waitForNonExistence(timeout: 5))
+        attachScreenshot("102-home-snapclerk-after-upload")
         pullDown()
         waitFor(app.staticTexts["Refreshing..."], timeout: 3)
         XCTAssertTrue(app.staticTexts["Refreshing..."].waitForNonExistence(timeout: 5))

@@ -23,8 +23,9 @@ struct DemoTransport: HTTPTransport {
 
     /// Answers a request after a short pause, so loading states are visible.
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
-        try await Task.sleep(for: .milliseconds(150))
         let url = request.url!
+        let isHeld = LaunchOptions.demoHold.map { "\(request.httpMethod ?? "GET") \(url.path())".hasSuffix($0) } ?? false
+        try await Task.sleep(for: isHeld ? .seconds(10) : .milliseconds(150))
         let (status, body, lastPage) = answer(request, path: url.path())
         let headers = ["Content-Type": "application/json", "X-Last-Page": lastPage ? "true" : "false"]
         return (Data(body.utf8), HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: headers)!)

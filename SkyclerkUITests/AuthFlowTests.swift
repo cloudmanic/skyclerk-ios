@@ -78,6 +78,29 @@ final class AuthFlowTests: SkyclerkUITestCase {
         XCTAssertEqual(app.textFields["Last Name"].value as? String, "Doe")
     }
 
+    /// A security check the server refuses is explained.
+    func testSecurityCheckError() throws {
+        try XCTSkipUnless(usesServer, "Needs SERVER=local.")
+        try launch(signedIn: false, extra: ["SKYCLERK_TURNSTILE_TOKEN": "refused"])
+        waitFor(element("intro-register"))
+        element("intro-register").tap()
+        fill(app.textFields["Name *"], "Jane Doe")
+        fill(app.textFields["Email Address *"], ThrowawayUser.newEmail())
+        fillPassword(app.secureTextFields["Password *"], ThrowawayUser.password)
+        fillPassword(app.secureTextFields["Confirm Password *"], ThrowawayUser.password)
+        submitRegistration()
+        answerAlert("Oops! Register Error", nil, screenshot: "09-register-error-security-check")
+    }
+
+    /// Once the server stops accepting the token, the next ping leads to the login screen without a message.
+    func testRejectedToken() async throws {
+        guard let user = try await launchAsNewUser() else { throw XCTSkip("Needs SERVER=local.") }
+        waitFor(element("tab-Ledger"), timeout: 20)
+        try await user.deleteAccount()
+        waitFor(element("login-submit"), timeout: 25)
+        settleAndShoot("141-login-after-401")
+    }
+
     /// Logging out needs no confirmation.
     func testLogout() async throws {
         try await launchAsNewUser()
