@@ -144,7 +144,11 @@ final class SettingsFlowTests: SkyclerkUITestCase {
         for (placeholder, text) in [("Current Password", current), ("Password", new), ("Password Confirm", confirm)] {
             typePassword(text, into: app.secureTextFields[placeholder])
         }
-        if let screenshot { settleAndShoot(screenshot) }
+        if let screenshot {
+            // Return closes the keyboard, which would push the dialog up in the picture.
+            app.secureTextFields["Password Confirm"].typeText("\n")
+            settleAndShoot(screenshot)
+        }
         app.buttons["Update"].tap()
     }
 }
