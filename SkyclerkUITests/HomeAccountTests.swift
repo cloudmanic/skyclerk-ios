@@ -91,6 +91,7 @@ final class HomeAccountTests: HomeUITestCase {
             try launch(signedIn: !usesServer, extra: event(named: name, user: usesServer ? try await newUser() : nil))
             waitFor(element("toast"))
             XCTAssertEqual(element("toast").label, text)
+            if name == "deleted" { settleAndShoot("90-home-toast-entry-deleted") }
             XCTAssertTrue(element("toast").waitForNonExistence(timeout: 4))
         }
     }
