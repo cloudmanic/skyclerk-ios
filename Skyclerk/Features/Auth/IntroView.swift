@@ -19,7 +19,8 @@ struct IntroView: View {
             VStack(spacing: 0) {
                 welcome(width: screen.size.width * 0.86)
                     .frame(maxWidth: .infinity)
-                    .frame(height: screen.size.height * Self.split)
+                    // The hybrid draws the panel's edge on a whole point.
+                    .frame(height: (screen.size.height * Self.split).rounded())
                 registerPanel
             }
         }
@@ -71,7 +72,7 @@ struct IntroView: View {
             .accessibilityIdentifier("intro-register")
         }
         .padding(.bottom, 4)
-        .padding(.top, 1)
+        .padding(.top, 1 / 3)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
             Palette.introBottom
