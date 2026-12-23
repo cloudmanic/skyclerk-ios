@@ -17,7 +17,7 @@ struct GrayIconButton: View {
 
     var body: some View {
         Button(action: action) {
-            Image(image).offset(y: 1.5)
+            Image(image).offset(y: 2)
         }
         .buttonStyle(GrayIconStyle(width: width, height: height))
         .accessibilityLabel(label)
@@ -62,7 +62,7 @@ struct TileButton: View {
                 .overlay(alignment: .topLeading) {
                     if count > 0 { CountBadge(count: count).offset(x: -badgeInset, y: -9) }
                 }
-            Text(caption).ionicFont(14, .semibold).foregroundStyle(Palette.tileCaption).offset(x: captionOffset)
+            Text(caption).ionicFont(14, .semibold).foregroundStyle(Palette.tileCaption).offset(x: captionOffset, y: 0.67)
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(caption)

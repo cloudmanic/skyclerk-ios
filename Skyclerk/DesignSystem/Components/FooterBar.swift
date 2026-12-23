@@ -47,7 +47,10 @@ struct BackFooter: View {
         FooterBar {
             Button(action: action) {
                 Text("« \(title)".uppercased())
-                    .ionicFont(17, tight: true)
+                    // Browsers set this line slightly wider than -0.03em does here.
+                    .tracking(-0.455)
+                    .ionicFont(17)
+                    .offset(y: -0.34)
                     .foregroundStyle(Palette.footerText)
                     .lineLimit(1)
                     .padding(.horizontal, 5)
