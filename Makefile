@@ -1,151 +1,121 @@
 #
 # Makefile
 #
-# Created on 2026-02-25.
+# Created on 2026-12-22.
 # Copyright © 2026 Cloudmanic Labs, LLC. All rights reserved.
 #
 
+SHELL := /bin/bash
+
 PROJECT = Skyclerk.xcodeproj
 SCHEME = Skyclerk
-CONFIGURATION = Debug
-BUILD_DIR = build
+CONFIGURATION ?= Debug
+BUNDLE_ID = com.cloudmanic.skyclerk
+DERIVED = build
+APP = $(DERIVED)/Build/Products/$(CONFIGURATION)-iphonesimulator/Skyclerk.app
+SECRETS = Skyclerk/App/Secrets.swift
 
-# Find a simulator matching the SDK. Use iPhone 17 Pro for iOS 26.x, fallback to iPhone 16.
-SIMULATOR_ID := $(shell xcrun simctl list devices available | grep -A 100 "iOS 26" | grep iPhone | head -1 | grep -oE '[0-9A-F-]{36}' || xcrun simctl list devices available | grep iPhone | head -1 | grep -oE '[0-9A-F-]{36}')
-SIMULATOR_NAME := $(shell xcrun simctl list devices available | grep -A 100 "iOS 26" | grep iPhone | head -1 | xargs | cut -d' ' -f1-4)
+# Pick a simulator by name (SIMULATOR=...) or by UDID (SIMULATOR_ID=...).
+SIMULATOR ?= Skyclerk-Main
+# Make cannot parse an unmatched bracket inside a function call.
+OPEN := (
+SIMULATOR_ID ?= $(shell xcrun simctl list devices available | grep -F "    $(SIMULATOR) $(OPEN)" | head -1 | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}')
 
-.PHONY: help generate build run clean open typecheck lint stop wipe
+# Where `make screenshot` writes.
+SHOT ?= $(DERIVED)/screenshot.png
 
-## —— Help ——————————————————————————————————————
+# Limit a test run, e.g. ONLY=SkyclerkTests/MoneyTests.
+ONLY ?=
+
+# Debug builds can talk to another server: SERVER=local, or SERVER=http://host:port.
+# The TEST_RUNNER_ copies reach the UI tests, which hand them to the app.
+SERVER ?=
+ifneq ($(SERVER),)
+SERVER_URL := $(if $(filter local,$(SERVER)),http://127.0.0.1:9090,$(SERVER))
+CLIENT_ID ?= abc123wootsmobile
+TURNSTILE_TOKEN ?= local-test-token
+export SIMCTL_CHILD_SKYCLERK_SERVER_URL := $(SERVER_URL)
+export SIMCTL_CHILD_SKYCLERK_CLIENT_ID := $(CLIENT_ID)
+export SIMCTL_CHILD_SKYCLERK_TURNSTILE_TOKEN := $(TURNSTILE_TOKEN)
+export SIMCTL_CHILD_SKYCLERK_EMAIL := $(SKYCLERK_EMAIL)
+export SIMCTL_CHILD_SKYCLERK_PASSWORD := $(SKYCLERK_PASSWORD)
+export TEST_RUNNER_SKYCLERK_SERVER_URL := $(SERVER_URL)
+export TEST_RUNNER_SKYCLERK_CLIENT_ID := $(CLIENT_ID)
+export TEST_RUNNER_SKYCLERK_TURNSTILE_TOKEN := $(TURNSTILE_TOKEN)
+export TEST_RUNNER_SKYCLERK_EMAIL := $(SKYCLERK_EMAIL)
+export TEST_RUNNER_SKYCLERK_PASSWORD := $(SKYCLERK_PASSWORD)
+endif
+
+XCODEBUILD = xcodebuild -project $(PROJECT) -scheme $(SCHEME) -configuration $(CONFIGURATION) \
+	-destination 'platform=iOS Simulator,id=$(SIMULATOR_ID)' -derivedDataPath $(DERIVED) -collect-test-diagnostics never
+
+# Keeps errors, warnings and results. The recipes set pipefail so a failed build still fails make.
+FILTER = { grep -vE "Metadata extraction skipped|SKPaymentTransactionState" | grep -E "error:|warning:|✘|✔ Suite|Test run|was cancelled|Executed|\*\* " || true; }
+
+.PHONY: help secrets generate check-sim build run demo gallery test uitest typecheck logs screenshot clean open
+
 help: ## Show this help
-	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-15s\033[0m %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "%-12s %s\n", $$1, $$2}'
 
-info: ## Show detected build environment
-	@echo "Simulator:  $(SIMULATOR_NAME)"
-	@echo "Sim ID:     $(SIMULATOR_ID)"
-	@echo "Runtime:    iOS $(SIM_OS)"
-	@echo "SDK:        $$(xcodebuild -showsdks 2>/dev/null | grep 'iOS Sim' | awk '{print $$NF}')"
-
-## —— Project Generation ————————————————————————
-generate: ## Regenerate Xcode project from project.yml
-	xcodegen generate
-
-## —— Build ——————————————————————————————————————
-build: generate ## Build the app for simulator
-	xcodebuild \
-		-project $(PROJECT) \
-		-scheme $(SCHEME) \
-		-destination 'platform=iOS Simulator,id=$(SIMULATOR_ID)' \
-		-configuration $(CONFIGURATION) \
-		EXCLUDED_ARCHS= \
-		build \
-		2>&1 | tail -20
-
-build-quiet: generate ## Build the app (minimal output)
-	@xcodebuild \
-		-project $(PROJECT) \
-		-scheme $(SCHEME) \
-		-destination 'platform=iOS Simulator,id=$(SIMULATOR_ID)' \
-		-configuration $(CONFIGURATION) \
-		EXCLUDED_ARCHS= \
-		build \
-		2>&1 | grep -E "error:|warning:|BUILD|Compiling" | head -30; \
-	RESULT=$$?; \
-	if [ $$RESULT -eq 0 ]; then \
-		echo "\033[32m✓ Build succeeded\033[0m"; \
+# A new worktree has no gitignored files, so take the secrets from the main checkout.
+secrets:
+	@if [ ! -f $(SECRETS) ]; then \
+		main=$$(git worktree list --porcelain | head -1 | cut -d' ' -f2-); \
+		if [ -f "$$main/$(SECRETS)" ]; then cp "$$main/$(SECRETS)" $(SECRETS); \
+		else echo "Missing $(SECRETS). Copy Secrets.example.swift there and fill it in."; exit 1; fi; \
 	fi
 
-build-release: generate ## Build the app in Release mode
-	xcodebuild \
-		-project $(PROJECT) \
-		-scheme $(SCHEME) \
-		-destination 'platform=iOS Simulator,id=$(SIMULATOR_ID)' \
-		-configuration Release \
-		EXCLUDED_ARCHS= \
-		build
+generate: secrets ## Generate the Xcode project from project.yml
+	@xcodegen generate --quiet
 
-## —— Run ————————————————————————————————————————
-run: build ## Build and run on simulator
+check-sim:
+	@test -n "$(SIMULATOR_ID)" || { echo "No simulator named '$(SIMULATOR)'. Create one with: xcrun simctl create \"$(SIMULATOR)\" \"iPhone 17 Pro\""; exit 1; }
+
+build: check-sim generate ## Build for the simulator
+	@set -o pipefail; $(XCODEBUILD) build 2>&1 | $(FILTER)
+
+run: build ## Build, install and launch; production unless SERVER=local
+	@$(MAKE) --no-print-directory launch
+
+demo: build ## Same as run, but signed in to built-in sample data, with no network
+	@SIMCTL_CHILD_SKYCLERK_DEMO=1 $(MAKE) --no-print-directory launch
+
+gallery: build ## Launch straight into the component gallery
+	@SIMCTL_CHILD_SKYCLERK_DEMO=1 SIMCTL_CHILD_SKYCLERK_GALLERY=1 $(MAKE) --no-print-directory launch
+
+.PHONY: launch
+launch: check-sim
 	@xcrun simctl boot $(SIMULATOR_ID) 2>/dev/null || true
-	@open -a Simulator
-	@sleep 2
-	@xcrun simctl terminate $(SIMULATOR_ID) com.cloudmanic.skyclerk 2>/dev/null || true
-	@APP_PATH=$$(find ~/Library/Developer/Xcode/DerivedData/Skyclerk-*/Build/Products/$(CONFIGURATION)-iphonesimulator -name "Skyclerk.app" -maxdepth 1 2>/dev/null | head -1); \
-	if [ -n "$$APP_PATH" ]; then \
-		xcrun simctl install $(SIMULATOR_ID) "$$APP_PATH"; \
-		xcrun simctl launch $(SIMULATOR_ID) com.cloudmanic.skyclerk; \
-		echo "\033[32m✓ Skyclerk launched on $(SIMULATOR_NAME)\033[0m"; \
-	else \
-		echo "\033[31m✗ Could not find Skyclerk.app in DerivedData\033[0m"; \
-		exit 1; \
-	fi
+	@xcrun simctl bootstatus $(SIMULATOR_ID) >/dev/null
+	@xcrun simctl install $(SIMULATOR_ID) "$(APP)"
+	@xcrun simctl launch --terminate-running-process $(SIMULATOR_ID) $(BUNDLE_ID)
 
-install: ## Install last build to simulator (no rebuild)
-	@xcrun simctl boot $(SIMULATOR_ID) 2>/dev/null || true
-	@open -a Simulator
-	@sleep 2
-	@APP_PATH=$$(find ~/Library/Developer/Xcode/DerivedData/Skyclerk-*/Build/Products/$(CONFIGURATION)-iphonesimulator -name "Skyclerk.app" -maxdepth 1 2>/dev/null | head -1); \
-	if [ -n "$$APP_PATH" ]; then \
-		xcrun simctl install $(SIMULATOR_ID) "$$APP_PATH"; \
-		xcrun simctl launch $(SIMULATOR_ID) com.cloudmanic.skyclerk; \
-		echo "\033[32m✓ Skyclerk launched on $(SIMULATOR_NAME)\033[0m"; \
-	else \
-		echo "\033[31m✗ No build found. Run 'make build' first.\033[0m"; \
-		exit 1; \
-	fi
+test: check-sim generate ## Run the unit tests
+	@set -o pipefail; $(XCODEBUILD) test -only-testing:$(or $(ONLY),SkyclerkTests) 2>&1 | $(FILTER)
 
-boot: ## Boot the simulator without building
-	xcrun simctl boot $(SIMULATOR_ID) 2>/dev/null || true
-	open -a Simulator
+uitest: check-sim generate ## Run the UI tests on sample data, or on a server with SERVER=local
+	@set -o pipefail; $(XCODEBUILD) test -only-testing:$(or $(ONLY),SkyclerkUITests) 2>&1 | $(FILTER)
 
-stop: ## Shutdown the simulator
-	xcrun simctl shutdown $(SIMULATOR_ID) 2>/dev/null || true
+# The asset names come from actool, which Xcode normally runs.
+typecheck: secrets ## Type-check the app sources without a full build
+	@mkdir -p $(DERIVED)/typecheck/out
+	@xcrun actool Skyclerk/Resources/Assets.xcassets --compile $(DERIVED)/typecheck/out --platform iphonesimulator \
+		--minimum-deployment-target 18.0 --target-device iphone --bundle-identifier $(BUNDLE_ID) \
+		--generate-swift-asset-symbols $(DERIVED)/typecheck/AssetSymbols.swift \
+		--generate-asset-symbol-index $(DERIVED)/typecheck/index.plist >/dev/null
+	@{ find Skyclerk -name '*.swift' -print0; printf '$(DERIVED)/typecheck/AssetSymbols.swift\0'; } | xargs -0 \
+		xcrun -sdk iphonesimulator swiftc -typecheck -swift-version 6 -D DEBUG \
+		-target arm64-apple-ios18.0-simulator && echo "Type-check OK"
 
-## —— Validation —————————————————————————————————
-typecheck: ## Type-check all Swift code (fast, no full build)
-	@SDK_PATH=$$(xcrun --sdk iphonesimulator --show-sdk-path) && \
-	find Skyclerk -name "*.swift" | sort | xargs \
-		swiftc -typecheck \
-		-sdk "$$SDK_PATH" \
-		-target arm64-apple-ios18.0-simulator && \
-	echo "\033[32m✓ All Swift files type-check clean\033[0m"
+logs: check-sim ## Stream the app's logs
+	xcrun simctl spawn $(SIMULATOR_ID) log stream --level debug --style compact --predicate 'subsystem == "$(BUNDLE_ID)"'
 
-lint: ## Show any Swift compiler warnings
-	@SDK_PATH=$$(xcrun --sdk iphonesimulator --show-sdk-path) && \
-	find Skyclerk -name "*.swift" | sort | xargs \
-		swiftc -typecheck \
-		-sdk "$$SDK_PATH" \
-		-target arm64-apple-ios18.0-simulator \
-		-warnings-as-errors 2>&1 || true
+screenshot: check-sim ## Save the simulator's screen, e.g. make screenshot SHOT=/tmp/a.png
+	@mkdir -p "$(dir $(SHOT))"
+	@xcrun simctl io $(SIMULATOR_ID) screenshot "$(SHOT)"
 
-## —— Utilities ——————————————————————————————————
-open: ## Open project in Xcode
+open: generate ## Open the project in Xcode
 	open $(PROJECT)
 
-clean: ## Clean build artifacts
-	xcodebuild -project $(PROJECT) -scheme $(SCHEME) clean 2>/dev/null || true
-	rm -rf $(BUILD_DIR)
-	rm -rf ~/Library/Developer/Xcode/DerivedData/Skyclerk-*
-	@echo "\033[32m✓ Clean complete\033[0m"
-
-wipe: clean ## Clean everything and regenerate
-	rm -rf $(PROJECT)
-	$(MAKE) generate
-
-count: ## Count lines of Swift code
-	@find Skyclerk -name "*.swift" | sort | xargs wc -l
-
-files: ## List all Swift source files
-	@find Skyclerk -name "*.swift" | sort
-
-simulators: ## List available iPhone simulators
-	@xcrun simctl list devices available | grep "iPhone"
-
-runtimes: ## List installed simulator runtimes
-	@xcrun simctl runtime list
-
-logs: ## Stream API logs from the simulator in real time
-	xcrun simctl spawn booted log stream --predicate 'subsystem == "com.cloudmanic.skyclerk"' --style compact
-
-download-runtime: ## Download the iOS simulator runtime matching your SDK
-	xcodebuild -downloadPlatform iOS
+clean: ## Remove build output and the generated project
+	rm -rf $(DERIVED) $(PROJECT)
