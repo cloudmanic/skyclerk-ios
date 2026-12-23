@@ -50,7 +50,7 @@ struct UploadReceiptView: View {
         Button(action: submit) {
             HStack(spacing: 10) {
                 Image(.upload)
-                Text("SUBMIT RECEIPT")
+                Text("SUBMIT RECEIPT").offset(y: 0.34)
             }
             .padding(.horizontal, 16)
         }

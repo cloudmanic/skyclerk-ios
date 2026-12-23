@@ -12,7 +12,7 @@ struct ReceiptTitle: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(.receiptGray).resizable().frame(width: 34, height: 34)
-            Text("Upload Receipt").ionicFont(30, .bold).foregroundStyle(Palette.uploadText)
+            Text("Upload Receipt").ionicFont(30, .bold).foregroundStyle(Palette.uploadText).offset(y: 0.34)
         }
         .frame(height: 36)
         .accessibilityElement(children: .combine)
@@ -34,8 +34,10 @@ struct ReceiptPhotoButton: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: Self.width)
-                    .clipShape(.rect(cornerRadius: 5, style: .circular))
+                    .clipShape(.rect(cornerRadius: 8, style: .circular))
                     .shadow(color: .black.opacity(0.12), radius: 8, y: 4)
+                    // The hybrid cuts the shadow off at the left edge.
+                    .mask { Rectangle().padding([.top, .trailing, .bottom], -20) }
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Receipt photo")
@@ -44,7 +46,7 @@ struct ReceiptPhotoButton: View {
             Button(action: action) {
                 VStack(spacing: 15) {
                     Image(.cameraGraphic).frame(width: 70, height: 60)
-                    Text("Add receipt").frame(height: 18)
+                    Text("Add receipt").offset(y: 0.67).frame(height: 18)
                 }
             }
             .buttonStyle(GradientButtonStyle(gradient: .lightGray, height: 130, weight: .semibold, ink: Palette.uploadButtonText, glows: false))
@@ -68,8 +70,21 @@ struct ReceiptHint: View {
                 .frame(height: 42, alignment: .topLeading)
         }
         .ionicFont(18, .bold)
+        .textRenderer(HintLines())
         .foregroundStyle(Palette.uploadText)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Draws lines 21 points apart instead of the system's 21.5, which line spacing can only widen.
+private struct HintLines: TextRenderer {
+    /// Moves each line up by half a point more than the one above it.
+    func draw(layout: Text.Layout, in context: inout GraphicsContext) {
+        for (index, line) in layout.enumerated() {
+            var shifted = context
+            shifted.translateBy(x: 0, y: -0.5 * CGFloat(index))
+            shifted.draw(line)
+        }
     }
 }
 
@@ -132,6 +147,7 @@ struct ReceiptLabels: View {
                     .ionicFont(12)
                     .foregroundStyle(Palette.uploadText)
                     .multilineTextAlignment(.center)
+                    .lineSpacing(0.67)
                     .frame(height: 30)
                     .accessibilityHidden(true)
             }
