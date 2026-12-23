@@ -37,8 +37,8 @@ struct FormTitle: View {
         }
         .foregroundStyle(color)
         .multilineTextAlignment(.center)
-        .padding(.top, 10)
-        .padding(.bottom, 5)
+        .padding(.top, 10 + 2 / 3)
+        .padding(.bottom, 4 + 1 / 3)
         .frame(maxWidth: .infinity)
         .accessibilityAddTraits(.isHeader)
     }
@@ -56,8 +56,8 @@ struct FormField<Field: View>: View {
                 .foregroundStyle(Palette.formLabel)
                 .lineLimit(1)
                 .frame(height: 18)
-                .padding(.top, 10)
-                .padding(.bottom, 14)
+                .padding(.top, 10 + 1 / 3)
+                .padding(.bottom, 13 + 2 / 3)
                 .accessibilityHidden(true)
             field
         }

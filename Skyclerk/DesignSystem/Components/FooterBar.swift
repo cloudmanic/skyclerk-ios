@@ -20,7 +20,7 @@ struct FooterBar<Leading: View>: View {
             logo
         }
         .padding(.leading, 6)
-        .padding(.trailing, 4)
+        .padding(.trailing, 3 + 2 / 3)
         .frame(height: Metrics.footerHeight)
         .background { Palette.bar.ignoresSafeArea(edges: .bottom) }
     }
@@ -46,11 +46,13 @@ struct BackFooter: View {
     var body: some View {
         FooterBar {
             Button(action: action) {
-                Text("« \(title)".uppercased())
-                    .ionicFont(17, tight: true)
+                // A little looser than -0.03em, which is how the hybrid's web view renders it.
+                Text("« \(title)".uppercased()).tracking(-0.45)
+                    .ionicFont(17)
                     .foregroundStyle(Palette.footerText)
                     .lineLimit(1)
                     .padding(.horizontal, 5)
+                    .offset(y: -1 / 3)
                     .frame(height: 32)
             }
             .buttonStyle(TextButtonStyle())
