@@ -37,11 +37,17 @@ struct AlertBox: View {
         .foregroundStyle(.black)
         .background(Color(hex: 0xF9F9F9))
         .clipShape(.rect(cornerRadius: 13, style: .circular))
-        // Browsers round a box with a scrolling list up to the next pixel.
-        .offset(y: model.options.count > 5 ? -0.34 : 0)
+        // Browsers round a box with a scrolling or an empty list up to the next pixel.
+        .offset(y: isPixelHigher ? -0.34 : 0)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
         .accessibilityIdentifier("alert")
+    }
+
+    /// Whether the box holds a list that scrolls or has no rows.
+    private var isPixelHigher: Bool {
+        guard model.content == .radio || model.content == .checkboxes else { return false }
+        return model.options.isEmpty || model.options.count > 5
     }
 
     @ViewBuilder private var messageText: some View {
