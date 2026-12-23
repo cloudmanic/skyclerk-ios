@@ -85,12 +85,31 @@ struct FormTextField: View {
         .padding(.horizontal, 8)
         .frame(height: Metrics.fieldHeight)
         .background(.white, in: .rect(cornerRadius: Metrics.fieldRadius, style: .circular))
+        .focusesFromWholeBox()
         .accessibilityLabel(label)
         .accessibilityIdentifier(label)
     }
 
     /// The hybrid shows placeholders as half-transparent black.
     private var prompt: Text { Text(placeholder).foregroundStyle(.black.opacity(0.5)) }
+}
+
+/// Starts editing on a tap anywhere in a field's box. The system's field is only as high as its text.
+private struct WholeBoxFocus: ViewModifier {
+    @FocusState private var isFocused: Bool
+
+    /// Catches the taps that miss the text itself.
+    func body(content: Content) -> some View {
+        content
+            .focused($isFocused)
+            .contentShape(Rectangle())
+            .onTapGesture { isFocused = true }
+    }
+}
+
+extension View {
+    /// Makes a text field react to taps on its padding. Apply it after the padding and the frame.
+    func focusesFromWholeBox() -> some View { modifier(WholeBoxFocus()) }
 }
 
 /// A field with the gray picker button beside it, 78 points high plus 20 below.

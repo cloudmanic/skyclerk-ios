@@ -21,14 +21,12 @@ final class AuthFlowTests: SkyclerkUITestCase {
         let email = user?.email ?? "demo@example.com"
         app.textFields["Email Address *"].tap()
         app.textFields["Email Address *"].typeText(email)
-        app.secureTextFields["Password *"].tap()
-        app.secureTextFields["Password *"].typeText("wrong-password")
+        typePassword("wrong-password", into: app.secureTextFields["Password *"])
         element("login-submit").tap()
-        answerAlert("Oops! Login Error", "Sorry, we were unable to find our account.", screenshot: "04-login-error")
+        answerAlert("Oops! Login Error", "Sorry, we could not find your account.", screenshot: "04-login-error")
         XCTAssertEqual(app.textFields["Email Address *"].value as? String, email)
         settleAndShoot("03-login-filled")
-        app.secureTextFields["Password *"].tap()
-        app.secureTextFields["Password *"].typeText(XCUIKeyboardKey.delete.rawValue + ThrowawayUser.password)
+        typePassword(XCUIKeyboardKey.delete.rawValue + ThrowawayUser.password, into: app.secureTextFields["Password *"])
         element("login-submit").tap()
         waitFor(element("tab-Ledger"), timeout: 20)
     }
@@ -59,10 +57,10 @@ final class AuthFlowTests: SkyclerkUITestCase {
         submitRegistration()
         answerAlert(title, "Please provide an email.")
         fill(app.textFields["Email Address *"], "tester@example.com")
-        fill(app.secureTextFields["Password *"], ThrowawayUser.password)
+        fillPassword(app.secureTextFields["Password *"], ThrowawayUser.password)
         submitRegistration()
         answerAlert(title, "Your passwords do not match.", screenshot: "07-register-error-password-mismatch")
-        fill(app.secureTextFields["Confirm Password *"], ThrowawayUser.password)
+        fillPassword(app.secureTextFields["Confirm Password *"], ThrowawayUser.password)
         submitRegistration()
         if usesServer {
             // The address is taken, which only a real server knows.
@@ -94,6 +92,12 @@ final class AuthFlowTests: SkyclerkUITestCase {
         revealAboveFooter(field)
         field.tap()
         field.typeText(text)
+    }
+
+    /// Types into a password field, scrolling it out from under the keyboard if needed.
+    private func fillPassword(_ field: XCUIElement, _ text: String) {
+        revealAboveFooter(field)
+        typePassword(text, into: field)
     }
 
     /// Presses Create Account, which the keyboard may cover.

@@ -155,6 +155,7 @@ private struct AlertInput: View {
         .background(.white)
         .clipShape(.rect(cornerRadius: 4, style: .circular))
         .overlay { RoundedRectangle(cornerRadius: 4, style: .circular).strokeBorder(Color(hex: 0xBFBFBF), lineWidth: 1) }
+        .focusesFromWholeBox()
         .accessibilityLabel(field.placeholder)
     }
 

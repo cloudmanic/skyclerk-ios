@@ -52,6 +52,24 @@ final class SettingsFlowTests: SkyclerkUITestCase {
         if let user { let me = try await user.me(); XCTAssertEqual(me["first_name"] as? String, "Janet") }
     }
 
+    /// A tap on the box around the text starts editing too, in a dialog and in a form.
+    func testFieldsReactAtTheirEdges() throws {
+        try launch(signedIn: false)
+        waitFor(element("intro-login"))
+        element("intro-login").tap()
+        let formField = app.textFields["Email Address *"]
+        waitFor(formField)
+        formField.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.06)).tap()
+        waitFor(app.keyboards.firstMatch)
+
+        try launch(signedIn: false, extra: ["SKYCLERK_DEMO": "1", "SKYCLERK_SIGNED_OUT": "0"])
+        openSettings()
+        let dialogField = app.textFields["Account Name"]
+        openDialog("Account Name", field: dialogField)
+        dialogField.coordinate(withNormalizedOffset: CGVector(dx: 0.985, dy: 0.5)).tap()
+        waitFor(app.keyboards.firstMatch)
+    }
+
     /// An empty name is refused and a new one is saved.
     func testAccountName() async throws {
         let user = try await launchAsNewUser()
@@ -124,8 +142,7 @@ final class SettingsFlowTests: SkyclerkUITestCase {
     private func enterPasswords(_ current: String, _ new: String, _ confirm: String) {
         openDialog("Change Password", field: app.secureTextFields["Current Password"])
         for (placeholder, text) in [("Current Password", current), ("Password", new), ("Password Confirm", confirm)] {
-            app.secureTextFields[placeholder].tap()
-            app.secureTextFields[placeholder].typeText(text)
+            typePassword(text, into: app.secureTextFields[placeholder])
         }
         app.buttons["Update"].tap()
     }

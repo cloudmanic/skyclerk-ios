@@ -40,7 +40,7 @@ struct DemoTransport: HTTPTransport {
         switch (request.httpMethod ?? "GET", path, resource) {
         case (_, "/oauth/token", _):
             if (sent["password"] as? String)?.contains("wrong") == true {
-                return (400, #"{"error":"Sorry, we were unable to find our account."}"#, false)
+                return (400, #"{"error":"Sorry, we could not find your account."}"#, false)
             }
             return (200, #"{"access_token":"demo","user_id":1,"token_type":"bearer"}"#, false)
         case (_, "/register", _): return (200, #"{"access_token":"demo","user_id":1,"account_id":1}"#, false)
