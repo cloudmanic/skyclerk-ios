@@ -34,6 +34,8 @@ struct TurnstileView: View {
                 BubbleSpinner().frame(maxWidth: .infinity).frame(height: Self.height)
             }
         }
+        // Only while there is something to show: with a fixed token the row must take no space at all.
+        .padding(.top, 16)
         .accessibilityIdentifier("security-check")
         .task { await challenge.load(using: app.api) }
     }

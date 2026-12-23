@@ -22,7 +22,8 @@ final class TurnstileChallenge {
         case failed(message: String)
     }
 
-    private(set) var phase = Phase.loading
+    /// Starts solved with a fixed token, so the form does not jump when it opens.
+    private(set) var phase = LaunchOptions.turnstileToken.map(Phase.solved) ?? .loading
     /// Changes whenever the widget has to start over.
     private(set) var attempt = 0
     /// Kept while solved, so the widget stays on screen showing its check mark.
@@ -32,6 +33,15 @@ final class TurnstileChallenge {
     var token: String? {
         if case let .solved(token) = phase { return token }
         return nil
+    }
+
+    /// Why the form can not be sent yet, in the server's own words where it has some.
+    var problem: String? {
+        switch phase {
+        case .solved: nil
+        case let .failed(message): message
+        case .loading, .challenging: "Please complete the security check and try again."
+        }
     }
 
     /// Fetches the public key and starts. Debug builds can supply a fixed token instead, for a local server.
