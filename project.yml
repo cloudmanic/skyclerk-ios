@@ -89,8 +89,11 @@ targets:
     platform: iOS
     sources:
       - SkyclerkUITests
+      - path: Skyclerk/Resources/Skyclerk.storekit
+        buildPhase: resources
     dependencies:
       - target: Skyclerk
+      - sdk: StoreKitTest.framework
     settings:
       base:
         GENERATE_INFOPLIST_FILE: "YES"

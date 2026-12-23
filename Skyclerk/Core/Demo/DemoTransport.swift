@@ -46,7 +46,7 @@ struct DemoTransport: HTTPTransport {
         case (_, "/register", _): return (200, #"{"access_token":"demo","user_id":1,"account_id":1}"#, false)
         case (_, "/registration-config", _): return (200, #"{"site_key":"1x00000000000000000000AA"}"#, false)
         case (_, "/oauth/me", _): return (200, DemoData.me, false)
-        case (_, _, "ping"): return (200, #"{"status":"ok"}"#, false)
+        case (_, _, "ping"): return (200, DemoData.ping, false)
         case (_, _, "reports/pnl-current-year"): return (200, #"{"year":2026,"value":12450.75}"#, false)
         case (_, _, "account/billing"): return (200, DemoData.billing, false)
         case (_, _, "account"): return (200, DemoData.account(account), false)

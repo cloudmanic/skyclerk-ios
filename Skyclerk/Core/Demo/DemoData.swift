@@ -14,9 +14,15 @@ enum DemoData {
     {"id":1,"first_name":"Jane","last_name":"Doe","email":"demo@example.com","accounts":[\(account(1)),\(account(2))]}
     """
 
+    /// The subscription's status and processor; the launch options can ask for another one than a trial.
+    private static let subscription = (LaunchOptions.demoBilling ?? "Trial/None").components(separatedBy: "/")
+
     static let billing = """
-    {"id":1,"payment_processor":"None","subscription":"Monthly","status":"Trial","trial_expire":"2027-01-05T00:00:00Z"}
+    {"id":1,"payment_processor":"\(subscription.last ?? "")","subscription":"Monthly","status":"\(subscription[0])","trial_expire":"2027-01-05T00:00:00Z"}
     """
+
+    /// Follows the subscription the way the server does.
+    static let ping = "{\"status\":\"\(["Expired", "Delinquent"].contains(subscription[0]) ? subscription[0].lowercased() : "ok")\"}"
 
     static let categories = """
     [{"id":1,"name":"Meals","type":"expense"},{"id":2,"name":"Other Income","type":"income"},{"id":3,"name":"Returns","type":"income"},

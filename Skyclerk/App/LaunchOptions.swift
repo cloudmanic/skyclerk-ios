@@ -20,6 +20,8 @@ enum LaunchOptions {
     static var usesDemoData: Bool { value("SKYCLERK_DEMO") == "1" }
     /// With sample data: starts on the intro instead of Home.
     static var startsSignedOut: Bool { value("SKYCLERK_SIGNED_OUT") == "1" }
+    /// With sample data: the subscription's status and processor, e.g. "Expired/None".
+    static var demoBilling: String? { value("SKYCLERK_DEMO_BILLING") }
     /// Shows the component gallery instead of the app.
     static var showsGallery: Bool { value("SKYCLERK_GALLERY") == "1" }
     /// Forgets the saved session before starting.

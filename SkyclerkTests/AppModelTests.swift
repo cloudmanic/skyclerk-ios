@@ -52,14 +52,24 @@ struct AppModelTests {
     }
 
     /// Each ping answer, and that the paywall is not interrupted.
-    @Test func pingVerdicts() {
-        let app = Make.app(Make.server())
+    @Test func pingVerdicts() async {
+        let app = Make.app(StubTransport(body: #"{"payment_processor":"None","status":"Expired"}"#))
         app.handle(.ok)
         #expect(app.router.root == .home)
         app.handle(.paymentRequired)
-        #expect(app.router.root == .paywall)
+        #expect(await Make.eventually { app.router.root == .paywall })
         app.handle(.signedOut)
         #expect(app.router.root == .paywall && app.session.isSignedIn)
+    }
+
+    /// Someone who pays another way could never leave the paywall, so they stay on Home.
+    @Test(arguments: ["Stripe", "Apple In-App"]) func paywallSparesOtherProcessors(processor: String) async {
+        let transport = StubTransport(body: #"{"payment_processor":"\#(processor)","status":"Delinquent"}"#)
+        let app = Make.app(transport)
+        app.handle(.paymentRequired)
+        #expect(await Make.eventually { !transport.requests.isEmpty })
+        try? await Task.sleep(for: .milliseconds(50))
+        #expect(app.router.root == .home)
     }
 
     /// Saving an entry returns Home with everything reset and a toast.
