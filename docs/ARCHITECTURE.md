@@ -73,6 +73,7 @@ Closing an account always ends in `logOut()`, even when others remain. The ping 
 ## Look
 
 - Colors `Palette`, gradients `ButtonGradient`, sizes `Metrics`, animation `IonicMotion`. Text: `.ionicFont(16, .semibold)`; `tight: true` adds the hybrid's -0.03em. Pick images as `Image(.tags)`.
+- Small offsets on texts and pictures (0.34 pt is one pixel) line them up with the hybrid, because browsers place text slightly lower than iOS.
 - `FormPage(background:) { … } footer: { BackFooter { … } }`, `FormCard`, `FormTitle`, `FormField`, `FormTextField`, `PickerField`, `DateField`, `TileButton`, `GrayIconButton`, `LoadMoreButton`, `HomeHeader`, `FooterBar`, `LedgerColumnHeader`, `AccountNameHeader`.
 - Buttons: `GradientButtonStyle` (big, bordered) and `SmallButtonStyle` (footer, Logout, Delete).
 - `.darkTextShadow()`, `.lightTextShadow()`, `.insetShadow(…)`, `.pageBackground(…)`.
