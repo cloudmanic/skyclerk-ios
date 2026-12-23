@@ -51,6 +51,7 @@ private struct ResultsBanner: View {
                 .foregroundStyle(.white)
                 .multilineTextAlignment(.center)
                 .frame(minHeight: 21)
+                .offset(y: -1 / 3)
                 .accessibilityIdentifier("search-term")
         }
         .padding(.top, 15 + 1 / 3)

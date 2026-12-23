@@ -38,17 +38,25 @@ struct ThrowawayUser {
         try await Self.call("GET", "/api/v3/\(accountID)/\(resource)", token: token)
     }
 
+    /// Closes the user's only account, after which the server refuses the user's tokens.
+    func deleteAccount() async throws { _ = try await Self.send("POST", "/api/v3/\(accountID)/account/delete", body: [:], token: token) }
+
     /// Reads the user.
     func me() async throws -> [String: Any] { try await Self.call("GET", "/oauth/me", token: token) }
 
     /// Sends one request and reads the JSON object it answers with.
     private static func call(_ method: String, _ path: String, body: [String: String]? = nil, token: String? = nil) async throws -> [String: Any] {
+        let data = try await send(method, path, body: body, token: token)
+        return try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+    }
+
+    /// Sends one request and returns the raw answer.
+    private static func send(_ method: String, _ path: String, body: [String: String]? = nil, token: String? = nil) async throws -> Data {
         var request = URLRequest(url: try LocalServer().url.appending(path: path))
         request.httpMethod = method
         request.httpBody = try body.map { try JSONSerialization.data(withJSONObject: $0) }
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
-        let (data, _) = try await URLSession.shared.data(for: request)
-        return try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        return try await URLSession.shared.data(for: request).0
     }
 }

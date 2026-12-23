@@ -91,6 +91,7 @@ final class HomeAccountTests: HomeUITestCase {
             try launch(signedIn: !usesServer, extra: event(named: name, user: usesServer ? try await newUser() : nil))
             waitFor(element("toast"))
             XCTAssertEqual(element("toast").label, text)
+            if name == "deleted" { settleAndShoot("90-home-toast-entry-deleted") }
             XCTAssertTrue(element("toast").waitForNonExistence(timeout: 4))
         }
     }
@@ -106,6 +107,8 @@ final class HomeAccountTests: HomeUITestCase {
             .matching(NSPredicate(format: "identifier BEGINSWITH 'receipt-' AND label CONTAINS 'Pending' AND label CONTAINS 'Meals'")).firstMatch
         waitFor(receipt)
         XCTAssertFalse(element("get-started").exists)
+        XCTAssertTrue(element("toast").waitForNonExistence(timeout: 5))
+        attachScreenshot("102-home-snapclerk-after-upload")
         pullDown()
         waitFor(app.staticTexts["Refreshing..."], timeout: 3)
         XCTAssertTrue(app.staticTexts["Refreshing..."].waitForNonExistence(timeout: 5))

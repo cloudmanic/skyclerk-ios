@@ -22,7 +22,7 @@ struct LedgerColumnHeader: View {
                     Text("Amount").padding(.trailing, 12).frame(maxWidth: .infinity, alignment: .trailing)
                 }
                 .frame(maxHeight: .infinity)
-                .offset(y: -1 / 3)
+                .offset(y: height == 43 ? -1 / 3 : 0)
             }
             .ionicFont(14, .semibold)
             .foregroundStyle(.black)

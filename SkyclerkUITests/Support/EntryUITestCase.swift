@@ -9,9 +9,9 @@ import XCTest
 
 /// Base for the tests of the entry, label and receipt screens.
 class EntryUITestCase: SkyclerkUITestCase {
-    /// Opens a screen directly, on sample data or as the given user of the test server.
-    func open(_ screen: String, as server: TestServer?) {
-        launch(screen, with: server.map { ["SKYCLERK_EMAIL": $0.email, "SKYCLERK_PASSWORD": $0.password] })
+    /// Opens a screen directly, on sample data or as the given user of the test server. Sample data can hold back one answer.
+    func open(_ screen: String, as server: TestServer?, holding request: String? = nil) {
+        launch(screen, with: server.map { ["SKYCLERK_EMAIL": $0.email, "SKYCLERK_PASSWORD": $0.password] }, holding: request)
     }
 
     /// Opens a screen as the shared user of the test server, for tests that only look.
@@ -23,11 +23,12 @@ class EntryUITestCase: SkyclerkUITestCase {
     }
 
     /// Starts the app on a screen, signed in with an account, or on sample data without one.
-    private func launch(_ screen: String, with account: [String: String]?) {
+    private func launch(_ screen: String, with account: [String: String]?, holding request: String? = nil) {
         let environment = ProcessInfo.processInfo.environment
         var values = account ?? ["SKYCLERK_DEMO": "1"]
         values["SKYCLERK_RESET"] = "1"
         values["SKYCLERK_SCREEN"] = screen
+        values["SKYCLERK_DEMO_HOLD"] = request
         if account != nil {
             for name in ["SKYCLERK_SERVER_URL", "SKYCLERK_CLIENT_ID", "SKYCLERK_TURNSTILE_TOKEN"] { values[name] = environment[name] }
         }

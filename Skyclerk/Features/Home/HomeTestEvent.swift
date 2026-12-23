@@ -17,6 +17,8 @@ enum HomeTestEvent {
         while !(app.ledger.hasLoaded && app.receipts.hasLoaded) {
             guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return }
         }
+        // Leaves the test time to open another tab before a toast comes and goes.
+        try? await Task.sleep(for: .seconds(2.5))
         switch name {
         case "saved": app.ledgerEntryCreated()
         case "deleted": app.ledgerEntryDeleted()

@@ -10,9 +10,9 @@ import XCTest
 /// Steps the Home tests share.
 class HomeUITestCase: SkyclerkUITestCase {
     /// Makes a user on the local server. Skips on sample data, which cannot be prepared.
-    func newUser() async throws -> LocalUser {
+    func newUser(company: String = "First Books") async throws -> LocalUser {
         try XCTSkipUnless(usesServer, "Needs SERVER=local.")
-        return try await LocalUser.register()
+        return try await LocalUser.register(company: company)
     }
 
     /// Opens Home as this user.

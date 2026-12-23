@@ -105,6 +105,7 @@ Debug builds read these from the environment; Release builds ignore them (`App/L
 | `SKYCLERK_EMAIL`, `SKYCLERK_PASSWORD` | Signs in at launch |
 | `SKYCLERK_RESET=1` | Forgets the saved session |
 | `SKYCLERK_DEMO_BILLING=Expired/None` | Subscription status and payment processor of the sample account |
+| `SKYCLERK_DEMO_HOLD=GET /oauth/me` | Makes the sample server answer this request only after ten seconds |
 | `SKYCLERK_SCREEN` | Opens `add-income`, `add-expense`, `labels`, `upload-receipt` or `ledger/<id>` at launch |
 | `SKYCLERK_DEMO=1`, `SKYCLERK_SIGNED_OUT=1`, `SKYCLERK_GALLERY=1` | Sample data, starting on the intro, the gallery |
 

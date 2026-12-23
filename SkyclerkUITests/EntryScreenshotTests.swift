@@ -55,9 +55,9 @@ final class EntryScreenshotTests: EntryUITestCase {
         shootToast("34-home-toast-entry-saved")
     }
 
-    /// The overlay during an upload. On sample data, whose uploads take long enough for a picture.
+    /// The overlay during an upload. On sample data, which can hold the upload back for long enough.
     func testUploadingOverlay() throws {
-        open("add-income", as: nil)
+        open("add-income", as: nil, holding: "POST /api/v3/1/files")
         app.buttons["Categories"].tap()
         element("alert").buttons["Sales"].tap()
         closeAlert("Select")

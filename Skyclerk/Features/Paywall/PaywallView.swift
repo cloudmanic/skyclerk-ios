@@ -19,7 +19,7 @@ struct PaywallView: View {
         GeometryReader { page in
             ScrollView {
                 VStack(spacing: 0) {
-                    PaywallCard().padding(.top, 50).padding(.bottom, 20)
+                    PaywallCard().padding(.top, PaywallCard.top).padding(.bottom, 20)
                     planButton(.monthly).padding(.bottom, 20)
                     planButton(.yearly).padding(.bottom, 20)
                     closingText
@@ -45,10 +45,12 @@ struct PaywallView: View {
     /// One of the two buttons, with the App Store's price.
     private func planButton(_ plan: SubscriptionPlan) -> some View {
         Button { Task { await buy(plan) } } label: {
-            Text("Choose \(plan.rawValue) - \(app.purchases.prices[plan] ?? "")".uppercased())
+            Text("Choose \(plan.rawValue) - \(app.purchases.prices[plan] ?? "")".uppercased()).offset(y: 1 / 3)
         }
         .buttonStyle(GradientButtonStyle(gradient: .success, height: 50, glows: false))
         .frame(width: 321)
+        // Centered it would start on half a point, which the hybrid rounds up.
+        .offset(x: 0.5)
         .accessibilityIdentifier("buy-\(plan.rawValue)")
     }
 
@@ -63,6 +65,7 @@ struct PaywallView: View {
             }
             .frame(height: 18)
         }
+        .offset(y: 1 / 3)
         .foregroundStyle(.white)
     }
 

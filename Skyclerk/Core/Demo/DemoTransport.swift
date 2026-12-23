@@ -21,11 +21,11 @@ struct DemoTransport: HTTPTransport {
 
     private let state = Locked(State())
 
-    /// Answers a request after a short pause, so loading states are visible. Sending a picture takes longer, as it would.
+    /// Answers a request after a short pause, so loading states are visible.
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         let url = request.url!
-        let isUpload = request.httpMethod == "POST" && url.path().hasSuffix("/files")
-        try await Task.sleep(for: .milliseconds(isUpload ? 3000 : 150))
+        let isHeld = LaunchOptions.demoHold.map { "\(request.httpMethod ?? "GET") \(url.path())".hasSuffix($0) } ?? false
+        try await Task.sleep(for: isHeld ? .seconds(10) : .milliseconds(150))
         let (status, body, lastPage) = answer(request, path: url.path())
         let headers = ["Content-Type": "application/json", "X-Last-Page": lastPage ? "true" : "false"]
         return (Data(body.utf8), HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: headers)!)

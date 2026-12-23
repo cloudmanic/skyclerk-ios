@@ -33,12 +33,12 @@ struct FormTitle: View {
     var body: some View {
         HStack(alignment: .center, spacing: 8) {
             if let icon { Image(icon) }
-            text.ionicFont(size, .bold).offset(y: 0.67)
+            text.ionicFont(size, .bold)
         }
         .foregroundStyle(color)
         .multilineTextAlignment(.center)
-        .padding(.top, 10)
-        .padding(.bottom, 5)
+        .padding(.top, 10 + 2 / 3)
+        .padding(.bottom, 4 + 1 / 3)
         .frame(maxWidth: .infinity)
         .accessibilityAddTraits(.isHeader)
     }
@@ -55,10 +55,9 @@ struct FormField<Field: View>: View {
                 .ionicFont(16, .semibold)
                 .foregroundStyle(Palette.formLabel)
                 .lineLimit(1)
-                .offset(y: 0.34)
                 .frame(height: 18)
-                .padding(.top, 10)
-                .padding(.bottom, 14)
+                .padding(.top, 10 + 1 / 3)
+                .padding(.bottom, 13 + 2 / 3)
                 .accessibilityHidden(true)
             field
         }
@@ -84,6 +83,7 @@ struct FormTextField: View {
         .ionicFont(17)
         .foregroundStyle(.black)
         .padding(.horizontal, 8)
+        .padding(.bottom, 2 / 3)
         .frame(height: Metrics.fieldHeight)
         .background(.white, in: .rect(cornerRadius: Metrics.fieldRadius, style: .circular))
         .focusesFromWholeBox()

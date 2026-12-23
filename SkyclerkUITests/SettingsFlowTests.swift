@@ -106,7 +106,7 @@ final class SettingsFlowTests: SkyclerkUITestCase {
             enterPasswords("not-my-password", "new-pass-123", "new-pass-123")
             answerAlert("Oops!", "Your current password is not correct.", screenshot: "123-settings-password-error-current")
         }
-        enterPasswords(ThrowawayUser.password, "new-pass-123", "new-pass-123")
+        enterPasswords(ThrowawayUser.password, "new-pass-123", "new-pass-123", screenshot: "121-settings-change-password-filled")
         answerAlert("Success!", "Your password was successfully updated.", screenshot: "124-settings-password-success")
         if let user {
             try launch(signedIn: false, extra: ["SKYCLERK_EMAIL": user.email, "SKYCLERK_PASSWORD": "new-pass-123"])
@@ -139,10 +139,15 @@ final class SettingsFlowTests: SkyclerkUITestCase {
     }
 
     /// Fills in the password dialog and submits it.
-    private func enterPasswords(_ current: String, _ new: String, _ confirm: String) {
+    private func enterPasswords(_ current: String, _ new: String, _ confirm: String, screenshot: String? = nil) {
         openDialog("Change Password", field: app.secureTextFields["Current Password"])
         for (placeholder, text) in [("Current Password", current), ("Password", new), ("Password Confirm", confirm)] {
             typePassword(text, into: app.secureTextFields[placeholder])
+        }
+        if let screenshot {
+            // Return closes the keyboard, which would push the dialog up in the picture.
+            app.secureTextFields["Password Confirm"].typeText("\n")
+            settleAndShoot(screenshot)
         }
         app.buttons["Update"].tap()
     }

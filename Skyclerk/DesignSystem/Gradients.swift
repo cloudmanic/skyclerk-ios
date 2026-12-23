@@ -12,10 +12,10 @@ struct ButtonGradient: Sendable {
     var normal: (bottom: UInt32, top: UInt32)
     var pressed: (bottom: UInt32, top: UInt32)
 
-    /// The gradient for a button's current state.
-    func fill(isPressed: Bool) -> LinearGradient {
+    /// The gradient for a button's current state. Blended in plain RGB like CSS; the default blend tints the middle.
+    func fill(isPressed: Bool) -> some ShapeStyle {
         let pair = isPressed ? pressed : normal
-        return LinearGradient(colors: [Color(hex: pair.bottom), Color(hex: pair.top)], startPoint: .bottom, endPoint: .top)
+        return .linearGradient(Gradient(colors: [Color(hex: pair.bottom), Color(hex: pair.top)]).colorSpace(.device), startPoint: .bottom, endPoint: .top)
     }
 
     // Large bordered buttons

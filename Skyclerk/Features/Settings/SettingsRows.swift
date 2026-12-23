@@ -18,6 +18,7 @@ struct SettingsSection<Rows: View>: View {
                 .ionicFont(16)
                 .foregroundStyle(.black)
                 .frame(height: 18)
+                .offset(y: 1 / 3)
                 .padding(.leading, 20)
                 .accessibilityAddTraits(.isHeader)
             VStack(spacing: 0) { rows }
@@ -41,7 +42,7 @@ struct SettingsRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 0) {
-                Text(title).ionicFont(17).foregroundStyle(.black).lineLimit(1)
+                Text(title).ionicFont(17).foregroundStyle(.black).lineLimit(1).offset(y: -1 / 3)
                 Spacer(minLength: 8)
                 DetailArrow().fill(.black.opacity(0.25)).frame(width: 20, height: 20)
             }
@@ -75,6 +76,7 @@ struct SettingsVersionRow: View {
             Text(AppConfig.version).foregroundStyle(Palette.noteText)
         }
         .ionicFont(17)
+        .offset(y: -1 / 3)
         .padding(.leading, 36)
         .padding(.trailing, 16)
         .frame(height: 44)

@@ -36,7 +36,7 @@ struct LoginView: View {
         Button { Task { await submit() } } label: {
             HStack(spacing: 5) {
                 Image(.plus)
-                Text("Add Your Skyclerk Account")
+                Text("Add Your Skyclerk Account").offset(y: 1 / 3)
             }
         }
         .buttonStyle(GradientButtonStyle(gradient: .light))
@@ -47,12 +47,14 @@ struct LoginView: View {
 
     private var registerOffer: some View {
         VStack(spacing: 4) {
-            Text("Don’t have an account?").ionicFont(16).foregroundStyle(.white).frame(height: 18)
+            Text("Don’t have an account?").ionicFont(16).foregroundStyle(.white).frame(height: 18).offset(y: -1 / 3)
             Button { app.router.push(.register) } label: {
-                Text("Register for a Skyclerk account now!")
-                    .ionicFont(13, .medium, tight: true)
+                // A little looser than -0.03em, which is how the hybrid's web view renders it.
+                Text("Register for a Skyclerk account now!").tracking(-0.36)
+                    .ionicFont(13, .medium)
                     .foregroundStyle(Palette.link)
                     .frame(height: 27.3)
+                    .offset(y: -2 / 3)
             }
             .buttonStyle(TextButtonStyle())
             .accessibilityIdentifier("login-register")

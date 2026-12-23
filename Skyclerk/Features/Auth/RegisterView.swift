@@ -37,8 +37,8 @@ struct RegisterView: View {
     private var submitButton: some View {
         Button { Task { await submit() } } label: {
             HStack(spacing: 10) {
-                Text("Create Account")
-                Image(.doubleChevronRight)
+                Text("Create Account").offset(y: 1)
+                Image(.doubleChevronRight).offset(x: -1 / 3)
             }
             .padding(.trailing, 5)
         }
