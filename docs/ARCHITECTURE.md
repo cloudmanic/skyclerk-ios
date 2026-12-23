@@ -113,4 +113,8 @@ Debug builds read these from the environment; Release builds ignore them (`App/L
 
 Unit tests use `Make.app(StubTransport…)`. UI tests subclass `SkyclerkUITestCase`: `try launch(signedIn: true)`, `element("identifier")`, `scrollTo(_:)`, `attachScreenshot("Name")`. They run on sample data unless `SERVER` is given; then `launch(signedIn: true)` needs the email and password above.
 
+`SERVER=local` runs need `SKYCLERK_EMAIL=tester@example.com` and its password in the shell; tests that write make their own users, and only on this Mac.
+
+`make shots SHOTS=/tmp/shots` saves every picture the last run attached as `<name>.png`. Give each `attachScreenshot` its own name, or one overwrites the other.
+
 The purchase test skips itself on the run that first installs the app on a simulator, because iOS then still answers from the real App Store. Run `make test` again to include it.

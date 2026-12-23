@@ -24,6 +24,9 @@ SIMULATOR_ID ?= $(shell xcrun simctl list devices available | grep -F "    $(SIM
 # Where `make screenshot` writes.
 SHOT ?= $(DERIVED)/screenshot.png
 
+# Where `make shots` writes.
+SHOTS ?= $(DERIVED)/shots
+
 # Limit a test run, e.g. ONLY=SkyclerkTests/MoneyTests.
 ONLY ?=
 
@@ -52,7 +55,7 @@ XCODEBUILD = xcodebuild -project $(PROJECT) -scheme $(SCHEME) -configuration $(C
 # Keeps errors, warnings and results. The recipes set pipefail so a failed build still fails make.
 FILTER = { grep -vE "Metadata extraction skipped|SKPaymentTransactionState" | grep -E "error:|warning:|✘|✔ Suite|Test run|was cancelled|Executed|\*\* " || true; }
 
-.PHONY: help secrets generate check-sim build run demo gallery test uitest typecheck logs screenshot clean open
+.PHONY: help secrets generate check-sim build run demo gallery test uitest shots typecheck logs screenshot clean open
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "%-12s %s\n", $$1, $$2}'
@@ -96,6 +99,9 @@ test: check-sim generate ## Run the unit tests
 
 uitest: check-sim generate ## Run the UI tests on sample data, or on a server with SERVER=local
 	@set -o pipefail; $(XCODEBUILD) test -only-testing:$(or $(ONLY),SkyclerkUITests) 2>&1 | $(FILTER)
+
+shots: ## Save the pictures of the last test run, e.g. make shots SHOTS=/tmp/shots
+	@python3 scripts/export-screenshots.py "$$(ls -td $(DERIVED)/Logs/Test/*.xcresult | head -1)" "$(SHOTS)"
 
 # The asset names come from actool, which Xcode normally runs.
 typecheck: secrets ## Type-check the app sources without a full build
