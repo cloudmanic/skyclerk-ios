@@ -70,7 +70,8 @@ final class PaywallFlowTests: SkyclerkUITestCase {
         waitFor(element("buy-Yearly"))
         element("buy-Yearly").tap()
         waitFor(app.staticTexts["Your Subscription has been updated. Thanks!"], timeout: 20)
-        settleAndShoot("137-home-toast-subscription-updated")
+        // At once, because the toast is gone after two seconds.
+        attachScreenshot("137-home-toast-subscription-updated")
         waitFor(element("tab-Ledger"))
         if let user {
             let billing = try await user.get("account/billing")
