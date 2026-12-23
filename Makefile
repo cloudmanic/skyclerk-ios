@@ -85,7 +85,8 @@ gallery: build ## Launch straight into the component gallery
 
 .PHONY: launch
 launch: check-sim
-	@xcrun simctl boot $(SIMULATOR_ID) 2>/dev/null || true
+	@# Booting hands these variables to every later app launch, which would override what the UI tests ask for.
+	@env $$(env | sed -n 's/^\(SIMCTL_CHILD_[A-Z_]*\)=.*/-u \1/p') xcrun simctl boot $(SIMULATOR_ID) 2>/dev/null || true
 	@xcrun simctl bootstatus $(SIMULATOR_ID) >/dev/null
 	@xcrun simctl install $(SIMULATOR_ID) "$(APP)"
 	@xcrun simctl launch --terminate-running-process $(SIMULATOR_ID) $(BUNDLE_ID)
