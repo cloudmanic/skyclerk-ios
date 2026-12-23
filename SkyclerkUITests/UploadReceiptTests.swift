@@ -15,17 +15,15 @@ final class UploadReceiptTests: EntryUITestCase {
         for name in ["Client Work", "Home Office", "Tax Deductible"] { try await server?.addLabel(name) }
         open("upload-receipt", as: server)
         waitFor(element("receipt-labels"))
-        attachScreenshot("Upload receipt empty")
         app.buttons["Add receipt"].tap()
         choosePhoto()
         waitFor(element("receipt-photo"))
         let category = usesServer ? "Commissions & Fees" : "Supplies"
-        pick([category], from: "Categories", screenshot: "Receipt categories alert")
+        pick([category], from: "Categories")
         waitForValue(category, of: "Category (optional)")
         type("Screws and sandpaper", into: "Note (optional)")
-        pick(["Client Work", "Tax Deductible"], from: "receipt-labels", screenshot: "Receipt labels alert")
+        pick(["Client Work", "Tax Deductible"], from: "receipt-labels")
         XCTAssertEqual(element("receipt-label-names").label, "Client Work, Tax Deductible")
-        attachScreenshot("Upload receipt filled")
         scrollTo("submit").tap()
         waitForHome()
 

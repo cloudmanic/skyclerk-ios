@@ -15,15 +15,13 @@ final class LedgerEditorTests: EntryUITestCase {
         _ = try await server?.addContact(name: "Cascade Design Co", first: "Ana", last: "Lee", email: "ana@example.com")
         for name in ["Client Work", "Home Office"] { try await server?.addLabel(name) }
         open("add-income", as: server)
-        attachScreenshot("Add income empty")
 
-        pick(["Cascade Design Co"], from: "Contacts", screenshot: "Contacts alert")
+        pick(["Cascade Design Co"], from: "Contacts")
         waitForValue("Cascade Design Co", of: "Contact Name")
-        pick(["Sales"], from: "Categories", screenshot: "Categories alert")
+        pick(["Sales"], from: "Categories")
         waitForValue("Sales", of: "Category")
         element("Date").tap()
         waitFor(app.buttons["Done"])
-        attachScreenshot("Date picker")
         app.buttons["Done"].tap()
         type("2450.00", into: "Amount")
 
@@ -32,14 +30,12 @@ final class LedgerEditorTests: EntryUITestCase {
         waitFor(note)
         note.tap()
         note.typeText("Logo and brand guide")
-        attachScreenshot("Note filled")
         closeAlert("Add Note")
         XCTAssertEqual(app.buttons["Note"].value as? String, "1")
 
         app.buttons["Labels"].tap()
         waitFor(element("label-Client Work"))
         element("label-Client Work").tap()
-        attachScreenshot("Labels one checked")
         app.buttons["Save Label"].tap()
         waitForValue("1", of: "tile-Labels")
 
@@ -47,10 +43,8 @@ final class LedgerEditorTests: EntryUITestCase {
         choosePhoto()
         waitForValue("1", of: "tile-Picture")
         XCTAssertEqual(element("Contact Name").value as? String, "Cascade Design Co", "Other fields must survive the Labels screen")
-        attachScreenshot("Add income filled")
         element("submit").tap()
         waitForHome()
-        attachScreenshot("Back on Home")
 
         guard let server else { return }
         let saved = try await server.rows("ledger")
@@ -70,11 +64,9 @@ final class LedgerEditorTests: EntryUITestCase {
     func testAddExpenseWithTypedNames() async throws {
         let server = try await freshUser()
         open("add-expense", as: server)
-        attachScreenshot("Add expense empty")
         type("Pearl Print Shop", into: "Contact Name")
         type("Print costs", into: "Category")
         type("12.5", into: "Amount")
-        attachScreenshot("Add expense filled")
         element("submit").tap()
         waitForHome()
 
@@ -94,7 +86,6 @@ final class LedgerEditorTests: EntryUITestCase {
         waitFor(element("alert"))
         XCTAssertTrue(app.staticTexts["Ledger Errors"].exists)
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '* '")).firstMatch.exists)
-        attachScreenshot("Validation")
         closeAlert("Ok")
         XCTAssertTrue(element("submit").exists)
     }
@@ -105,12 +96,10 @@ final class LedgerEditorTests: EntryUITestCase {
         app.buttons["Labels"].tap()
         waitFor(element("Add New Label"))
         type("Brand New", into: "Add New Label")
-        attachScreenshot("Label typed")
         app.buttons["Add label"].tap()
         waitFor(element("label-Brand New"))
         XCTAssertTrue(element("label-Brand New").isSelected)
         XCTAssertNotEqual(element("Add New Label").value as? String, "Brand New", "The field empties")
-        attachScreenshot("Label added")
         app.buttons["Save Label"].tap()
         waitForValue("1", of: "tile-Labels")
 
