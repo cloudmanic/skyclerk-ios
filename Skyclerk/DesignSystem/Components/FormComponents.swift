@@ -32,7 +32,7 @@ struct FormTitle: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 8) {
-            if let icon { Image(icon) }
+            if let icon { Image(icon).offset(y: -2 / 3) }
             text.ionicFont(size, .bold)
         }
         .foregroundStyle(color)
