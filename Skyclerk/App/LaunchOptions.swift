@@ -1,0 +1,45 @@
+//
+// LaunchOptions.swift
+//
+// Created on 2026-12-22.
+// Copyright © 2026 Cloudmanic Labs, LLC. All rights reserved.
+//
+
+import Foundation
+
+/// Settings read from the launch environment. Release builds ignore the environment completely,
+/// so a shipped app always talks to production.
+enum LaunchOptions {
+    /// Another server, e.g. http://127.0.0.1:9090.
+    static var serverURL: URL? { value("SKYCLERK_SERVER_URL").flatMap(URL.init(string:)) }
+    /// The OAuth client id that server knows.
+    static var clientID: String? { value("SKYCLERK_CLIENT_ID") }
+    /// A fixed security-check token that skips the web widget on the register screen.
+    static var turnstileToken: String? { value("SKYCLERK_TURNSTILE_TOKEN") }
+    /// Runs on built-in sample data without any network.
+    static var usesDemoData: Bool { value("SKYCLERK_DEMO") == "1" }
+    /// With sample data: starts on the intro instead of Home.
+    static var startsSignedOut: Bool { value("SKYCLERK_SIGNED_OUT") == "1" }
+    /// Shows the component gallery instead of the app.
+    static var showsGallery: Bool { value("SKYCLERK_GALLERY") == "1" }
+    /// Forgets the saved session before starting.
+    static var resetsSession: Bool { value("SKYCLERK_RESET") == "1" }
+    /// Signs in with these right after launch, so UI tests can skip the login screen.
+    static var credentials: (email: String, password: String)? {
+        guard let email = value("SKYCLERK_EMAIL"), let password = value("SKYCLERK_PASSWORD") else { return nil }
+        return (email, password)
+    }
+
+    /// True while the unit tests are using the app as their host, when it must stay idle.
+    static var isHostingUnitTests: Bool { value("XCTestConfigurationFilePath") != nil }
+
+    /// Reads one variable, treating an empty one as absent.
+    private static func value(_ name: String) -> String? {
+        #if DEBUG
+        let text = ProcessInfo.processInfo.environment[name]
+        return text?.isEmpty == false ? text : nil
+        #else
+        return nil
+        #endif
+    }
+}

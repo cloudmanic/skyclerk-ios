@@ -1,0 +1,107 @@
+//
+// AppModel+Session.swift
+//
+// Created on 2026-12-22.
+// Copyright © 2026 Cloudmanic Labs, LLC. All rights reserved.
+//
+
+import Foundation
+
+/// Signing in and out, and what happens when the app opens, returns or loses its session.
+extension AppModel {
+    /// Signs in and opens Home. Nothing is saved unless the accounts load too, so a half-finished
+    /// login can not leave the app signed in without an account.
+    func logIn(email: String, password: String) async throws {
+        let login = try await api.client.send(.login(email: email, password: password, clientID: AppConfig.clientID))
+        session.start(token: login.accessToken, userID: login.userID, email: email, accountID: nil)
+        do {
+            let user = try await api.me()
+            guard let first = user.accounts.first else { throw APIError.noActiveAccount }
+            session.select(accountID: first.id)
+            setUser(user)
+        } catch {
+            session.clear()
+            throw error
+        }
+        openHome()
+    }
+
+    /// Creates a user with their first account, signs in and opens Home.
+    /// Security-check tokens work once, so reset the challenge when this throws.
+    func register(name: String, email: String, password: String, turnstileToken: String) async throws {
+        let (first, last) = RegisterRequest.split(name: name)
+        let answer = try await api.client.send(.register(RegisterRequest(
+            first: first, last: last, email: email, password: password,
+            clientID: AppConfig.clientID, turnstileToken: turnstileToken)))
+        session.start(token: answer.accessToken, userID: answer.userID, email: email, accountID: answer.accountID)
+        api.tracker.identify(userID: answer.userID, firstName: first, lastName: last, email: email)
+        // Mixpanel needs a moment to create the profile before the first event.
+        Task { [api] in
+            try? await Task.sleep(for: .seconds(1))
+            api.track(.register)
+        }
+        openHome()
+    }
+
+    /// Signs out and shows the intro.
+    func logOut() { endSession(path: []) }
+
+    /// Signs out because the server no longer accepts the token, and shows the login screen.
+    func sessionExpired() { endSession(path: [.login]) }
+
+    /// Clears a leftover session. The login and register screens call this when they open.
+    func forgetSession() {
+        session.clear()
+        clearSessionState()
+    }
+
+    /// Starts the background work. Called whenever the app becomes active, including at launch.
+    func becameActive() {
+        purchases.start()
+        ping.start { [weak self] verdict in self?.handle(verdict) }
+        guard router.root == .home else { return }
+        Task { await refreshHome() }
+    }
+
+    /// Stops pinging while nobody is looking.
+    func enteredBackground() { ping.stop() }
+
+    /// Acts on a ping. The paywall and the signed-out screens are left alone.
+    func handle(_ verdict: PingMonitor.Verdict) {
+        guard router.root == .home, router.path.last != .paywall else { return }
+        switch verdict {
+        case .ok: break
+        case .paymentRequired: router.show(.paywall)
+        case .signedOut: sessionExpired()
+        }
+    }
+
+    /// Opens a fresh Home and loads it.
+    private func openHome() {
+        clearStores()
+        router.show(.home)
+        Task { await refreshHome() }
+    }
+
+    /// Clears everything the user could see before the next one signs in.
+    private func endSession(path: [Route]) {
+        overlays.dismissAll()
+        session.clear()
+        clearSessionState()
+        router.show(.signedOut, path: path)
+    }
+
+    /// Drops the user and all loaded data.
+    private func clearSessionState() {
+        setUser(nil)
+        clearStores()
+    }
+
+    /// Drops loaded data.
+    private func clearStores() {
+        discardDraft()
+        home.reset()
+        ledger.reset()
+        receipts.reset()
+    }
+}
