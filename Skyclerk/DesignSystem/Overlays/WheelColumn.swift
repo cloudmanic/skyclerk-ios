@@ -12,6 +12,8 @@ struct WheelColumn: View {
     var name: String
     var options: [String]
     @Binding var selection: Int
+    /// How far the column sits from the middle of the screen, before perspective. Rows turning away drift back towards it.
+    var axisOffset: CGFloat = 0
 
     /// How far the wheel is dragged from the selected row, in points.
     @State private var drag: CGFloat = 0
@@ -19,7 +21,7 @@ struct WheelColumn: View {
     fileprivate static let rowHeight: CGFloat = 46
 
     var body: some View {
-        WheelRows(options: options, position: CGFloat(selection) * Self.rowHeight - drag)
+        WheelRows(options: options, axisOffset: axisOffset, position: CGFloat(selection) * Self.rowHeight - drag)
             .contentShape(Rectangle())
             .gesture(spin)
             .sensoryFeedback(.selection, trigger: selection)
@@ -63,6 +65,7 @@ struct WheelColumn: View {
 /// Draws the rows on a drum. Animatable, so rows travel around it instead of moving in straight lines.
 private struct WheelRows: View, Animatable {
     var options: [String]
+    var axisOffset: CGFloat
     nonisolated var position: CGFloat
 
     nonisolated var animatableData: CGFloat {
@@ -94,7 +97,7 @@ private struct WheelRows: View, Animatable {
                 .frame(height: 42)
                 .padding(.bottom, 4)
                 .scaleEffect(x: scale, y: scale * cos(angle))
-                .offset(y: 102 - WheelColumn.rowHeight / 2 + 90 * sin(angle) * scale)
+                .offset(x: axisOffset * (scale - 1000 / 910), y: 102.8 - WheelColumn.rowHeight / 2 + 90 * sin(angle) * scale)
         }
     }
 }

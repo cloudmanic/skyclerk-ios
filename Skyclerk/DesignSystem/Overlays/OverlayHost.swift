@@ -11,15 +11,18 @@ import SwiftUI
 struct OverlayHost: View {
     var center: OverlayCenter
 
+    /// Ionic's 0.3, corrected for iOS rounding white down to #B2 where browsers show #B3.
+    private static let dialogDim = 0.298
+
     var body: some View {
         ZStack {
             ForEach(center.items) { item in
                 switch item.layer {
                 case let .alert(model):
-                    backdrop(0.3) { model.close(nil) }
+                    backdrop(Self.dialogDim) { model.close(nil) }
                     AlertBox(model: model).centeredOnScreen().transition(.ionicDialog)
                 case let .loading(text):
-                    backdrop(0.3) {}
+                    backdrop(Self.dialogDim) {}
                     LoadingBox(text: text).centeredOnScreen().transition(.ionicDialog)
                 case let .datePicker(model):
                     backdrop(0.26) { model.close(nil) }
@@ -71,6 +74,7 @@ private struct ToastBox: View {
         Text(text)
             .ionicFont(14)
             .foregroundStyle(Color(hex: 0x262626))
+            .offset(y: 0.67)
             .padding(15)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color(hex: 0xF2F2F2), in: .rect(cornerRadius: 14, style: .circular))
@@ -87,7 +91,7 @@ private struct LoadingBox: View {
     var body: some View {
         HStack(spacing: 16) {
             BubbleSpinner().offset(y: -1.5)
-            Text(text).ionicFont(14, .bold).foregroundStyle(.black)
+            Text(text).ionicFont(14, .bold).foregroundStyle(.black).offset(y: 1)
         }
         .padding(.horizontal, 34)
         .frame(height: 79)

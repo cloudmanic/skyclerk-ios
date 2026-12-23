@@ -61,16 +61,16 @@ struct DateWheelSheet: View {
     private var wheels: some View {
         ZStack(alignment: .top) {
             HStack(spacing: 0) {
-                WheelColumn(name: "Month", options: (1...12).map(Self.twoDigits), selection: $month).frame(width: 76)
+                WheelColumn(name: "Month", options: (1...12).map(Self.twoDigits), selection: $month, axisOffset: -59).frame(width: 76)
                 WheelColumn(name: "Day", options: (1...daysInMonth).map(Self.twoDigits), selection: $day).frame(width: 54)
-                WheelColumn(name: "Year", options: years.map(String.init), selection: $year).frame(width: 76)
+                WheelColumn(name: "Year", options: years.map(String.init), selection: $year, axisOffset: 59).frame(width: 76)
             }
             VStack(spacing: 0) {
-                fade(from: .top, solidUntil: 0.2).frame(height: 79)
+                fade(from: .top, solidUntil: 0.11).frame(height: 79)
                 Palette.hairline.frame(height: 1)
                 Color.clear.frame(height: 37)
                 Palette.hairline.frame(height: 1)
-                fade(from: .bottom, solidUntil: 0.3)
+                fade(from: .bottom, solidUntil: 0.11)
             }
             .allowsHitTesting(false)
         }
