@@ -8,7 +8,7 @@
 import XCTest
 
 /// Base for the tests of the entry, label and receipt screens.
-class EntryUITestCase: SkyclerkUITestCase {
+class EntryUITestCase: HomeUITestCase {
     /// Opens a screen directly, on sample data or as the given user of the test server.
     func open(_ screen: String, as server: TestServer?) {
         let environment = ProcessInfo.processInfo.environment
@@ -36,7 +36,7 @@ class EntryUITestCase: SkyclerkUITestCase {
     }
 
     /// Answers iOS's question, which only comes up once per install.
-    private func allowLocation() {
+    func allowLocation() {
         let button = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow While Using App"]
         if button.waitForExistence(timeout: 3) { button.tap() }
     }

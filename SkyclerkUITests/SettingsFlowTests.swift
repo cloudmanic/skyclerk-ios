@@ -84,11 +84,21 @@ final class SettingsFlowTests: SkyclerkUITestCase {
         replaceText(in: field, with: "Renamed Books")
         app.buttons["Update"].tap()
         answerAlert("Success!", "Your account name has been updated.", screenshot: "118-settings-account-name-success")
-        if let user {
+        guard let user else { return }
+        openDialog("Account Name", field: field)
+        XCTAssertEqual(field.value as? String, "Renamed Books")
+        app.buttons["Cancel"].tap()
+        // The server notes the last activity by saving the whole account in the background, which now and then puts the
+        // old name back. Renaming again tells that apart from an app that never sends the name.
+        for attempt in 1...3 {
+            try await Task.sleep(for: .milliseconds(500))
             let account = try await user.get("account")
-            XCTAssertEqual(account["name"] as? String, "Renamed Books")
+            if account["name"] as? String == "Renamed Books" { return }
+            XCTAssertLessThan(attempt, 3, "The server never kept the new name")
             openDialog("Account Name", field: field)
-            XCTAssertEqual(field.value as? String, "Renamed Books")
+            replaceText(in: field, with: "Renamed Books")
+            app.buttons["Update"].tap()
+            answerAlert("Success!", "Your account name has been updated.")
         }
     }
 

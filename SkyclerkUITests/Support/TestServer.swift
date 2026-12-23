@@ -60,7 +60,7 @@ struct TestServer {
     }
 
     /// Uploads a small picture and returns its id.
-    private func uploadPicture() async throws -> Int {
+    func uploadPicture() async throws -> Int {
         let picture = UIGraphicsImageRenderer(size: CGSize(width: 60, height: 80)).jpegData(withCompressionQuality: 0.8) { context in
             UIColor.orange.setFill()
             context.fill(CGRect(x: 0, y: 0, width: 60, height: 80))
@@ -73,13 +73,13 @@ struct TestServer {
     }
 
     /// An account-scoped call that answers with one object.
-    private func object(_ method: String, _ resource: String, _ body: [String: Any]) async throws -> [String: Any] {
+    func object(_ method: String, _ resource: String, _ body: [String: Any]) async throws -> [String: Any] {
         let answer = try await send(method, "/api/v3/\(accountID)/\(resource)", body)
         return try XCTUnwrap(answer as? [String: Any])
     }
 
     /// Sends a request and fails the test on an error status.
-    private func send(_ method: String, _ path: String, _ body: [String: Any]?, raw: Data? = nil,
+    func send(_ method: String, _ path: String, _ body: [String: Any]?, raw: Data? = nil,
                       type: String = "application/json") async throws -> Any {
         var request = URLRequest(url: server.url.appending(path: path))
         request.httpMethod = method

@@ -110,31 +110,9 @@ final class AuthFlowTests: SkyclerkUITestCase {
         settleAndShoot("140-intro-after-logout")
     }
 
-    /// Types into a field, scrolling it out from under the keyboard if needed.
-    private func fill(_ field: XCUIElement, _ text: String) {
-        revealAboveFooter(field)
-        field.tap()
-        field.typeText(text)
-    }
-
-    /// Types into a password field, scrolling it out from under the keyboard if needed.
-    private func fillPassword(_ field: XCUIElement, _ text: String) {
-        revealAboveFooter(field)
-        typePassword(text, into: field)
-    }
-
     /// Presses Create Account, which the keyboard may cover.
     private func submitRegistration() {
         revealAboveFooter(element("register-submit"))
         element("register-submit").tap()
-    }
-
-    /// Scrolls up until something is clear of the footer, which rides on top of the keyboard and would take the tap.
-    private func revealAboveFooter(_ target: XCUIElement) {
-        waitFor(target)
-        for _ in 0..<6 where target.frame.maxY > element("back").frame.minY - 8 {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.45))
-                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.3)))
-        }
     }
 }

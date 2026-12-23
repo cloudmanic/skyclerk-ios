@@ -57,6 +57,45 @@ extension SkyclerkUITestCase {
         field.typeText(text)
     }
 
+    /// Types into a field, scrolling it out from under the keyboard if needed.
+    func fill(_ field: XCUIElement, _ text: String) {
+        revealAboveFooter(field)
+        field.tap()
+        field.typeText(text)
+    }
+
+    /// Types into a password field, scrolling it out from under the keyboard if needed.
+    func fillPassword(_ field: XCUIElement, _ text: String) {
+        revealAboveFooter(field)
+        typePassword(text, into: field)
+    }
+
+    /// Scrolls up until something is clear of the footer, which rides on top of the keyboard and would take the tap.
+    func revealAboveFooter(_ target: XCUIElement) {
+        waitFor(target)
+        for _ in 0..<6 where target.frame.maxY > element("back").frame.minY - 8 {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.45))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.3)))
+        }
+    }
+
+    /// Turns down iOS's offer to save the password, which comes a moment after signing in by hand and catches every tap.
+    func declinePasswordSaving() {
+        let owners = [app, XCUIApplication(bundleIdentifier: "com.apple.springboard")]
+        var hasAsked = false
+        for _ in 0..<12 {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+            // A tap while it is still sliding in is lost, so this taps until it is gone.
+            if let button = owners.map({ $0.buttons["Not Now"].firstMatch }).first(where: { $0.exists }) {
+                hasAsked = true
+                button.tap()
+            } else if hasAsked {
+                return
+            }
+        }
+        XCTAssertFalse(hasAsked, "iOS still offers to save the password")
+    }
+
     /// Checks an alert's title and text and presses a button.
     func answerAlert(_ title: String, _ message: String?, screenshot: String? = nil, button: String = "OK",
                      file: StaticString = #filePath, line: UInt = #line) {
