@@ -37,10 +37,11 @@ final class HomeScreenshotTests: HomeUITestCase {
         element("tab-Ledger").tap()
         app.buttons["INCOME"].tap()
         XCTAssertTrue(row(containing: "Bluebird").waitForNonExistence(timeout: 5))
-        while !row(containing: "$4,200.00").exists { app.swipeDown() }
+        scrollToTop(first: "$4,200.00")
         shoot("66-home-filter-income")
         app.buttons["EXPENSES"].tap()
         waitFor(row(containing: "Bluebird"))
+        scrollToTop(first: "-$14.75")
         shoot("67-home-filter-expenses")
 
         element("tab-Ledger").tap()
@@ -144,6 +145,14 @@ final class HomeScreenshotTests: HomeUITestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
             .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7 + share)),
                    withVelocity: .slow, thenHoldForDuration: 0.3)
+    }
+
+    /// Scrolls until the first row is clear of the header. A filter keeps the old position. The last swipe may start a refresh.
+    private func scrollToTop(first text: String) {
+        let first = row(containing: text)
+        for _ in 0..<15 where !first.exists || first.frame.minY < element("column-header").frame.maxY { app.swipeDown() }
+        _ = app.staticTexts["Refreshing..."].waitForExistence(timeout: 1)
+        XCTAssertTrue(app.staticTexts["Refreshing..."].waitForNonExistence(timeout: 6))
     }
 
     /// Takes the picture from a timer, because the drag only returns once the finger is up again.

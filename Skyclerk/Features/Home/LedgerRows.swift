@@ -139,7 +139,7 @@ struct LoadMoreRow: View {
 
     var body: some View {
         LoadMoreButton(action: action)
-            .padding(EdgeInsets(top: 16 + 1 / 3, leading: 14, bottom: 16, trailing: 14))
+            .padding(EdgeInsets(top: 16, leading: 14, bottom: 16, trailing: 14))
             .listRow(isAlternate: isAlternate)
             .accessibilityIdentifier("load-more")
     }

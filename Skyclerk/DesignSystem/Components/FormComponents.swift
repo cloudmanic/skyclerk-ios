@@ -83,6 +83,7 @@ struct FormTextField: View {
         .ionicFont(17)
         .foregroundStyle(.black)
         .padding(.horizontal, 8)
+        .padding(.bottom, 2 / 3)
         .frame(height: Metrics.fieldHeight)
         .background(.white, in: .rect(cornerRadius: Metrics.fieldRadius, style: .circular))
         .focusesFromWholeBox()
