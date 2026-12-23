@@ -37,6 +37,15 @@ ifneq ($(SERVER),)
 SERVER_URL := $(if $(filter local,$(SERVER)),http://127.0.0.1:9090,$(SERVER))
 CLIENT_ID ?= abc123wootsmobile
 TURNSTILE_TOKEN ?= local-test-token
+# The UI tests sign in as the seeded user of tools/local-backend unless the shell names another.
+ifeq ($(SERVER),local)
+TEST_EMAIL := $(or $(SKYCLERK_EMAIL),tester@example.com)
+TEST_PASSWORD := $(or $(SKYCLERK_PASSWORD),local-test-pass-1)
+BILLING_SCRIPT ?= $(CURDIR)/tools/local-backend/set-billing.sh
+else
+TEST_EMAIL := $(SKYCLERK_EMAIL)
+TEST_PASSWORD := $(SKYCLERK_PASSWORD)
+endif
 export SIMCTL_CHILD_SKYCLERK_SERVER_URL := $(SERVER_URL)
 export SIMCTL_CHILD_SKYCLERK_CLIENT_ID := $(CLIENT_ID)
 export SIMCTL_CHILD_SKYCLERK_TURNSTILE_TOKEN := $(TURNSTILE_TOKEN)
@@ -45,8 +54,8 @@ export SIMCTL_CHILD_SKYCLERK_PASSWORD := $(SKYCLERK_PASSWORD)
 export TEST_RUNNER_SKYCLERK_SERVER_URL := $(SERVER_URL)
 export TEST_RUNNER_SKYCLERK_CLIENT_ID := $(CLIENT_ID)
 export TEST_RUNNER_SKYCLERK_TURNSTILE_TOKEN := $(TURNSTILE_TOKEN)
-export TEST_RUNNER_SKYCLERK_EMAIL := $(SKYCLERK_EMAIL)
-export TEST_RUNNER_SKYCLERK_PASSWORD := $(SKYCLERK_PASSWORD)
+export TEST_RUNNER_SKYCLERK_EMAIL := $(TEST_EMAIL)
+export TEST_RUNNER_SKYCLERK_PASSWORD := $(TEST_PASSWORD)
 # A script on this Mac called with <email> <status> <processor>. No API can set a subscription, so the billing tests need it.
 export TEST_RUNNER_SKYCLERK_BILLING_SCRIPT := $(BILLING_SCRIPT)
 endif

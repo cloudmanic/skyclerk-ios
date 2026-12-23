@@ -23,6 +23,7 @@ make screenshot SHOT=/tmp/a.png
 
 - Pick a simulator with `SIMULATOR=<name>` or `SIMULATOR_ID=<UDID>`; the default is one named `Skyclerk-Main`.
 - `make run` without `SERVER` talks to production, with real data.
+- The local server lives in `tools/local-backend` (`./start.sh`, `./reset.sh`). Test only against it, never against production.
 - Editor diagnostics are often wrong here. Trust `make typecheck` or `make build`.
 
 ## Project setup

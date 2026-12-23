@@ -16,7 +16,7 @@ xcrun simctl create "Skyclerk-Main" "iPhone 17 Pro"      # the simulator the Mak
 make demo                                                # sample data, no network
 ```
 
-`make run` uses the production server with real data. `make run SERVER=local` uses a server on this Mac at port 9090.
+`make run` uses the production server with real data. `make run SERVER=local` uses a server on this Mac at port 9090. Start that server with `tools/local-backend/start.sh`.
 
 To work in Xcode, run `make open`. The project is generated from `project.yml`; change that file, not the project.
 

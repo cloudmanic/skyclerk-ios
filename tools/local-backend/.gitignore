@@ -1,0 +1,9 @@
+# Made by setup.sh, start.sh and seed.py
+src/
+bin/
+data/
+cache/
+store/
+fonts/
+assets/
+backend.log

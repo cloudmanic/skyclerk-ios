@@ -116,9 +116,9 @@ Debug builds read these from the environment; Release builds ignore them (`App/L
 
 Unit tests use `Make.app(StubTransport…)`. UI tests subclass `SkyclerkUITestCase`: `try launch(signedIn: true)`, `element("identifier")`, `scrollTo(_:)`, `attachScreenshot("Name")`. They run on sample data unless `SERVER` is given; then `launch(signedIn: true)` needs the email and password above.
 
-`SERVER=local` runs need `SKYCLERK_EMAIL=tester@example.com` and its password in the shell; tests that write make their own users, and only on this Mac.
+The local server is in `tools/local-backend`: `./start.sh` runs it and `./reset.sh` gives it fresh sample data (see its README). `make uitest SERVER=local` signs in as its seeded user `tester@example.com`; tests that write make their own users, and only on this Mac.
 
-`BILLING_SCRIPT=<path>` names a script that sets a local user's subscription, called with `<email> <status> <None|Apple|Stripe>`; the billing tests skip without it.
+The billing tests set a user's subscription with `tools/local-backend/set-billing.sh`. For another server, `BILLING_SCRIPT=<path>` names a script called with `<email> <status> <None|Apple|Stripe>`; without one they skip.
 
 `make shots SHOTS=/tmp/shots` saves every picture the last run attached as `<name>.png`. Give each `attachScreenshot` its own name, or one overwrites the other.
 
