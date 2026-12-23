@@ -11,7 +11,7 @@ import Foundation
 /// uploaded to Skyclerk and attached to a ledger entry or SnapClerk submission.
 /// Files are stored remotely and accessed via URLs. The model is named FileModel
 /// to avoid conflicts with Swift's built-in File types.
-struct FileModel: Codable, Identifiable {
+struct FileModel: Codable, Identifiable, Hashable {
     /// The unique identifier for the file, assigned by the API.
     var Id: Int = 0
 

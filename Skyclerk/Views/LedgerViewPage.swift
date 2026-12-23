@@ -6,6 +6,7 @@
 //
 
 import MapKit
+import os
 import SwiftUI
 
 /// Detail view for displaying a single ledger entry's full information.
@@ -33,11 +34,13 @@ struct LedgerViewPage: View {
     /// The error message to display in the error alert.
     @State private var errorMessage: String = ""
 
-    /// Controls the sheet for viewing a full-size image attachment.
-    @State private var selectedFileURL: String? = nil
+    /// The file currently selected for full-size viewing. When non-nil, the
+    /// full-image sheet is presented. Using sheet(item:) avoids the SwiftUI
+    /// timing issue where sheet content evaluates before state propagates.
+    @State private var selectedFile: FileModel? = nil
 
-    /// Whether the full-size image sheet is presented.
-    @State private var showFullImage: Bool = false
+    /// Logger for debugging file attachment loading.
+    private let logger = Logger(subsystem: "com.cloudmanic.skyclerk", category: "LedgerViewPage")
 
     // MARK: - Computed Properties
 
@@ -171,8 +174,8 @@ struct LedgerViewPage: View {
         } message: {
             Text(errorMessage)
         }
-        .sheet(isPresented: $showFullImage) {
-            fullImageSheet
+        .sheet(item: $selectedFile) { file in
+            fullImageSheet(for: file)
         }
     }
 
@@ -360,8 +363,8 @@ struct LedgerViewPage: View {
             FlowLayout(spacing: 5) {
                 ForEach(ledger.Files) { file in
                     Button {
-                        selectedFileURL = file.Url
-                        showFullImage = true
+                        logger.info("File tapped: name=\(file.Name, privacy: .public) url=\(file.Url, privacy: .public) thumb=\(file.Thumb600By600Url, privacy: .public)")
+                        selectedFile = file
                     } label: {
                         AsyncImage(url: URL(string: file.Thumb600By600Url)) { phase in
                             switch phase {
@@ -409,10 +412,12 @@ struct LedgerViewPage: View {
     // MARK: - Full Image Sheet
 
     /// A sheet that displays the full-size image when a thumbnail is tapped.
-    /// Matches the Ionic view-attachment page with a full-screen image container
-    /// on a white background, with the file name overlaid at the bottom
-    /// and a close button to dismiss.
-    private var fullImageSheet: some View {
+    /// Uses the file's Url for the full image and shows the filename at the bottom.
+    /// White background with a close button in the top-right corner.
+    ///
+    /// - Parameter file: The FileModel to display.
+    /// - Returns: A view showing the full-size image with close button and filename.
+    private func fullImageSheet(for file: FileModel) -> some View {
         ZStack {
             Color.white.ignoresSafeArea()
 
@@ -421,7 +426,7 @@ struct LedgerViewPage: View {
                 HStack {
                     Spacer()
                     Button {
-                        showFullImage = false
+                        selectedFile = nil
                     } label: {
                         Image(systemName: "xmark.circle.fill")
                             .font(.system(size: 28))
@@ -433,7 +438,7 @@ struct LedgerViewPage: View {
                 Spacer()
 
                 // Full-size image loaded from the file URL.
-                if let urlString = selectedFileURL, let url = URL(string: urlString) {
+                if let url = URL(string: file.Url) {
                     AsyncImage(url: url) { phase in
                         switch phase {
                         case .success(let image):
@@ -442,9 +447,17 @@ struct LedgerViewPage: View {
                                 .scaledToFit()
                                 .frame(maxWidth: .infinity)
                                 .padding()
-                        case .failure:
-                            Text("Failed to load image")
-                                .foregroundColor(Color(hex: "8c8c8c"))
+                        case .failure(let error):
+                            VStack(spacing: 8) {
+                                Image(systemName: "exclamationmark.triangle")
+                                    .font(.system(size: 36))
+                                    .foregroundColor(Color(hex: "8c8c8c"))
+                                Text("Failed to load image")
+                                    .foregroundColor(Color(hex: "8c8c8c"))
+                                Text(error.localizedDescription)
+                                    .font(.system(size: 12))
+                                    .foregroundColor(Color(hex: "aaaaaa"))
+                            }
                         case .empty:
                             ProgressView()
                                 .tint(Color(hex: "8c8c8c"))
@@ -452,9 +465,20 @@ struct LedgerViewPage: View {
                             EmptyView()
                         }
                     }
+                } else {
+                    Text("Invalid file URL")
+                        .foregroundColor(Color(hex: "8c8c8c"))
                 }
 
                 Spacer()
+
+                // Filename at the bottom of the sheet.
+                if !file.Name.isEmpty {
+                    Text(file.Name)
+                        .font(.system(size: 13))
+                        .foregroundColor(Color(hex: "8c8c8c"))
+                        .padding(.bottom, 16)
+                }
             }
         }
     }
