@@ -17,6 +17,7 @@ struct RootView: View {
             flow
             OverlayHost(center: app.overlays)
         }
+        .environment(\.openURL, OpenURLAction(handler: open))
         .tint(Palette.primary)
         .onChange(of: scenePhase, initial: true) { _, phase in
             switch phase {
@@ -29,6 +30,13 @@ struct RootView: View {
             await signInFromLaunchOptions()
             openLaunchScreen()
         }
+    }
+
+    /// Opens outside pages in the browser, or only names them when the launch options say so.
+    private func open(_ url: URL) -> OpenURLAction.Result {
+        guard LaunchOptions.showsLinks else { return .systemAction }
+        Task { await app.overlays.message("Link", url.absoluteString) }
+        return .handled
     }
 
     /// One navigation stack per flow; the id makes SwiftUI replace it instead of reusing its state.

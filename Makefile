@@ -47,6 +47,8 @@ export TEST_RUNNER_SKYCLERK_CLIENT_ID := $(CLIENT_ID)
 export TEST_RUNNER_SKYCLERK_TURNSTILE_TOKEN := $(TURNSTILE_TOKEN)
 export TEST_RUNNER_SKYCLERK_EMAIL := $(SKYCLERK_EMAIL)
 export TEST_RUNNER_SKYCLERK_PASSWORD := $(SKYCLERK_PASSWORD)
+# A script on this Mac called with <email> <status> <processor>. No API can set a subscription, so the billing tests need it.
+export TEST_RUNNER_SKYCLERK_BILLING_SCRIPT := $(BILLING_SCRIPT)
 endif
 
 XCODEBUILD = xcodebuild -project $(PROJECT) -scheme $(SCHEME) -configuration $(CONFIGURATION) \

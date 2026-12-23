@@ -30,6 +30,8 @@ enum LaunchOptions {
     static var resetsSession: Bool { value("SKYCLERK_RESET") == "1" }
     /// Makes Home act as if another screen had just finished, for its UI tests. See HomeTestEvent.
     static var homeEvent: String? { value("SKYCLERK_HOME_EVENT") }
+    /// Shows the address of an outside page in an alert instead of opening it, so UI tests can check it without visiting it.
+    static var showsLinks: Bool { value("SKYCLERK_SHOW_LINKS") == "1" }
     /// Signs in with these right after launch, so UI tests can skip the login screen.
     static var credentials: (email: String, password: String)? {
         guard let email = value("SKYCLERK_EMAIL"), let password = value("SKYCLERK_PASSWORD") else { return nil }
