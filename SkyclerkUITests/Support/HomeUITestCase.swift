@@ -11,12 +11,8 @@ import XCTest
 class HomeUITestCase: SkyclerkUITestCase {
     /// Makes a user on the local server. Skips on sample data, which cannot be prepared.
     func newUser() async throws -> LocalUser {
-        let values = ProcessInfo.processInfo.environment
-        guard usesServer, let server = values["SKYCLERK_SERVER_URL"].flatMap(URL.init(string:)) else {
-            throw XCTSkip("Needs SERVER=local.")
-        }
-        return try await LocalUser.register(on: server, clientID: values["SKYCLERK_CLIENT_ID"] ?? "",
-                                            turnstileToken: values["SKYCLERK_TURNSTILE_TOKEN"] ?? "")
+        try XCTSkipUnless(usesServer, "Needs SERVER=local.")
+        return try await LocalUser.register()
     }
 
     /// Opens Home as this user.
@@ -45,7 +41,7 @@ class HomeUITestCase: SkyclerkUITestCase {
             for id in rowIdentifiers where !seen.contains(id) { seen.append(id) }
             stillFor = seen.count == before ? stillFor + 1 : 0
             let more = element("load-more")
-            if more.exists, more.isHittable {
+            if canLoadMore {
                 more.tap()
                 XCTAssertTrue(more.waitForNonExistence(timeout: 5) || seen.count > 25)
                 stillFor = 0
@@ -53,6 +49,12 @@ class HomeUITestCase: SkyclerkUITestCase {
             app.swipeUp(velocity: .slow)
         }
         return seen
+    }
+
+    /// Whether "Load More..." is clear of the total below it, which would otherwise take or misplace the tap.
+    var canLoadMore: Bool {
+        let more = element("load-more")
+        return more.exists && more.frame.maxY < element("profit-total").frame.minY - 8
     }
 
     /// Drags the list down from its top by a share of the screen, holding before letting go.

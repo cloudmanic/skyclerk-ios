@@ -12,7 +12,7 @@ import XCTest
 /// Every test makes its own user, so tests never touch each other's data.
 @MainActor
 struct TestServer {
-    let baseURL: String
+    private let server: LocalServer
     let email: String
     let password = "ui-test-pass-1"
     private(set) var accountID = 0
@@ -20,13 +20,11 @@ struct TestServer {
 
     /// Registers a fresh user on the server the test run was given.
     init() async throws {
-        let environment = ProcessInfo.processInfo.environment
-        baseURL = environment["SKYCLERK_SERVER_URL"] ?? ""
-        try XCTSkipIf(baseURL.contains("skyclerk.com"), "These tests write data and must not run against production.")
+        server = try LocalServer()
         email = "ui-\(UUID().uuidString.prefix(12).lowercased())@example.com"
         let answer = try await send("POST", "/register", [
             "email": email, "password": password, "first": "Una", "last": "Tester", "token": "",
-            "client_id": environment["SKYCLERK_CLIENT_ID"] ?? "", "turnstile_token": environment["SKYCLERK_TURNSTILE_TOKEN"] ?? "",
+            "client_id": server.clientID, "turnstile_token": server.turnstileToken,
         ])
         let values = try XCTUnwrap(answer as? [String: Any])
         token = try XCTUnwrap(values["access_token"] as? String)
@@ -83,7 +81,7 @@ struct TestServer {
     /// Sends a request and fails the test on an error status.
     private func send(_ method: String, _ path: String, _ body: [String: Any]?, raw: Data? = nil,
                       type: String = "application/json") async throws -> Any {
-        var request = URLRequest(url: try XCTUnwrap(URL(string: baseURL + path)))
+        var request = URLRequest(url: server.url.appending(path: path))
         request.httpMethod = method
         request.setValue(type, forHTTPHeaderField: "Content-Type")
         if !token.isEmpty { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }

@@ -50,15 +50,15 @@ class EntryUITestCase: SkyclerkUITestCase {
         element("keyboard-done").tap()
     }
 
-    /// Picks rows in the alert that a button opens.
-    func pick(_ rows: [String], from button: String) {
+    /// Picks rows in the alert that a button opens and keeps a picture under a name.
+    func pick(_ rows: [String], from button: String, screenshot: String) {
         app.buttons[button].firstMatch.tap()
         for row in rows {
             let choice = element("alert").buttons[row]
             waitFor(choice)
             choice.tap()
         }
-        attachScreenshot("\(button) alert")
+        attachScreenshot(screenshot)
         closeAlert("Select")
     }
 

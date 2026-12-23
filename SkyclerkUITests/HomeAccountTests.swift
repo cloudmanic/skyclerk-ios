@@ -12,7 +12,6 @@ final class HomeAccountTests: HomeUITestCase {
     /// Tapping the row swaps it, on Ledger and Search together, and the logo only works while the name shows.
     func testHeaderToggle() throws {
         try launch(signedIn: true)
-        try XCTSkipIf(usesServer, "Runs on sample data.")
         waitFor(element("account-header"))
         element("account-header").tap()
         waitFor(element("column-header"))

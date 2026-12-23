@@ -22,7 +22,7 @@ final class HomeScreenshotTests: HomeUITestCase {
         attachScreenshot("70-home-refreshing")
         XCTAssertTrue(app.staticTexts["Refreshing..."].waitForNonExistence(timeout: 6))
 
-        for _ in 0..<12 where !(element("load-more").exists && element("load-more").isHittable) { app.swipeUp() }
+        for _ in 0..<12 where !canLoadMore { app.swipeUp() }
         shoot("64-home-ledger-load-more")
         element("load-more").tap()
         XCTAssertTrue(element("load-more").waitForNonExistence(timeout: 5))

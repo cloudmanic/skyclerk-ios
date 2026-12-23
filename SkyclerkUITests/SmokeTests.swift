@@ -34,31 +34,30 @@ final class SmokeTests: SkyclerkUITestCase {
         waitFor(element("intro-login"))
     }
 
-    /// Every overlay opens and closes.
+    /// Every overlay opens and closes. The gallery runs on sample data, also when the run has a server.
     func testOverlays() throws {
-        try XCTSkipIf(usesServer, "The gallery needs no server.")
-        try launch(signedIn: true, extra: ["SKYCLERK_GALLERY": "1"])
+        try launch(signedIn: false, extra: ["SKYCLERK_DEMO": "1", "SKYCLERK_SIGNED_OUT": "0", "SKYCLERK_GALLERY": "1"])
         let steps: [(open: String, close: String)] = [
             ("Message", "Ok"), ("Confirm", "Yes, I am sure."), ("Prompt", "Cancel"), ("Radio", "Select"), ("Checkboxes", "Select"),
         ]
         for step in steps {
             scrollTo("gallery-\(step.open)").tap()
             waitFor(app.buttons[step.close])
-            attachScreenshot(step.open)
+            attachScreenshot("Gallery \(step.open)")
             app.buttons[step.close].tap()
             XCTAssertTrue(app.buttons[step.close].waitForNonExistence(timeout: 5))
         }
         scrollTo("gallery-Loading").tap()
         waitFor(element("loading"))
-        attachScreenshot("Loading")
+        attachScreenshot("Gallery Loading")
         XCTAssertTrue(element("loading").waitForNonExistence(timeout: 8))
         scrollTo("gallery-Toast").tap()
         waitFor(element("toast"))
-        attachScreenshot("Toast")
+        attachScreenshot("Gallery Toast")
         app.swipeDown()
         app.buttons["Date"].firstMatch.tap()
         waitFor(app.buttons["Done"])
-        attachScreenshot("Date picker")
+        attachScreenshot("Gallery Date picker")
         app.buttons["Done"].tap()
         XCTAssertTrue(app.buttons["Done"].waitForNonExistence(timeout: 5))
     }

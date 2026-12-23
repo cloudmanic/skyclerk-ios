@@ -17,11 +17,11 @@ struct ThrowawayUser {
 
     /// Registers through the test server's API. The server needs the fixed security-check token.
     static func create(first: String = "Jane", last: String = "Doe") async throws -> ThrowawayUser {
-        let environment = ProcessInfo.processInfo.environment
+        let server = try LocalServer()
         let email = newEmail()
         let answer = try await call("POST", "/register", body: [
             "first": first, "last": last, "email": email, "password": password, "token": "",
-            "client_id": environment["SKYCLERK_CLIENT_ID"] ?? "", "turnstile_token": environment["SKYCLERK_TURNSTILE_TOKEN"] ?? "",
+            "client_id": server.clientID, "turnstile_token": server.turnstileToken,
         ])
         return ThrowawayUser(email: email, token: try XCTUnwrap(answer["access_token"] as? String),
                              accountID: try XCTUnwrap(answer["account_id"] as? Int))
@@ -43,8 +43,7 @@ struct ThrowawayUser {
 
     /// Sends one request and reads the JSON object it answers with.
     private static func call(_ method: String, _ path: String, body: [String: String]? = nil, token: String? = nil) async throws -> [String: Any] {
-        let server = try XCTUnwrap(ProcessInfo.processInfo.environment["SKYCLERK_SERVER_URL"])
-        var request = URLRequest(url: try XCTUnwrap(URL(string: server + path)))
+        var request = URLRequest(url: try LocalServer().url.appending(path: path))
         request.httpMethod = method
         request.httpBody = try body.map { try JSONSerialization.data(withJSONObject: $0) }
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")

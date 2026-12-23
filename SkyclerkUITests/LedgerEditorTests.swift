@@ -17,9 +17,9 @@ final class LedgerEditorTests: EntryUITestCase {
         open("add-income", as: server)
         attachScreenshot("Add income empty")
 
-        pick(["Cascade Design Co"], from: "Contacts")
+        pick(["Cascade Design Co"], from: "Contacts", screenshot: "Contacts alert")
         waitForValue("Cascade Design Co", of: "Contact Name")
-        pick(["Sales"], from: "Categories")
+        pick(["Sales"], from: "Categories", screenshot: "Categories alert")
         waitForValue("Sales", of: "Category")
         element("Date").tap()
         waitFor(app.buttons["Done"])

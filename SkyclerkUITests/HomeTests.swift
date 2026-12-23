@@ -101,7 +101,7 @@ final class HomeTests: HomeUITestCase {
         element("tab-Ledger").tap()
         waitFor(row(containing: "Bluebird"))
         element("tab-Search").tap()
-        XCTAssertEqual(element("search-field").value as? String, "Search...")
+        XCTAssertEqual(typedText(in: element("search-field")), "")
         XCTAssertFalse(element("search-term").exists)
     }
 

@@ -16,18 +16,16 @@ struct LocalUser: Sendable {
     let token: String
     let accountID: Int
 
-    /// Registers a new user. Only loopback servers are accepted: tests must never create users on production.
-    static func register(on server: URL, clientID: String, turnstileToken: String, company: String = "First Books") async throws -> LocalUser {
-        guard server.host() == "127.0.0.1" || server.host() == "localhost" else {
-            throw XCTSkip("Users are only created on a local server.")
-        }
+    /// Registers a new user.
+    static func register(company: String = "First Books") async throws -> LocalUser {
+        let server = try LocalServer()
         let email = "home-\(UUID().uuidString.lowercased())@example.com"
         let password = UUID().uuidString
-        let answer = try await send("POST", server.appending(path: "/register"), token: nil, json: [
+        let answer = try await send("POST", server.url.appending(path: "/register"), token: nil, json: [
             "email": email, "password": password, "first": "Home", "last": "Tester", "company": company,
-            "client_id": clientID, "token": "", "turnstile_token": turnstileToken,
+            "client_id": server.clientID, "token": "", "turnstile_token": server.turnstileToken,
         ])
-        return LocalUser(server: server, email: email, password: password,
+        return LocalUser(server: server.url, email: email, password: password,
                          token: try XCTUnwrap(answer["access_token"] as? String), accountID: try XCTUnwrap(answer["account_id"] as? Int))
     }
 
