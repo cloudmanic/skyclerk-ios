@@ -19,6 +19,7 @@ make run SERVER=local   # Run against http://127.0.0.1:9090
 make test        # Unit tests; ONLY=SkyclerkTests/StoreTests for one suite
 make uitest      # UI tests on sample data; SERVER=local for the local server
 make screenshot SHOT=/tmp/a.png
+make testflight  # Archive the Release build and upload it to TestFlight
 ```
 
 - Pick a simulator with `SIMULATOR=<name>` or `SIMULATOR_ID=<UDID>`; the default is one named `Skyclerk-Main`.
