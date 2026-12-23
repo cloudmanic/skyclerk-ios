@@ -26,6 +26,10 @@ final class PullState {
     /// Keeps the strip open while refreshing, but only once the finger is gone so the list does not jump under it.
     var holdsOpen: Bool { phase == .refreshing && !isDragging }
 
+    /// How far the fixed bars sit below their place. While the strip is held open the rows go one point further,
+    /// which shows a line of the page under the header, as in the hybrid.
+    var barDrop: CGFloat { holdsOpen ? min(drop, Self.trigger) : drop }
+
     /// Refreshes when the finger lets go far enough down.
     func released(_ action: @escaping () async -> Void) {
         if isReady { refresh(action) }
@@ -54,6 +58,7 @@ struct PullToRefreshList<Header: View, Content: View, Footer: View>: View {
     @ViewBuilder var footer: Footer
 
     @State private var pull = PullState()
+    private var hasHeader: Bool { Header.self != EmptyView.self }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -61,8 +66,10 @@ struct PullToRefreshList<Header: View, Content: View, Footer: View>: View {
             GeometryReader { area in
                 ScrollView {
                     LazyVStack(spacing: 0) { content(area.size.height) }
+                        // The list's top line, which only comes out from under the header while refreshing.
+                        .overlay(alignment: .top) { if hasHeader { Palette.rowBorder.frame(height: 1).offset(y: -1) } }
                 }
-                .contentMargins(.top, pull.holdsOpen ? PullState.trigger : 0, for: .scrollContent)
+                .contentMargins(.top, pull.holdsOpen ? PullState.trigger + (hasHeader ? 1 : 0) : 0, for: .scrollContent)
                 .animation(.easeOut(duration: 0.28), value: pull.holdsOpen)
                 .scrollBounceBehavior(.always)
                 .scrollIndicators(.hidden)
@@ -88,7 +95,7 @@ private struct FollowsPull: ViewModifier {
     var pull: PullState
 
     /// Reads the distance here so that only the bars redraw while pulling.
-    func body(content: Content) -> some View { content.offset(y: pull.drop) }
+    func body(content: Content) -> some View { content.offset(y: pull.barDrop) }
 }
 
 /// The white strip behind the list.
@@ -120,9 +127,9 @@ private struct RefreshStrip: View {
                     .foregroundStyle(.black)
                     .frame(height: 18)
             }
-            .padding(.top, 3)
+            .padding(.top, 3 + 1 / 3)
             .frame(maxWidth: .infinity)
-            .frame(height: max(PullState.trigger, pull.drop), alignment: .top)
+            .frame(height: max(PullState.trigger, pull.barDrop), alignment: .top)
             .background(.white)
         }
     }

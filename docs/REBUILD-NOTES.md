@@ -29,7 +29,7 @@ The goal is parity with the hybrid app in `../skyclerk-mobile`. Every intentiona
 - Uploads still running stay in the Snap!Clerk list through a reload.
 - Amounts of -$1,000 or more stay on one line and shrink to fit; the hybrid breaks them onto a second line, which makes the row taller.
 - Add Income and Add Expense also work while the Settings tab shows; in the hybrid they do nothing there.
-- The refresh strip follows iOS's own pull resistance, and pulling works only from the top of the list.
+- The refresh strip follows iOS's own pull resistance, and pulling works only from the top of the list. While the finger is still down the list stays joined to its header; the hybrid opens a gap between them.
 - Saving or deleting an entry also clears the text in the search field; the hybrid clears the search but leaves its text behind.
 - Receipt pictures are kept in memory, because their links expire after five minutes.
 

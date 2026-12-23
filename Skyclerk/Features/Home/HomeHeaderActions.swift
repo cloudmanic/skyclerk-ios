@@ -77,11 +77,15 @@ private struct SearchField: View {
                 .onTapGesture { isFocused = true }
                 .accessibilityLabel("Search")
                 .accessibilityIdentifier("search-field")
-            GrayIconButton(image: .search, width: 46, height: 40, label: "Search") {
+            GrayIconButton(image: .search, width: 46, height: 40, imageOffset: CGSize(width: 1 / 3, height: 11 / 6), label: "Search") {
                 isFocused = false
                 app.runSearch()
             }
             .accessibilityIdentifier("search-button")
+            // The hybrid's button cuts its own glow off this close to its edges.
+            .padding(EdgeInsets(top: 2, leading: 6, bottom: 2, trailing: 8))
+            .clipped()
+            .padding(EdgeInsets(top: -2, leading: -6, bottom: -2, trailing: -8))
         }
         .padding(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 12))
     }

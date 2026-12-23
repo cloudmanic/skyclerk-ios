@@ -61,6 +61,8 @@ struct RowDate: View {
         .foregroundStyle(.black)
         .lineLimit(1)
         .fixedSize()
+        // Lower than its lines, so that it never makes a row taller than 60 points.
+        .frame(height: 36, alignment: .top)
     }
 }
 
@@ -119,7 +121,7 @@ private struct FirstRunText: View {
     var body: some View {
         Text("Let's get started by adding\nyour first ledger entry")
             .ionicFont(18, .medium)
-            .lineSpacing(0.1)
+            .lineSpacing(0.4)
             .foregroundStyle(Palette.firstRun)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)

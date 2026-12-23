@@ -12,12 +12,14 @@ struct GrayIconButton: View {
     var image: ImageResource
     var width: CGFloat = 50
     var height: CGFloat = 42
+    /// Moves the picture off the center, where the hybrid draws it.
+    var imageOffset = CGSize(width: 0, height: 1.5)
     var label: String
     var action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Image(image).offset(y: 1.5)
+            Image(image).offset(imageOffset)
         }
         .buttonStyle(GrayIconStyle(width: width, height: height))
         .accessibilityLabel(label)

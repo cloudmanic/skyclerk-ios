@@ -25,8 +25,9 @@ struct SnapClerkOnboarding: View {
             Button(action: action) {
                 Text("GET STARTED NOW!").tracking(1.13).padding(.horizontal, 25.75)
             }
-            .buttonStyle(GradientButtonStyle(gradient: .yellow, height: 44.8, weight: .semibold, ink: Palette.yellowInk,
+            .buttonStyle(GradientButtonStyle(gradient: .yellow, height: 45, weight: .semibold, ink: Palette.yellowInk,
                                              border: Palette.yellowInk, glows: false, fillsWidth: false))
+            .offset(x: -1 / 3, y: -1 / 3)
             .frame(height: screen * 0.2)
             .accessibilityIdentifier("get-started")
         }
