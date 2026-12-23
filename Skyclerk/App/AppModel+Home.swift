@@ -102,6 +102,8 @@ extension AppModel {
         // One account's rows must never sit under another's name, even if the reload fails.
         ledger.clearRows()
         receipts.reset()
+        home.isSwitchingAccount = true
+        defer { home.isSwitchingAccount = false }
         await reloadLists()
     }
 

@@ -13,7 +13,8 @@ struct HomeView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HomeHeader(selection: app.home.tab, onSelect: select) { headerActions }
+            HomeHeader(selection: app.home.tab, onSelect: select) { HomeHeaderActions() }
+                .zIndex(1)
             tab.frame(maxWidth: .infinity, maxHeight: .infinity).clipped()
             FooterBar(logoAction: { Task { await app.footerLogoTapped() } }) {
                 filterButton("ALL", .footerGray, nil)
@@ -22,6 +23,9 @@ struct HomeView: View {
             }
         }
         .pageBackground(.page)
+        #if DEBUG
+        .task { await HomeTestEvent.run(in: app) }
+        #endif
     }
 
     @ViewBuilder private var tab: some View {
@@ -31,27 +35,6 @@ struct HomeView: View {
         case .search: SearchTabView()
         case .settings: SettingsTabView()
         }
-    }
-
-    /// The buttons above the segments. Placeholder for Snap!Clerk and Search.
-    @ViewBuilder private var headerActions: some View {
-        HStack(spacing: 10) {
-            addButton(.income, .success, .addIncomeIcon)
-            addButton(.expense, .danger, .addExpenseIcon)
-        }
-        .padding(9)
-    }
-
-    /// Add Income or Add Expense.
-    private func addButton(_ kind: EntryKind, _ gradient: ButtonGradient, _ icon: ImageResource) -> some View {
-        Button { app.addEntry(kind) } label: {
-            HStack(spacing: 8) {
-                Image(icon)
-                Text(kind.addTitle.uppercased())
-            }
-        }
-        .buttonStyle(GradientButtonStyle(gradient: gradient, height: 50, glows: false))
-        .accessibilityLabel(kind.addTitle)
     }
 
     /// One of the footer's filters.

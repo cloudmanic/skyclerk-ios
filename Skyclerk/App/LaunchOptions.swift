@@ -24,6 +24,8 @@ enum LaunchOptions {
     static var showsGallery: Bool { value("SKYCLERK_GALLERY") == "1" }
     /// Forgets the saved session before starting.
     static var resetsSession: Bool { value("SKYCLERK_RESET") == "1" }
+    /// Makes Home act as if another screen had just finished, for its UI tests. See HomeTestEvent.
+    static var homeEvent: String? { value("SKYCLERK_HOME_EVENT") }
     /// Signs in with these right after launch, so UI tests can skip the login screen.
     static var credentials: (email: String, password: String)? {
         guard let email = value("SKYCLERK_EMAIL"), let password = value("SKYCLERK_PASSWORD") else { return nil }

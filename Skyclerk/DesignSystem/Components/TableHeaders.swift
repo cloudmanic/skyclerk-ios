@@ -9,6 +9,8 @@ import SwiftUI
 
 /// The Date / Vendor / Amount row above a ledger list.
 struct LedgerColumnHeader: View {
+    /// One point less on the Search tab.
+    var height: CGFloat = 43
     var action: () -> Void
 
     var body: some View {
@@ -20,11 +22,12 @@ struct LedgerColumnHeader: View {
                     Text("Amount").padding(.trailing, 12).frame(maxWidth: .infinity, alignment: .trailing)
                 }
                 .frame(maxHeight: .infinity)
+                .offset(y: -1 / 3)
             }
             .ionicFont(14, .semibold)
             .foregroundStyle(.black)
             .lightTextShadow()
-            .frame(height: 43)
+            .frame(height: height)
             .background(Palette.tableHeader)
             .overlay(alignment: .bottom) { Palette.rowBorder.frame(height: 1) }
         }
@@ -46,8 +49,12 @@ struct AccountNameHeader: View {
                 .foregroundStyle(Palette.accountBarText)
                 .lightTextShadow()
                 .lineLimit(1)
-                .padding(.horizontal, 16)
+                .padding(.leading, 16 + 2 / 3)
+                .padding(.trailing, 8)
                 .frame(maxWidth: .infinity)
+                .padding(.top, 2 / 3)
+                // On the Snap!Clerk tab the hybrid tucks the first point under the segments.
+                .offset(y: action == nil ? -1 : 0)
                 .frame(height: 30)
                 .background(Palette.accountBar)
                 .overlay(alignment: .bottom) { if action == nil { Palette.rowBorder.frame(height: 1) } }

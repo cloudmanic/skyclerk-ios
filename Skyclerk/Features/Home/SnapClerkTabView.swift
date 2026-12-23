@@ -7,18 +7,31 @@
 
 import SwiftUI
 
-/// The list of receipts sent to Snap!Clerk. Placeholder.
+/// The receipts sent to Snap!Clerk, newest first. The account's name is always shown and scrolls with them.
 struct SnapClerkTabView: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        VStack(spacing: 0) {
+        PullToRefreshList(action: app.reloadLists) {
+            EmptyView()
+        } content: { _ in
             AccountNameHeader(name: app.activeAccount?.name ?? "")
-            Button("GET STARTED NOW!") { app.router.push(.uploadReceipt) }
-                .buttonStyle(GradientButtonStyle(gradient: .yellow, height: 44.8, weight: .semibold, ink: Palette.yellowInk,
-                                                 border: Palette.yellowInk, glows: false, fillsWidth: false))
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(.white)
+            if app.receipts.receipts.isEmpty {
+                SnapClerkOnboarding(isVisible: !app.home.isSwitchingAccount) { app.router.push(.uploadReceipt) }
+            } else {
+                rows
+            }
+        } footer: {
+            EmptyView()
+        }
+    }
+
+    @ViewBuilder private var rows: some View {
+        ForEach(Array(app.receipts.receipts.enumerated()), id: \.element.id) { index, receipt in
+            ReceiptRow(receipt: receipt).listRow(isAlternate: index % 2 == 1)
+        }
+        if app.receipts.canLoadMore {
+            LoadMoreRow(isAlternate: app.receipts.receipts.count % 2 == 1) { Task { await app.receipts.loadMore() } }
         }
     }
 }
