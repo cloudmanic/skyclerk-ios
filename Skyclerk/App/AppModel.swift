@@ -1,0 +1,71 @@
+//
+// AppModel.swift
+//
+// Created on 2026-12-22.
+// Copyright © 2026 Cloudmanic Labs, LLC. All rights reserved.
+//
+
+import Foundation
+import Observation
+
+/// The app's shared state and the actions that touch more than one screen.
+/// Screens read it with `@Environment(AppModel.self)`.
+@MainActor
+@Observable
+final class AppModel {
+    let session: SessionStore
+    let api: SkyclerkAPI
+    let router: Router
+    let overlays = OverlayCenter()
+    let home = HomeState()
+    let ledger: LedgerStore
+    let receipts: ReceiptStore
+    let purchases: PurchaseService
+    let location: LocationProvider
+
+    /// The signed-in user, once loaded.
+    private(set) var user: User?
+    /// The entry being added, shared by the editor and Labels screens. Stays in place after saving,
+    /// so the editor does not empty itself while it slides away.
+    private(set) var draft = EntryDraft(kind: .income)
+
+    @ObservationIgnored let ping: PingMonitor
+
+    /// Wires everything together. See AppModel+Live for the real and sample-data versions.
+    init(transport: any HTTPTransport, tokens: any TokenStore, defaults: UserDefaults, tracker: any Tracker,
+         location: LocationProvider) {
+        session = SessionStore(tokens: tokens, defaults: defaults)
+        api = SkyclerkAPI(transport: transport, session: session, tracker: tracker)
+        router = Router(root: session.isSignedIn ? .home : .signedOut)
+        ledger = LedgerStore(api: api)
+        receipts = ReceiptStore(api: api)
+        purchases = PurchaseService(api: api, defaults: defaults)
+        ping = PingMonitor(api: api)
+        self.location = location
+        purchases.onSubscribed = { [weak self] in self?.subscriptionUpdated() }
+    }
+
+    var accounts: [Account] { user?.accounts ?? [] }
+    var hasSeveralAccounts: Bool { accounts.count > 1 }
+
+    /// The account whose books are on screen.
+    var activeAccount: Account? { accounts.first { $0.id == session.accountID } }
+
+    /// Starts a new entry and opens its screen.
+    func addEntry(_ kind: EntryKind) {
+        draft = EntryDraft(kind: kind)
+        router.push(.ledgerEditor(kind))
+    }
+
+    /// Replaces the loaded user, or clears it on sign-out.
+    func setUser(_ user: User?) { self.user = user }
+
+    /// Empties the entry being added.
+    func discardDraft() { draft = EntryDraft(kind: .income) }
+
+    /// Shows an account's new name right away.
+    func accountRenamed(_ account: Account) {
+        guard let index = user?.accounts.firstIndex(where: { $0.id == account.id }) else { return }
+        user?.accounts[index] = account
+    }
+}

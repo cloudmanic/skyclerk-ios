@@ -1,46 +1,120 @@
+#
+# project.yml
+#
+# Created on 2026-12-22.
+# Copyright © 2026 Cloudmanic Labs, LLC. All rights reserved.
+#
+
 name: Skyclerk
+
 options:
   bundleIdPrefix: com.cloudmanic
   deploymentTarget:
     iOS: "18.0"
-  generateEmptyDirectories: true
+  createIntermediateGroups: true
+  # Debug builds may use plain http on the local network, to reach a server on this Mac. Release builds may not.
+  postGenCommand: >-
+    cp Skyclerk/Resources/Info.plist Skyclerk/Resources/Info-Debug.plist &&
+    plutil -insert NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true}' Skyclerk/Resources/Info-Debug.plist
 
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    DEVELOPMENT_TEAM: ""
+    SWIFT_STRICT_CONCURRENCY: complete
+    DEVELOPMENT_TEAM: AA76KHYRNV
     CODE_SIGN_STYLE: Automatic
-    INFOPLIST_FILE: Skyclerk/Info.plist
+    TARGETED_DEVICE_FAMILY: "1"
+    # Has to be higher than 3.0.5, the hybrid build it replaces in the App Store.
+    MARKETING_VERSION: "4.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: "YES"
 
 targets:
   Skyclerk:
     type: application
     platform: iOS
     sources:
-      - Skyclerk
+      - path: Skyclerk
+        excludes:
+          - Resources/Info.plist
+          - Resources/Info-Debug.plist
+          # Only the scheme and the tests use it; it must not ship.
+          - Resources/Skyclerk.storekit
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.cloudmanic.skyclerk
-        INFOPLIST_FILE: Skyclerk/Info.plist
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # Set on the target, because xcodegen's target defaults add iPad and win over the project setting.
         TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SUPPORTS_MACCATALYST: false
-        SWIFT_EMIT_LOC_STRINGS: "YES"
-        SWIFT_STRICT_CONCURRENCY: minimal
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: false
+      configs:
+        Debug:
+          INFOPLIST_FILE: Skyclerk/Resources/Info-Debug.plist
     info:
-      path: Skyclerk/Info.plist
+      path: Skyclerk/Resources/Info.plist
       properties:
         CFBundleDisplayName: Skyclerk
-        CFBundleName: Skyclerk
-        CFBundleShortVersionString: "1.0.0"
-        CFBundleVersion: "1"
-        UILaunchScreen: {}
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchStoryboardName: LaunchScreen
+        # The app paints its own colors, so system sheets and keyboards must stay light too.
+        UIUserInterfaceStyle: Light
+        # Every screen has a dark top edge, so the status bar is always light.
+        UIViewControllerBasedStatusBarAppearance: false
+        UIStatusBarStyle: UIStatusBarStyleLightContent
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
-        NSCameraUsageDescription: "To Take Photos and Video"
-        NSPhotoLibraryUsageDescription: "To Pick Photos from Library"
-        NSPhotoLibraryAddUsageDescription: "Store camera photos to camera"
-        NSLocationWhenInUseUsageDescription: "To tag your ledger entries with location"
-        NSLocationAlwaysUsageDescription: "To tag your ledger entries with location"
-        NSMicrophoneUsageDescription: "To Record Audio With Video"
+        NSCameraUsageDescription: To Take Photos and Video
+        NSPhotoLibraryUsageDescription: To Pick Photos from Library
+        NSPhotoLibraryAddUsageDescription: Store camera photos to camera
+        NSLocationWhenInUseUsageDescription: Allow Geolocation?
         ITSAppUsesNonExemptEncryption: false
+
+  SkyclerkTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - SkyclerkTests
+      - path: Skyclerk/Resources/Skyclerk.storekit
+        buildPhase: resources
+    dependencies:
+      - target: Skyclerk
+      - sdk: StoreKitTest.framework
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: "YES"
+        PRODUCT_BUNDLE_IDENTIFIER: com.cloudmanic.skyclerk.tests
+
+  SkyclerkUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - SkyclerkUITests
+      - path: Skyclerk/Resources/Skyclerk.storekit
+        buildPhase: resources
+    dependencies:
+      - target: Skyclerk
+      - sdk: StoreKitTest.framework
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: "YES"
+        PRODUCT_BUNDLE_IDENTIFIER: com.cloudmanic.skyclerk.uitests
+
+schemes:
+  Skyclerk:
+    build:
+      targets:
+        Skyclerk: all
+        SkyclerkTests: [test]
+        SkyclerkUITests: [test]
+    run:
+      config: Debug
+      storeKitConfiguration: Skyclerk/Resources/Skyclerk.storekit
+    test:
+      config: Debug
+      targets:
+        - SkyclerkTests
+        - SkyclerkUITests
+    archive:
+      config: Release
