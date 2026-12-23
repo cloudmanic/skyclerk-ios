@@ -49,8 +49,10 @@ extension AppModel {
     /// Signs out because the server no longer accepts the token, and shows the login screen.
     func sessionExpired() { endSession(path: [.login]) }
 
-    /// Clears a leftover session. The login and register screens call this when they open.
+    /// Clears a leftover session. The login and register screens call this when they open. SwiftUI can report them as
+    /// opening again while they slide away after a sign-in, and that must not end the session that just began.
     func forgetSession() {
+        guard router.root == .signedOut else { return }
         session.clear()
         clearSessionState()
     }

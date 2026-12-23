@@ -41,6 +41,17 @@ struct AppModelTests {
         #expect(app.session.accountID == 9 && app.router.root == .home)
     }
 
+    /// The login and register screens clear a leftover session, but not the one they just started.
+    @Test func forgetSession() async throws {
+        let app = Make.app(Make.server(), signedIn: false)
+        app.session.start(token: "old", userID: 1, email: "e", accountID: 1)
+        app.forgetSession()
+        #expect(!app.session.isSignedIn)
+        try await app.register(name: "Jane Doe", email: "e", password: "p", turnstileToken: "t")
+        app.forgetSession()
+        #expect(app.session.isSignedIn && app.router.root == .home)
+    }
+
     /// Logging out shows the intro; an expired session shows the login screen.
     @Test func signOut() {
         let app = Make.app(Make.server())
