@@ -104,6 +104,7 @@ Debug builds read these from the environment; Release builds ignore them (`App/L
 | `SKYCLERK_EMAIL`, `SKYCLERK_PASSWORD` | Signs in at launch |
 | `SKYCLERK_RESET=1` | Forgets the saved session |
 | `SKYCLERK_DEMO_BILLING=Expired/None` | Subscription status and payment processor of the sample account |
+| `SKYCLERK_SCREEN` | Opens `add-income`, `add-expense`, `labels`, `upload-receipt` or `ledger/<id>` at launch |
 | `SKYCLERK_DEMO=1`, `SKYCLERK_SIGNED_OUT=1`, `SKYCLERK_GALLERY=1` | Sample data, starting on the intro, the gallery |
 
 `SERVER=local` sets the URL, the client id `abc123wootsmobile` and the token `local-test-token`; `SERVER=http://host:port` works too, and `CLIENT_ID=` and `TURNSTILE_TOKEN=` override the rest. `SKYCLERK_EMAIL` and `SKYCLERK_PASSWORD` in your shell are passed on. Without the token the widget runs with the site key the server returns, on a page that claims that server's address.

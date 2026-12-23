@@ -32,6 +32,18 @@ enum LaunchOptions {
         return (email, password)
     }
 
+    /// Opens a screen right after launch: "add-income", "add-expense", "labels", "upload-receipt" or "ledger/<id>".
+    static var screen: Route? {
+        guard let name = value("SKYCLERK_SCREEN") else { return nil }
+        switch name {
+        case "add-income": return .ledgerEditor(.income)
+        case "add-expense": return .ledgerEditor(.expense)
+        case "labels": return .labels(.income)
+        case "upload-receipt": return .uploadReceipt
+        default: return Int(name.dropFirst("ledger/".count)).map { .ledgerDetail(id: $0) }
+        }
+    }
+
     /// True while the unit tests are using the app as their host, when it must stay idle.
     static var isHostingUnitTests: Bool { value("XCTestConfigurationFilePath") != nil }
 
