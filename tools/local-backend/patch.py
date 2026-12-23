@@ -37,6 +37,10 @@ sub("controllers/base.go", "	// Register Routes\n", '''	// LOCAL: serve the on-d
 	// Register Routes
 ''')
 sub("controllers/base.go", '\t"os"\n', '\t"os"\n\t"path/filepath"\n\t"strconv"\n') if '"strconv"' not in (SRC / "controllers/base.go").read_text() else sub("controllers/base.go", '\t"os"\n', '\t"os"\n\t"path/filepath"\n')
+# Serve the web app from WEB_DIR, where setup-web.sh builds it.
+sub("controllers/routes.go", 'r.Use(static.Serve("/", static.LocalFile("/app/frontend", true)))', 'r.Use(static.Serve("/", static.LocalFile(os.Getenv("WEB_DIR"), true))) // LOCAL')
+sub("controllers/routes.go", 'r.NoRoute(func(c *gin.Context) { c.File("/app/frontend/index.html") })', 'r.NoRoute(func(c *gin.Context) { c.File(os.Getenv("WEB_DIR") + "/index.html") }) // LOCAL')
+sub("controllers/routes.go", 'import (\n', 'import (\n\t"os"\n\n')
 # Turnstile: accept one fixed token and nothing else.
 sub("controllers/turnstile.go", "hostnames ...string) bool {\n", 'hostnames ...string) bool {\n\t// LOCAL: no Cloudflare call; only the fixed test token passes.\n\tif true {\n\t\treturn token == "local-test-token"\n\t}\n\n')
 # Mail, Slack and Sendy are no-ops.
