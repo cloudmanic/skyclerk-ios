@@ -61,6 +61,23 @@ final class LedgerEndToEndTests: EndToEndTestCase {
         XCTAssertEqual(profitTotal, "+ $25")
     }
 
+    /// Part of the way down the strip says what pulling does. The drag only returns once the finger is up, so a timer looks meanwhile.
+    func testPullingNamesItself() throws {
+        try openSample()
+        waitFor(row(containing: "Coffee"))
+        let looked = expectation(description: "looked while pulling")
+        let timer = Timer(timeInterval: 2.5, repeats: false) { _ in
+            MainActor.assumeIsolated {
+                self.attachScreenshot("e2e-pull-to-refresh")
+                XCTAssertTrue(self.app.staticTexts["Pull to refresh"].exists)
+                looked.fulfill()
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        pullDown(by: 0.13, hold: 5)
+        wait(for: [looked], timeout: 5)
+    }
+
     /// The switcher ticks the account on screen, the row with its name is as low as the hybrid's, and a new entry
     /// goes into the account that is showing.
     func testSwitcherAndEntryInSecondAccount() async throws {
