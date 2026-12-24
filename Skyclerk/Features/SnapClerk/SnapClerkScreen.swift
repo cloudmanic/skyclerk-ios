@@ -23,21 +23,17 @@ struct SnapClerkScreen: View {
         store.receipts.first { $0.id == selectedID } ?? store.receipts.first { !$0.isUploading }
     }
 
+    /// Whether the list and the chosen receipt stand beside each other.
+    private var isSideBySide: Bool { layout.usesSidebar && !store.receipts.isEmpty }
+
     var body: some View {
-        Group {
-            if !layout.usesSidebar {
-                Screen("Snap!Clerk") {
-                    page
-                } bottom: {
-                    Button { app.snapReceipt() } label: { Label("Snap a receipt", systemImage: "camera") }
-                        .buttonStyle(.pill(.main, size: .big))
-                        .accessibilityIdentifier("snapclerk-snap")
-                }
-            } else if store.receipts.isEmpty {
-                Screen("Snap!Clerk", width: .wide) { page }
-            } else {
-                Screen("Snap!Clerk", width: .wide, scrolls: false) { sideBySide }
-            }
+        Screen("Snap!Clerk", headline: "Snap it. We’ll do the typing.", tone: .sun, width: layout.usesSidebar ? .wide : .regular,
+               scrolls: !isSideBySide, showsKeys: !layout.usesSidebar, placement: layout.usesSidebar ? .top : .side) {
+            hero
+        } content: {
+            if isEmpty { SnapClerkWelcome() } else if isSideBySide { sideBySide } else { list }
+        } bottom: {
+            snapKey
         }
         .refreshable { await app.reloadLists() }
         .onChange(of: app.router.place) { _, place in
@@ -47,39 +43,45 @@ struct SnapClerkScreen: View {
         }
     }
 
-    /// One column, for everything but a wide window with receipts.
-    @ViewBuilder private var page: some View {
-        if isEmpty {
-            SnapClerkWelcome()
-            if let usage = store.usage, usage > 0 { counter(usage) }
-        } else {
-            Columns {
-                pitch
-                if let usage = store.usage { counter(usage) }
+    /// This month's usage, once there is some. On a wide window the snap button joins it, because the two panes
+    /// below scroll on their own and leave no common foot to put it at.
+    private var hero: some View {
+        HStack(spacing: 24) {
+            if let usage = store.usage, usage > 0 || !isEmpty {
+                // The server counts by calendar month.
+                SnapCounter(used: usage, limit: ReceiptUsage.monthlyLimit, period: "this month")
+            } else {
+                Spacer(minLength: 0)
             }
-            list
+            if layout.usesSidebar { snapKey.fixedSize() }
         }
+        .padding(.top, 14)
+    }
+
+    /// The one thing to do here.
+    private var snapKey: some View {
+        Button { app.snapReceipt() } label: { Label("Snap a receipt", systemImage: "camera.fill") }
+            .buttonStyle(.pill(.main, size: layout.usesSidebar ? .regular : .big))
+            .accessibilityIdentifier("snapclerk-snap")
     }
 
     /// The list on the left and the chosen receipt on the right, each with its own scrolling.
     private var sideBySide: some View {
-        HStack(alignment: .top, spacing: 18) {
+        HStack(alignment: .top, spacing: 32) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    pitch
-                    if let usage = store.usage { counter(usage) }
-                    list
-                }
-                .padding(.bottom, 28)
+                VStack(alignment: .leading, spacing: 14) { list }.padding(.bottom, 28)
             }
             .frame(maxWidth: .infinity)
             if let selected {
                 ScrollView {
-                    VStack(spacing: 14) {
-                        ReceiptFacts(receipt: selected)
+                    VStack(alignment: .leading, spacing: 18) {
+                        ReceiptHead(receipt: selected)
                         ReceiptNextKey(receipt: selected)
+                        ReceiptFacts(receipt: selected)
                         ReceiptPaper(receipt: selected)
                     }
+                    // The highlighter reaches a little past the figure, and the pane would cut it off.
+                    .padding(.leading, 8)
                     .padding(.bottom, 28)
                 }
                 .frame(maxWidth: .infinity)
@@ -91,18 +93,6 @@ struct SnapClerkScreen: View {
         .scrollIndicators(.hidden)
     }
 
-    private var pitch: some View {
-        Text("Snap a receipt. We read it and file it in your ledger.")
-            .type(Typography.body)
-            .foregroundStyle(Theme.ink2)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    /// The till's counter. The server counts by calendar month.
-    private func counter(_ used: Int) -> some View {
-        SnapCounter(used: used, limit: ReceiptUsage.monthlyLimit, period: Date().formatted(.dateTime.month(.wide)))
-    }
-
     /// The receipts, or why there are none to show.
     @ViewBuilder private var list: some View {
         if let problem = store.errorMessage {
@@ -111,7 +101,7 @@ struct SnapClerkScreen: View {
         if store.receipts.isEmpty {
             if store.errorMessage == nil { LoadingState("Getting your receipts…") }
         } else {
-            RowGroup {
+            RowGroup("Sent in") {
                 ForEach(store.receipts) { receipt in
                     if layout.usesSidebar {
                         ReceiptRow(receipt: receipt, isSelected: receipt.id == selected?.id) { selectedID = receipt.id }

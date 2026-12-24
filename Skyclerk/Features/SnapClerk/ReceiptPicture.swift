@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-/// The small picture at the front of a receipt row. A drawn receipt stands in while it loads or when there is none.
+/// The small picture at the front of a receipt row, cut like a contact's avatar. A plain square stands in while it loads or when there is none.
 struct ReceiptPicture: View {
     var receipt: Receipt
     @State private var image: UIImage?
@@ -18,20 +18,17 @@ struct ReceiptPicture: View {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFill()
-                    .frame(width: 42, height: 50)
-                    .overlay { if receipt.state == .pending { scan } }
-                    .inkBox(radius: Metrics.Radius.avatar)
+                    .frame(width: 34, height: 34, alignment: .top)
+                    .clipShape(RoundedRectangle(cornerRadius: Metrics.Radius.avatar))
+                    .overlay { RoundedRectangle(cornerRadius: Metrics.Radius.avatar).strokeBorder(Theme.rule, lineWidth: Metrics.Border.rule) }
+                    .padding(2)
             } else {
                 ReceiptThumb(receipt.state == .pending ? .reading : receipt.state == .rejected ? .unreadable : .plain)
-                    .frame(width: 42, height: 50)
             }
         }
         .accessibilityHidden(true)
         .task(id: receipt.file.id) { image = await ReceiptPictureCache.image(for: receipt) }
     }
-
-    /// The line that says it is being read.
-    private var scan: some View { Theme.pen.frame(height: 3) }
 }
 
 /// Keeps pictures by file, because their links are different after every reload.

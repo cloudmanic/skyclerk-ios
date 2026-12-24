@@ -7,8 +7,8 @@
 
 import SwiftUI
 
-/// One plan to choose. The chosen one is ticked and stands on a shadow like a key.
-struct PlanCard: View {
+/// One plan to choose, as a line of a form. The chosen one's name is circled in pen.
+struct PlanRow: View {
     var plan: SubscriptionPlan
     var price: String
     /// How many percent it saves, on the better deal only.
@@ -17,38 +17,38 @@ struct PlanCard: View {
     var action: () -> Void
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: Metrics.Radius.card)
         Button {
             action()
             Haptics.select()
         } label: {
             HStack(spacing: 14) {
-                CheckMark(isOn: isOn, isRound: true)
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(plan.rawValue).type(Typography.name).foregroundStyle(Theme.ink)
+                VStack(alignment: .leading, spacing: 2) {
+                    // The padding is the loop's room. The offset keeps the word on the page's left edge.
+                    Text(plan.rawValue).type(Typography.cardTitle).foregroundStyle(Theme.ink)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 5)
+                        .looped(isOn)
+                        .padding(.leading, -12)
                     if let saving {
                         ViewThatFits(in: .horizontal) {
-                            Tag("Best deal · save \(saving)%")
-                            Tag("Save \(saving)%")
+                            PenWord("Best deal · save \(saving)%", .blue)
+                            PenWord("Save \(saving)%", .blue)
                         }
                     }
                 }
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 1) {
-                    Text(price).type(Typography.moneyBig.sized(22)).foregroundStyle(Theme.ink)
-                    Text(plan.period).type(Typography.meta).foregroundStyle(Theme.ink2)
+                    Text(price).type(Typography.moneyBig).foregroundStyle(Theme.ink)
+                    Text(plan.period).type(Typography.label).foregroundStyle(Theme.ink2)
                 }
                 .lineLimit(1)
                 .fixedSize()
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
+            .padding(.vertical, 10)
             .frame(minHeight: 72)
-            .inkBox(isOn ? Theme.note : Theme.sheet, line: isOn ? Theme.rule2 : Theme.rule2, width: isOn ? Metrics.Border.key : Metrics.Border.card)
-            .background { shape.fill(isOn ? Theme.rule2 : .clear).offset(y: 4) }
-            .contentShape(shape)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(PressDimStyle())
+        .buttonStyle(RowButtonStyle())
         .motion(Motion.quick, value: isOn)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
@@ -56,25 +56,23 @@ struct PlanCard: View {
     }
 }
 
-/// What a subscription includes, on the till.
+/// What a subscription includes, ticked off line by line.
 struct PaywallFeatures: View {
     private static let features: [(amount: String, what: String)] = [
         ("Unlimited", "transactions"), ("Unlimited", "contacts"), ("Unlimited", "storage"), ("100", "Snap!Clerks a month"),
     ]
 
     var body: some View {
-        TillCard {
-            VStack(alignment: .leading, spacing: 14) {
-                SectionLabel("What you get")
-                LazyVGrid(columns: [GridItem(.flexible(), alignment: .topLeading), GridItem(.flexible(), alignment: .topLeading)], spacing: 14) {
-                    ForEach(Self.features, id: \.what) { feature in
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(feature.amount).type(Typography.cardTitle).foregroundStyle(Theme.sun)
-                            Text(feature.what).type(Typography.small)
-                        }
-                        .accessibilityElement(children: .combine)
-                    }
+        RowGroup("What you get") {
+            ForEach(Self.features, id: \.what) { feature in
+                HStack(spacing: 12) {
+                    PenSign(.tick, color: Theme.green, size: 20)
+                    Text("\(Text(feature.amount).fontWeight(.bold)) \(feature.what)").type(Typography.body).foregroundStyle(Theme.ink)
+                    Spacer(minLength: 0)
                 }
+                .padding(.vertical, 8)
+                .frame(minHeight: 46)
+                .accessibilityElement(children: .combine)
             }
         }
     }
@@ -93,11 +91,10 @@ struct PaywallQuestions: View {
         RowGroup("Good to know") {
             ForEach(Self.questions, id: \.ask) { question in
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(question.ask).type(Typography.bodyStrong).foregroundStyle(Theme.ink)
+                    Text(question.ask).type(Typography.mini).foregroundStyle(Theme.ink)
                     Text(question.answer).type(Typography.small).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 14)
                 .padding(.vertical, 12)
                 .accessibilityElement(children: .combine)
             }

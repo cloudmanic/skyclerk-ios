@@ -19,26 +19,24 @@ struct PaywallScreen: View {
     private var saving: Int? { SubscriptionPlan.yearlySaving(app.purchases.amounts) }
 
     var body: some View {
-        Screen("Subscribe", width: .wide, hidesHeadline: true) {
-            Columns(spacing: 18) {
-                VStack(alignment: .leading, spacing: 14) {
-                    sign
-                    pitch
+        Screen("Subscribe", width: .regular, hidesHeadline: true, placement: .side) {
+            pitch
+        } content: {
+            VStack(alignment: .leading, spacing: 12) {
+                RowGroup("Choose a plan") {
                     ForEach([SubscriptionPlan.yearly, .monthly], id: \.self) { option in
-                        PlanCard(plan: option, price: price(option), saving: option == .yearly ? saving : nil, isOn: plan == option) {
+                        PlanRow(plan: option, price: price(option), saving: option == .yearly ? saving : nil, isOn: plan == option) {
                             plan = option
                         }
                     }
-                    terms
                 }
-                VStack(alignment: .leading, spacing: 14) {
-                    PaywallFeatures()
-                    PaywallQuestions()
-                    if isForced { wayOut }
-                }
+                terms
             }
+            PaywallFeatures()
+            PaywallQuestions()
+            if isForced { wayOut }
         } bottom: {
-            // A pushed paywall has its Back key; only a trial may leave the forced one.
+            // A pushed paywall has its Back link; only a trial may leave the forced one.
             if isForced, billing?.isTrial == true {
                 Button("Not now") { app.leavePaywall() }
                     .buttonStyle(.pill(.plain, size: .big, fills: false))
@@ -60,20 +58,27 @@ struct PaywallScreen: View {
 
     // MARK: Parts
 
-    /// The poster: the chosen plan's price on the shop sign.
-    private var sign: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Figure(price(plan), style: Typography.moneyHuge)
-            Text(plan == .yearly ? saving.map { "A year · save \($0)%" } ?? "A year" : "A month").type(Typography.label).foregroundStyle(Theme.ink2)
-        }
-    }
-
+    /// Why the paywall is here, the chosen plan's price under the highlighter, and what happens next.
     private var pitch: some View {
         let words = PaywallPitch(billing)
-        return VStack(alignment: .leading, spacing: 6) {
-            Text(words.headline).type(Typography.headline).foregroundStyle(Theme.ink)
-            Text(words.detail).type(Typography.body).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
+        return VStack(alignment: .leading, spacing: 10) {
+            Text(words.headline)
+                .type(Typography.titleSmall)
+                .foregroundStyle(Theme.heroInk)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            // The App Store may still be looking the price up, and an empty swipe would look broken.
+            if !price(plan).isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    Figure(price(plan), style: Typography.moneyHuge)
+                    Text(plan == .yearly ? saving.map { "A year · save \($0)%" } ?? "A year" : "A month")
+                        .type(Typography.verb)
+                        .foregroundStyle(Theme.heroInk)
+                }
+            }
+            Text(words.detail).type(Typography.body).foregroundStyle(Theme.heroInk2).fixedSize(horizontal: false, vertical: true)
         }
+        .padding(.top, 8)
     }
 
     /// What the App Store requires beside a subscription: how it renews, restoring, and the two pages.
@@ -93,28 +98,27 @@ struct PaywallScreen: View {
 
     /// The ways out for someone who does not want to pay.
     private var wayOut: some View {
-        PaperCard {
-            VStack(alignment: .leading, spacing: 10) {
-                SectionLabel("Not for you?")
-                Text("Sign out and come back later, or cancel your account and delete its data.")
-                    .type(Typography.small)
-                    .foregroundStyle(Theme.ink2)
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 10) { wayOutKeys }
-                    VStack(alignment: .leading, spacing: 10) { wayOutKeys }
-                }
-                if app.hasSeveralAccounts {
-                    Button("Switch to another account") { Task { await switchAccount() } }
-                        .buttonStyle(.link)
-                        .accessibilityIdentifier("paywall-switch")
-                }
+        VStack(alignment: .leading, spacing: 10) {
+            SectionLabel("Not for you?")
+            Text("Sign out and come back later, or cancel your account and delete its data.")
+                .type(Typography.small)
+                .foregroundStyle(Theme.ink2)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) { wayOutKeys }
+                VStack(alignment: .leading, spacing: 10) { wayOutKeys }
+            }
+            if app.hasSeveralAccounts {
+                Button { Task { await switchAccount() } } label: { Label("Switch to another account", systemImage: "arrow.right") }
+                    .buttonStyle(.link)
+                    .accessibilityIdentifier("paywall-switch")
             }
         }
     }
 
+    /// Leaving for now, and leaving for good.
     @ViewBuilder private var wayOutKeys: some View {
         Button("Log out") { app.logOut() }.buttonStyle(.pill()).accessibilityIdentifier("logout")
-        Button("Cancel my account") { Task { await cancelAccount() } }.buttonStyle(.pill()).accessibilityIdentifier("cancel-account")
+        Button("Cancel my account") { Task { await cancelAccount() } }.buttonStyle(.pill(.danger)).accessibilityIdentifier("cancel-account")
     }
 
     /// The App Store's price for a plan.

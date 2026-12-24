@@ -44,33 +44,33 @@ struct SnapReceiptScreen: View {
     /// The three ways to hand in a receipt.
     private var choices: some View {
         Screen("Snap a receipt", width: .form) {
-            VStack(spacing: 16) {
+            hint("Lay it flat, fill the frame, and we do the rest.")
+        } content: {
+            VStack(spacing: 22) {
                 DrawnReceipt(scale: 1.35).dynamicTypeSize(.large)
-                Text("Lay it flat, fill the frame, and we do the rest.")
-                    .type(Typography.body)
-                    .foregroundStyle(Theme.ink2)
-                    .multilineTextAlignment(.center)
+                    .padding(18)
+                    .frame(maxWidth: .infinity)
+                    // Takes up what the buttons leave, so they end up low on a tall screen.
+                    .containerRelativeFrame(.vertical) { height, _ in max(236, height * 0.4) }
+                    .overlay {
+                        Rectangle().strokeBorder(Theme.dashed, style: StrokeStyle(lineWidth: Metrics.Border.button, dash: [6, 5]))
+                    }
+                VStack(spacing: 12) {
+                    choice("Take a photo", icon: "camera.fill", source: .camera, variant: .main)
+                    choice("Choose from photos", icon: "photo.on.rectangle", source: .library)
+                    choice("Choose a file", icon: "doc", source: .file)
+                }
+                Text("Photos, images and PDFs up to 50 MB.").type(Typography.small).foregroundStyle(Theme.ink2)
             }
-            .padding(20)
-            .frame(maxWidth: .infinity)
-            // Takes up what the keys leave, so they end up low on a tall screen.
-            .containerRelativeFrame(.vertical) { height, _ in max(250, height * 0.46) }
-            .overlay {
-                RoundedRectangle(cornerRadius: Metrics.Radius.card)
-                    .strokeBorder(Theme.dashed, style: StrokeStyle(lineWidth: Metrics.Border.card, dash: [6, 5]))
-            }
-            .padding(.bottom, 8)
-            choice("Take a photo", icon: "camera", source: .camera, variant: .main)
-            choice("Choose from photos", icon: "photo.on.rectangle", source: .library)
-            choice("Choose a file", icon: "doc", source: .file)
-            Text("Photos, images and PDFs up to 50 MB.")
-                .type(Typography.small)
-                .foregroundStyle(Theme.ink2)
-                .frame(maxWidth: .infinity)
         }
     }
 
-    /// One of the three keys.
+    /// The quiet sentence under a headline.
+    private func hint(_ text: String) -> some View {
+        Text(text).type(Typography.body).foregroundStyle(Theme.heroInk2).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
+    }
+
+    /// One of the three buttons.
     private func choice(_ title: String, icon: String, source: ReceiptSource, variant: PillButtonStyle.Variant = .plain) -> some View {
         Button { open(source) } label: { Label(title, systemImage: icon) }
             .buttonStyle(.pill(variant, size: .big))
@@ -116,20 +116,17 @@ struct SnapReceiptScreen: View {
 
     /// The chosen receipt and what may be said about it.
     private var details: some View {
-        Screen("Snap a receipt", width: .form) {
+        Screen("Snap a receipt", headline: "Got it.", width: .form) {
+            hint("All optional. It helps us file the receipt your way.")
+        } content: {
             if let preview { chosen(preview) }
-            PaperCard {
-                VStack(alignment: .leading, spacing: 14) {
-                    Text("All optional. It helps us file the receipt your way.")
-                        .type(Typography.small)
-                        .foregroundStyle(Theme.ink2)
-                    PickerRow("Category", value: form.category, placeholder: "Let us pick one") { Task { await pickCategory() } }
-                    PickerRow("Labels", value: form.labelText, placeholder: "None") { Task { await pickLabels() } }
-                    NoteField(text: $form.note, prompt: "What was it for?")
-                }
+            RuledStack {
+                PickerRow("Category", value: form.category, placeholder: "Let us pick one") { Task { await pickCategory() } }
+                PickerRow("Labels", value: form.labelText, placeholder: "None") { Task { await pickLabels() } }
+                NoteField(text: $form.note, prompt: "What was it for?")
             }
         } bottom: {
-            Button(action: send) { Label("Send", systemImage: "paperplane") }
+            Button(action: send) { Label("Send", systemImage: "paperplane.fill") }
                 .buttonStyle(.pill(.main, size: .big))
                 .accessibilityIdentifier("receipt-send")
         }
@@ -137,34 +134,30 @@ struct SnapReceiptScreen: View {
 
     /// The picture with the way to change it.
     private func chosen(_ document: ReceiptDocument) -> some View {
-        PaperCard(padding: 14) {
-            HStack(spacing: 16) {
-                Button { showsFullSize = true } label: {
-                    Image(uiImage: document.cover)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: 104, height: 136, alignment: .top)
-                        .inkBox(radius: Metrics.Radius.small)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(PressDimStyle())
-                .accessibilityLabel("Your receipt")
-                .accessibilityHint("Shows it full size")
-                .accessibilityIdentifier("receipt-preview")
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Got it.").type(Typography.cardTitle).foregroundStyle(Theme.ink)
-                    Text(summary(document)).type(Typography.small).foregroundStyle(Theme.ink2).lineLimit(2)
-                    if lastSource == .camera {
-                        Button { open(.camera) } label: { Label("Retake", systemImage: "camera") }
-                            .buttonStyle(.pill(size: .small))
-                            .padding(.top, 4)
-                    }
-                    Button { isChanging = true } label: { Label("Change", systemImage: "arrow.triangle.2.circlepath") }
-                        .buttonStyle(.pill(size: .small))
-                        .accessibilityIdentifier("receipt-change")
-                }
-                Spacer(minLength: 0)
+        HStack(alignment: .top, spacing: 18) {
+            Button { showsFullSize = true } label: {
+                Image(uiImage: document.cover)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 112, height: 146, alignment: .top)
+                    .sheetBox()
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(PressDimStyle())
+            .accessibilityLabel("Your receipt")
+            .accessibilityHint("Shows it full size")
+            .accessibilityIdentifier("receipt-preview")
+            VStack(alignment: .leading, spacing: 4) {
+                Text(summary(document)).type(Typography.label).foregroundStyle(Theme.ink2).lineLimit(2).padding(.bottom, 4)
+                if lastSource == .camera {
+                    Button { open(.camera) } label: { Label("Retake", systemImage: "camera") }
+                        .buttonStyle(.pill(size: .small))
+                }
+                Button { isChanging = true } label: { Label("Change", systemImage: "arrow.triangle.2.circlepath") }
+                    .buttonStyle(.pill(size: .small))
+                    .accessibilityIdentifier("receipt-change")
+            }
+            Spacer(minLength: 0)
         }
         .fullScreenCover(isPresented: $showsFullSize) { ReceiptViewer(document: document) }
     }
