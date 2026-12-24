@@ -328,9 +328,11 @@ struct HandNote: View {
     }
 
     var body: some View {
-        Text(text)
+        // The last letter leans past its own width, and the hard space keeps it from being cut off.
+        Text(text + "\u{00A0}")
             .type(style)
             .lineSpacing(-4)
+            .accessibilityLabel(text)
             .foregroundStyle(color ?? surface.pen)
             .fixedSize(horizontal: false, vertical: true)
             .rotationEffect(.degrees(turn))

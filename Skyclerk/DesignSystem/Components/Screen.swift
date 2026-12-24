@@ -219,7 +219,8 @@ struct Screen<HeroContent: View, Content: View, Bottom: View>: View {
     private var keys: some View {
         HStack(spacing: 10) { bottom }
             .frame(maxWidth: 560, alignment: .leading)
-            .padding(.horizontal, Metrics.gutter)
+            // Beside a hero column the page has wider margins, and the buttons line up with it.
+            .padding(.horizontal, isSplit ? 40 : Metrics.gutter)
             .frame(maxWidth: isSplit ? .infinity : width.points, alignment: .leading)
             .frame(maxWidth: .infinity)
             .padding(.top, 10)
