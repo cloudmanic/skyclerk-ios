@@ -45,7 +45,7 @@ enum Metrics {
     /// How far the Add dot stands above the bottom bar.
     static let addKeyRise: CGFloat = 18
     /// The sidebar on wide windows.
-    static let sidebarWidth: CGFloat = 204
+    static let sidebarWidth: CGFloat = 232
     /// The width of the italic label in front of a value.
     static let labelWidth: CGFloat = 96
 }

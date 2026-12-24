@@ -96,9 +96,10 @@ struct PillFace<Label: View>: View {
             .sensoryFeedback(.impact(weight: .light), trigger: isPressed) { _, pressed in pressed }
     }
 
-    /// The fill. Only the main button has one, and on a dark or yellow field it changes so it still stands out.
+    /// The fill. The main button changes it on a dark or yellow field so it still stands out. An outline button on
+    /// the page is filled with paper, so rows that scroll under the bottom buttons do not show through it.
     private var face: Color {
-        guard variant == .main else { return .clear }
+        guard variant == .main else { return surface == .paper ? Theme.paper : .clear }
         return surface == .paper ? Theme.button : surface == .hero ? Theme.sun : Theme.onSun
     }
 

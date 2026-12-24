@@ -46,7 +46,7 @@ struct Sidebar: View {
             Button { Task { await app.pickAccount() } } label: {
                 VStack(alignment: .leading, spacing: 7) {
                     HStack(spacing: 8) {
-                        Text(name).type(Typography.business).foregroundStyle(Theme.navInk).lineLimit(1)
+                        Text(name).type(Typography.business).foregroundStyle(Theme.navInk).lineLimit(2).multilineTextAlignment(.leading)
                         Spacer(minLength: 0)
                         Image(systemName: "chevron.up.chevron.down").font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.navInk)
                     }
@@ -86,7 +86,7 @@ struct Sidebar: View {
             .frame(height: 50)
             .background(alignment: .leading) {
                 if isOn {
-                    Swipe().fill(Theme.sun).frame(width: 150, height: 34).offset(x: -2).rotationEffect(.degrees(-1.2))
+                    Swipe().fill(Theme.sun).frame(width: 164, height: 34).offset(x: -2).rotationEffect(.degrees(-1.2))
                         .transition(.scale(scale: 0.4, anchor: .leading).combined(with: .opacity))
                 }
             }
@@ -113,7 +113,7 @@ struct Sidebar: View {
             HStack(spacing: 12) {
                 Blob().fill(Theme.sun).frame(width: 36, height: 36)
                     .overlay { Image(systemName: icon).font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.onSun) }
-                Text(title).type(Typography.buttonMain.sized(17)).foregroundStyle(Theme.navInk).lineLimit(1)
+                Text(title).type(Typography.buttonMain.sized(17)).foregroundStyle(Theme.navInk).lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 0)
             }
             .frame(height: 48)
