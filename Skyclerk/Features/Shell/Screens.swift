@@ -55,6 +55,7 @@ extension Sheet {
         case .addChooser: AddChooser()
         case let .entryEditor(mode): EntryEditorScreen(mode: mode)
         case .snapReceipt: SnapReceiptScreen()
+        case .ledgerFilter: LedgerFilterScreen()
         }
     }
 }

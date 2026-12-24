@@ -49,6 +49,7 @@ enum LaunchTarget: Equatable, Sendable {
         "add-income": .sheet(.entryEditor(.add(.income))),
         "add-expense": .sheet(.entryEditor(.add(.expense))),
         "snap-receipt": .sheet(.snapReceipt),
+        "ledger-filter": .sheet(.ledgerFilter),
         "profile": .route(.profile),
         "password": .route(.password),
         "account": .route(.accountSettings),
