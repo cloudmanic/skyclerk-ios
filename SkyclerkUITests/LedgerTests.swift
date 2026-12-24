@@ -112,6 +112,22 @@ final class LedgerTests: SkyclerkUITestCase {
 
     // MARK: The editor
 
+    /// A contact made from inside the editor comes back chosen, with the entry still open.
+    func testAddContactFromEditor() throws {
+        try openLedger()
+        try launchEditor("add-income")
+        element("Contact").tap()
+        waitFor(element("contact-add"))
+        element("contact-add").tap()
+        waitFor(element("Add contact"))
+        app.textFields["Company"].tap()
+        app.textFields["Company"].typeText("Larkspur Books")
+        element("Add contact").tap()
+        waitForLabel(element("contact-name"), "Larkspur Books")
+        waitFor(element("entry-save"))
+        settleAndShoot("editor-new-contact")
+    }
+
     /// The server's messages land beside their fields, and a complete expense is saved once and listed.
     func testAddExpense() throws {
         try openLedger()
