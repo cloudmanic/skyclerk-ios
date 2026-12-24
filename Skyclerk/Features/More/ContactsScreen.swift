@@ -67,7 +67,11 @@ struct ContactsScreen: View {
 
     /// One contact, which opens the editor.
     private func row(_ contact: Contact) -> some View {
-        Button { app.router.push(.contact(id: contact.id)) } label: {
+        Button {
+            // A search field that still has the focus gets its keyboard back on return, on top of the keys at the bottom.
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+            app.router.push(.contact(id: contact.id))
+        } label: {
             ListRow(contact.displayName, subtitle: ContactBook.detail(of: contact)) {
                 Avatar(name: contact.displayName, url: contact.avatarURL)
             } trailing: {

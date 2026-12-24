@@ -23,7 +23,7 @@ struct ProfileScreen: View {
                     HStack(spacing: 14) {
                         Avatar(name: "\(form.firstName) \(form.lastName)", size: .large)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("\(form.firstName) \(form.lastName)").type(Typography.cardTitle)
+                            Text("\(form.firstName) \(form.lastName)".trimmed).type(Typography.cardTitle)
                             Text(form.email).type(Typography.small).foregroundStyle(Theme.sky)
                         }
                         .lineLimit(1)

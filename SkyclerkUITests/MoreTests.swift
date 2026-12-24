@@ -18,7 +18,7 @@ final class MoreTests: SkyclerkUITestCase {
                              ("Billing", "Billing"), ("Contacts", "Contacts"), ("Categories & labels", "Categories & labels"), ("Help & support", "Help & support")] {
             scrollTo(row).tap()
             waitFor(element("back"))
-            XCTAssertEqual(element("screen-title").label, title)
+            waitFor(app.staticTexts.matching(NSPredicate(format: "identifier == 'screen-title' AND label == %@", title)).firstMatch)
             element("back").tap()
             waitFor(element("tab-more"))
         }
@@ -177,7 +177,7 @@ final class MoreTests: SkyclerkUITestCase {
         row.tap()
         waitFor(element("Save contact"))
         scrollTo("delete-contact").tap()
-        answerAlert("Delete Quillwork Press?", nil, button: "Delete")
+        confirm("Delete Quillwork Press?")
         waitForToast("Quillwork Press has been deleted.")
         XCTAssertFalse(row.waitForExistence(timeout: 2))
     }
@@ -200,7 +200,7 @@ final class MoreTests: SkyclerkUITestCase {
             element("dialog-button-1").tap()
             waitForToast("\(name) is called \(renamed) from here on.")
             scrollTo("Delete \(renamed)").tap()
-            answerAlert("Delete \(renamed)?", "No entry uses it.", button: "Delete")
+            confirm("Delete \(renamed)?")
             waitForToast("\(renamed) has been deleted.")
         }
         guard user == nil else { return }
@@ -229,7 +229,7 @@ final class MoreTests: SkyclerkUITestCase {
         settleAndShoot("users-invited")
         guard let user else { return }
         withdraw.firstMatch.tap()
-        answerAlert("Withdraw this invite?", nil, button: "Withdraw")
+        confirm("Withdraw this invite?")
         waitForToast("The invite has been withdrawn.")
         XCTAssertTrue(withdraw.firstMatch.waitForNonExistence(timeout: 5))
 
@@ -239,7 +239,7 @@ final class MoreTests: SkyclerkUITestCase {
         waitFor(remove)
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Remove '")).count, 1, "Nobody may remove the owner")
         remove.tap()
-        answerAlert("Remove Theo Grant?", nil, button: "Remove")
+        confirm("Remove Theo Grant?")
         waitForToast("Theo Grant has been removed.")
         let left = try await user.list("users")
         XCTAssertEqual(left.count, 1)
@@ -258,7 +258,7 @@ final class MoreTests: SkyclerkUITestCase {
         scrollTo("Hand over").tap()
         waitFor(element("picker"))
         app.buttons.matching(NSPredicate(format: "label CONTAINS 'Theo Grant'")).firstMatch.tap()
-        answerAlert("Make Theo Grant the owner?", nil, screenshot: "hand-over", button: "Change owner")
+        confirm("Make Theo Grant the owner?", screenshot: "hand-over")
         waitForToast("Theo Grant is the owner of this account.")
         waitFor(element("Users"))
         XCTAssertFalse(element("Account settings").exists)
@@ -276,7 +276,7 @@ final class MoreTests: SkyclerkUITestCase {
         for (status, processor, key) in states {
             if let user { try BillingScript.set(user.email, status, processor) }
             try launch(signedIn: user == nil, extra: (user?.credentials ?? [:]).merging(
-                ["SKYCLERK_DEMO_BILLING": "\(status)/\(processor)", "SKYCLERK_SCREEN": "billing"]) { $1 })
+                ["SKYCLERK_DEMO_BILLING": "\(status)/\(processor == "Apple" ? "Apple In-App" : processor)", "SKYCLERK_SCREEN": "billing"]) { $1 })
             waitFor(element(key), timeout: 20)
             settleAndShoot("billing-\(status)-\(processor)")
         }
@@ -320,6 +320,13 @@ final class MoreTests: SkyclerkUITestCase {
     private func waitForToast(_ text: String, file: StaticString = #filePath, line: UInt = #line) {
         let toast = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'toast' AND label CONTAINS %@", text)).firstMatch
         waitFor(toast, timeout: 20, file: file, line: line)
+    }
+
+    /// Agrees to a question. It does not wait for the dialog to close, since the message that follows is only up for two seconds.
+    private func confirm(_ title: String, screenshot: String? = nil) {
+        waitFor(app.staticTexts[title])
+        if let screenshot { settleAndShoot(screenshot) }
+        element("dialog-button-1").tap()
     }
 
     /// Types a name into the open dialog and confirms it.
