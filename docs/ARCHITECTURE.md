@@ -4,17 +4,178 @@ One `AppModel` owns everything shared. Screens read it with `@Environment(AppMod
 
 | Folder | Holds |
 |---|---|
-| `Skyclerk/App` | `AppModel` and its actions, `Router`, `EntryDraft`, root view, launch options |
-| `Skyclerk/Core` | API client and endpoints, models, session, stores, purchases, ping, analytics, photos, location, sample data |
-| `Skyclerk/DesignSystem` | Colors, gradients, metrics, shared components, Ionic look-alike overlays, gallery |
-| `Skyclerk/Features` | One file per screen, plus private helper views |
+| `Skyclerk/App` | `AppModel` and its actions, `Router`, `LayoutClass`, `LaunchOptions`, `EntryDraft`, root view |
+| `Skyclerk/Core` | API client and endpoints, models, session, stores, purchases, ping, photos, location, sample data |
+| `Skyclerk/DesignSystem` | `Theme`, `Typography`, `Metrics`, `Motion`, components, charts, overlays, gallery |
+| `Skyclerk/Features/Shell` | Bottom bar, sidebar, sheets, the Add chooser, and `Screens.swift`, which maps routes to screens |
+| `Skyclerk/Features/<Area>` | One file per screen: `Dashboard`, `Ledger`, `SnapClerk`, `More`, `Auth`, `Paywall` |
 
-## Add or open a route
+A screen that is not built yet is a placeholder in its final file. Build a screen by replacing that file's body; the router and `Screens.swift` already point at it.
 
-1. Add a case to `Route` in `App/Router.swift` and its view to `Route.screen` in `App/RootView.swift`.
-2. Open with `app.router.push(.ledgerDetail(id: 4))`, leave with `app.router.back()` or `popToRoot()`.
+## Layout classes
 
-`router.root` is `.signedOut`, `.home` or `.paywall`; the actions below change it. There is no navigation bar and no swipe back: every pushed screen has a `BackFooter`. Open the add screens with `app.addEntry(.income)`, which also starts a fresh `app.draft`.
+The window's width decides the layout, never the device. Read it with `@Environment(\.layoutClass) private var layout`.
+
+| Class | Width | Shell | Seen on |
+|---|---|---|---|
+| `.compact` | under 600 | bottom bar, one column | iPhone, closed Duo (466), iPad Slide Over |
+| `.medium` | 600 to 899 | bottom bar, two columns | open Duo, iPad portrait, iPad split |
+| `.wide` | 900 and up | sidebar, two columns | iPad landscape |
+
+`layout.usesSidebar`, `layout.columns` (1 or 2). Most screens only need `Columns { … }`, which stacks on compact and sits side by side otherwise. Check every screen at 402, 466, 834 and 1194 points wide, light and dark.
+
+## The screen scaffold
+
+Every screen is a `Screen`. It draws the big title, scrolls the content, caps its width, and keeps the bottom keys above the bar and the keyboard.
+
+```swift
+struct ContactsScreen: View {
+    var body: some View {
+        Screen("Contacts", trailing: "42 people", width: .regular) {
+            SearchField(text: $search)
+            GroupCard { … }
+        } bottom: {
+            Button("New contact") { app.router.push(.newContact) }.buttonStyle(.key(.sun, size: .big))
+        }
+    }
+}
+```
+
+- `width`: `.form` (560), `.regular` (760), `.wide` (1120, for `Columns`).
+- `scrolls: false` when the content scrolls itself. `smallTitle: true` when the content starts with its own headline, such as the sign. `showsKeys: false` hides the bottom keys while they have nothing to do.
+- Leave `bottom:` out when the screen has no action of its own.
+- **Back is a key, bottom left.** A pushed screen gets a Back key and a sheet a Close key without any code: `Screen` adds it next to your keys. The swipe from the left edge works too. Never add another back control.
+- The bottom bar shows on a place's first screen only. Keys in `bottom:` there are kept clear of the raised Add key.
+- Signed-out screens use `AuthLayout("Title") { fields } bottom: { keys }` instead, which adds the shop front beside the form on wider windows.
+
+## Routes, places and sheets
+
+`app.router` holds the flow (`.signedOut`, `.home`, `.paywall`), the place (`.dashboard`, `.ledger`, `.snapClerk`, `.more`), one stack per place, and one sheet.
+
+```swift
+app.router.open(.ledger)                  // go to a place; again on the open place returns to its first screen
+app.router.push(.contact(id: 4))          // on top of the current screen
+app.router.push(.entry(id: 9), in: .ledger)
+app.router.back() ; app.router.popToRoot()
+app.openAddChooser() ; app.addEntry(.income) ; app.editEntry(id: 9) ; app.snapReceipt()   // sheets
+app.router.dismissSheet()
+```
+
+Routes: `reports`, `incomeStatement`, `activity`, `entry(id:)`, `receipt(id:)`, `profile`, `password`, `accountSettings`, `users`, `contacts`, `contact(id:)`, `newContact`, `categoriesAndLabels`, `billing`, `support`, `paywall`, `login`, `register`, `forgotPassword`. Sheets: `addChooser`, `entryEditor(.add(kind))`, `entryEditor(.edit(id:))`, `ledgerFilter`, `snapReceipt`.
+
+**Add a route:** a case in `Route` (`App/Router.swift`), its place in `Route.place` if it is not under More, its screen in `Route.screen` (`Features/Shell/Screens.swift`), and a name in `LaunchTarget` (`App/LaunchTarget.swift`) with a line in `ShellTests`.
+**Add a sheet:** a case in `Sheet`, its screen in `Sheet.screen`, its height in `SheetHost` (`Features/Shell/HomeShell.swift`), a name in `LaunchTarget`.
+
+Sheets are drawn by the app, not the system, so overlays always sit above them. A sheet's content is a normal `Screen`. Only one sheet is open at a time: a sheet that needs a second screen shows it in place of its own content, with `.step { showsStep = false }` to give it a Back key.
+
+## Components
+
+`make gallery` shows every one in every state. Use them as they are; if one does not fit, change the component, not the screen.
+
+**Keys** (`KeyButtonStyle.swift`)
+
+```swift
+Button("Save entry") { … }.buttonStyle(.key(.sun, size: .big))      // sun, plain, ink, danger · big, regular, small
+Button { … } label: { Label("Add income", systemImage: "plus") }.buttonStyle(.key())
+IconKey("trash", label: "Delete", variant: .danger, size: .small) { … }   // label is for VoiceOver
+Button("Forgot password?") { … }.buttonStyle(.link)
+SegmentedKeys(selection: $kind, segments: [Segment(0, "All"), Segment(1, "Income")], fills: true)
+LoadMoreKey(isLoading: store.isLoading) { … }
+```
+
+Big keys fill the width and belong at the bottom of a screen; one sun key per screen. `fills:` overrides the default.
+
+**Cards** (`Cards.swift`)
+
+```swift
+PaperCard { … }                                   // white, ink border: most content
+TillCard { … }                                    // the one dark card: big numbers and charts
+NoteCard { … }                                    // warm: hints, things that need a second look
+GroupCard("December", detail: "2026", tone: .current) { Tag("Current") } content: { rows }
+GroupCard("Settings") { rows }                    // grey strip; no title gives rows only
+```
+
+`GroupCard` draws the rules between its rows. Inside a `TillCard` text is pale, `SectionLabel` is sky and links are sun.
+
+**Rows** (`Rows.swift`)
+
+```swift
+LedgerRow(name: "Acme Design", avatarURL: url, amount: -79, meta: "Fri 20 · Software", labels: ["Tax"], attachments: 1)
+ListRow("Office Depot", subtitle: "Dec 15") { Avatar(name: "Office Depot") } trailing: { Stamp("Processed", .green) }
+NavRow("Billing", subtitle: "Monthly plan", icon: "creditcard", value: "Active") { app.router.push(.billing) }
+InfoRow("Category", "Sales") ; InfoRow("Label") { LabelChip("Client A") }
+TotalsStrip([.init("Income", 100), .init("Expense", -40), .init("Profit", 60, isHighlighted: true)])
+ReceiptThumb(.reading)                            // plain, reading, unreadable
+```
+
+Wrap a `LedgerRow` or `ListRow` in `Button { … } label: { row }.buttonStyle(RowButtonStyle())` to make it open something.
+
+**Marks** (`Marks.swift`)
+
+```swift
+SectionLabel("Where it went")
+MoneyText(-14.75)                                 // "−$14.75"; income is green with a plus
+MoneyText(total, sign: .negative, tone: .result, style: Typography.moneyBig)
+Stamp("Pending", .blue) ; Stamp("Processed", .green, lands: true) ; Stamp("Rejected", .red)
+LabelChip("Client A") ; Tag("3 new")
+Avatar(name: "Acme Design", url: contact.avatarURL, size: .row)   // small, row, large; initials when there is no picture
+SnapCounter(used: 3, limit: 100, period: "December")
+HangingSign(top: "2026 profit & loss", big: "$2,176", bottom: "In $12,851 · Out $10,675", tone: .normal)
+```
+
+Money is always a `MoneyText`. One `HangingSign` per screen at most.
+
+**Fields** (`Inputs.swift`)
+
+```swift
+SearchField(text: $search) { Task { await app.filterLedger(kind: nil, search: search) } }
+TextEntryField("Email address", text: $email, kind: .email, problem: form.problem(.email))   // text, name, email, password, newPassword, number
+AmountField(text: $draft.amountText, kind: .expense)
+NoteField(text: $note)
+PickerRow("Category", value: draft.category?.name, placeholder: "Choose a category") { … }
+DateRow(date: draft.date) { … }
+ToggleRow("Weekly summary", detail: "Every Monday", isOn: $isOn) ; CheckboxRow("Tax Deductible", isOn: $isOn)
+```
+
+A field's accessibility identifier is its label. Put fields in a `PaperCard` with `VStack(spacing: 14)`.
+
+**States** (`States.swift`)
+
+```swift
+EmptyState(icon: "book", title: "No entries yet", message: "…", actionTitle: "Add an entry") { app.addEntry(.income) }
+LoadingState("Loading your ledger…")
+ErrorState(error.userMessage) { Task { await reload() } }
+```
+
+**Charts** (`Charts/Charts.swift`)
+
+```swift
+MonthBars(months.map { .init($0.letter, $0.profit) })   // gains up, losses down, the best month in sun
+CategoryBars([.init("Rent", 2400), .init("Software", 1243.70)])
+TrendLine(values, color: Theme.sun)
+```
+
+**Layout**: `Columns { a ; b }`, `.textInset()` for loose text that should line up with text inside cards, `.inkBox(fill, radius:)` for a one-off bordered shape.
+
+**Colour, type, motion**: `Theme.paper`, `.card`, `.ink`, `.ink2`, `.mute`, `.line`, `.hairline`, `.sun`, `.sky`, `.green`, `.red`, `.blue`, `.slate`, `.note`. Text is `Text("…").type(Typography.body)`: `title`, `headline`, `cardTitle`, `name`, `body`, `bodyStrong`, `small`, `meta`, `label`, `money`, `moneyBig`, `moneyHuge`. Animate with `.motion(Motion.quick, value: x)` or `Motion.animate(Motion.sheet) { … }`, which respect Reduce Motion. `Haptics.success()`, `.warning()`, `.select()`.
+
+## Overlays
+
+All on `app.overlays`; each call returns the answer, or nil when the user backs out.
+
+```swift
+await overlays.message("Oops!", error.userMessage)
+if await overlays.confirm("Delete entry?", "This entry will be gone for good.", confirm: "Delete", isDestructive: true) { … }
+let texts = await overlays.prompt("Account name", fields: [AlertField(placeholder: "Account name", text: name)], confirm: "Update")
+let id = await overlays.pickOne("Category", options: items.map { PickerOption(value: $0.id, label: $0.name) }, selected: current)
+let ids = await overlays.pickMany("Labels", options: options, selected: chosen,
+                                  addNew: AddNew("label") { name in await create(name) })   // nil when cancelled
+let file = try await overlays.withLoading("Uploading image…") { try await app.api.uploadFile(image) }
+if let day = await overlays.pickDate(draft.date) { draft.setDay(day) }
+overlays.toast("Saved.")                          // 2 seconds; pass duration: for others
+```
+
+Pickers search when the list is long, and `addNew` offers to create what was typed. Photos: `.photoSource(isPresented: $asks) { image in … }` shows the system sheet and returns an upload-ready `UploadImage`.
 
 ## Call the API
 
@@ -25,101 +186,124 @@ do { labels = try await app.api.labels() }
 catch { await app.overlays.message("Oops!", error.userMessage) }
 ```
 
-`error.userMessage` is never empty. For the "Ledger Errors" alert use `(error as? APIError)?.bulletedMessage`. A new call needs an `Endpoint` in `Core/Networking`, a method in `SkyclerkAPI`, and a line in `RequestTests`. The server reads keys case-sensitively and ignores wrong ones silently.
+`error.userMessage` is never empty. A new call needs an `Endpoint` in `Core/Networking`, a method in `SkyclerkAPI`, and a line in `RequestTests`. The server reads keys case-sensitively and ignores wrong ones silently.
 
-## Alerts, toasts, loading, date picker
-
-All on `app.overlays`; each call returns the answer, or nil when the user backs out.
-
-```swift
-await overlays.message("Title", "Text", button: "Ok")
-if await overlays.confirm("Title", "Text", cancel: "No", confirm: "Yes") { … }
-let texts = await overlays.prompt("Ledger Note", fields: [AlertField(placeholder: "…", text: note)], confirm: "Add Note")
-let id = await overlays.pickOne("Categories", options: items.map { PickerOption(value: $0.id, label: $0.name) }, selected: current)
-let ids = await overlays.pickMany("Labels", options: options, selected: chosen)
-let file = try await overlays.withLoading("Uploading Image...") { try await app.api.uploadFile(image) }
-if let day = await overlays.pickDate(app.draft.date) { app.draft.setDay(day) }
-overlays.toast("Saved.")          // 2 seconds; pass duration: for others
-```
-
-Photos: `.photoSource(isPresented: $asks) { image in … }` shows the system sheet and returns an upload-ready `UploadImage`.
-
-## Session, account and shared data
+## Shared data and actions
 
 - `app.session`: token, user id, `accountID`, email. Only `AppModel` writes it.
-- `app.user`, `app.accounts`, `app.activeAccount`, `app.hasSeveralAccounts`.
-- `app.ledger`: `entries`, `profitAndLoss`, `canLoadMore`, `loadMore()`. The Ledger and Search tabs share it. `app.receipts` is the same for Snap!Clerk.
-- `app.home`: selected tab, header mode, search text.
-- `app.draft`: the entry being added. Change `draft.labels` only when the user saves the Labels screen.
+- `app.user`, `app.accounts`, `app.activeAccount`, `app.hasSeveralAccounts`, `app.isSwitchingAccount`.
+- `app.ledger`: `entries`, `filter`, `totals` (income, expense, profit for the filter), `summary` (categories, labels and years with counts), `totalCount`, `profitAndLoss` (this year), `hasLoaded`, `isLoading`, `errorMessage`, `canLoadMore`, `loadMore()`. Change the filter with `await app.ledger.apply { $0.year = 2026 }`; it holds `kind`, `search`, `category`, `labels` and `year`.
+- `app.receipts`: `receipts`, `usage`, `hasLoaded`, `errorMessage`, `canLoadMore`, `loadMore()`.
+- `app.draft`: the entry being added; `app.addEntry(_:)` starts a fresh one.
 - `app.purchases`: `prices`, `buy(_:)`, `restore()`. `app.location.current()`: position or nil.
+- `app.booksVersion`: goes up when the books change. A screen that shows them loads with `.task(id: app.booksVersion) { await load() }`. After changing a contact, category, label or the currency, call `app.booksChanged()`.
 
-## Actions that reload
+Everything else a screen loads itself, into its own `@State`, from `app.api` (`Core/Services/SkyclerkAPI+*.swift` has the full list):
 
-Call these instead of reloading by hand.
+| Area | Calls |
+|---|---|
+| Sign-up | `forgotPassword(email:)`, `contactSupport(…)`; registering goes through `app.register(firstName:lastName:email:password:company:turnstileToken:)` |
+| Account | `account()`, `updateAccount { $0.currency = "EUR" }`, `createAccount(name:)`, `clearAccount()`, `deleteAccount()` (returns the accounts left; hand them to `app.accountClosed(left:)`), `billing()`, `billingHistory()` |
+| People | `users()`, `invites()`, `inviteUser(…)`, `removeUser(id:)`, `removeInvite(id:)`, `updateProfile(…)`, `changePassword(…)` |
+| Ledger | `ledgerEntry(id:)`, `createLedgerEntry(_:)`, `updateLedgerEntry(_:)` (build the request with `LedgerEntryRequest(editing:accountID:)`, then load the entry again for working file links), `deleteLedgerEntry(id:)`, `deleteLedgerEntries(ids:)`, `ledgerHistory(id:)` |
+| Lists | `contacts(search:page:limit:)`, `contact(id:)`, `createContact`, `updateContact`, `deleteContact(id:)`, `categories()`, `categories(_ kind:)`, `createCategory(name:kind:)`, `renameCategory(_:to:)`, `deleteCategory(id:)`, `labels()`, `createLabel(name:)`, `renameLabel(_:to:)`, `deleteLabel(id:)` |
+| Files | `uploadFile(_: UploadFile)` for a chosen image or PDF (wrap it in `UploadProgress.$report.withValue { share in … }` to follow it), `uploadFile(_: UploadImage)` for a prepared photo |
+| Snap!Clerk | `receiptUsage()`, `receipts(page:)`; sending goes through `app.submitReceipt(_:)` with `ReceiptUpload(image:…)` or `ReceiptUpload(file:…)` |
+| Reports | `profitAndLoss(_ range:by:order:)` gives `[PeriodTotals]` (`PeriodTotals.everyMonth(in:from:)` fills empty months); `report(.category / .label / .incomeByContact / .expensesByContact, range)` gives `[NamedAmount]`, sorted by name; `activities(page:limit:)` |
+
+Money is written in the account's currency: `MoneyText` does it by itself, and plain text uses `Money.text(amount, in: app.activeAccount, sign:cents:)`. `Currency.all` is the list for the currency picker.
+
+Things the server does that a screen must allow for: categories and contacts in use cannot be deleted (it answers with a message); it does not stop anyone from removing the owner or themselves from an account, so the screen must; reports come sorted by name.
+
+Call these instead of reloading or navigating by hand.
 
 | Action | What it does |
 |---|---|
-| `logIn`, `register`, `logOut` | Switch flow; the first two throw. After a failed `register` call `challenge.reset()` |
+| `logIn`, `register`, `logOut()` | Switch flow; the first two throw. After a failed `register` call `challenge.reset()` |
 | `forgetSession()` | Login and Register call it when they open |
-| `ledgerEntryCreated()`, `ledgerEntryDeleted()` | Back to Home, clear filter and search, reload, toast |
-| `submitReceipt(_:)` | Back to Home, "Uploading..." row, toast, upload, reload |
-| `openLedgerTab()`, `filterLedger(_:)`, `runSearch()` | Set the query and reload |
+| `refresh()` | Loads the user and the lists again |
 | `reloadLists()` | Pull to refresh |
-| `switchAccount(to:)`, `accountRenamed(_:)` | Account changes |
-| `leavePaywall()` | Back from either paywall. Only offer it when `Billing.isTrial` |
+| `filterLedger(kind:search:)` | Sets the ledger's filter and reloads |
+| `showLedger(_:)` | Opens the Ledger with a filter, such as one label |
+| `entryCreated()`, `entryUpdated()`, `entryDeleted()` | Close the editor or leave the entry, reload, toast |
+| `submitReceipt(_:)` | Closes the sheet, opens Snap!Clerk, toast, uploads in the background |
+| `pickAccount()`, `switchAccount(to:)`, `accountRenamed(_:)`, `accountClosed(left:)` | Account changes. Offer the switcher only when `hasSeveralAccounts` |
+| `subscriptionUpdated()`, `leavePaywall()` | Back from either paywall. Offer leaving only when `Billing.isTrial` |
 
-Closing an account always ends in `logOut()`, even when others remain. The ping runs every 10 seconds while the app is active and is the only thing that signs a user out or forces the paywall, and it forces the paywall only on accounts without a payment processor.
+Closing an account opens another of the user's accounts when one is left, and signs out otherwise. The ping runs every 10 seconds while the app is active and is the only thing that signs a user out or forces the paywall, and it forces the paywall only on accounts without a payment processor.
 
-## Look
+## Rules of the look
 
-- Colors `Palette`, gradients `ButtonGradient`, sizes `Metrics`, animation `IonicMotion`. Text: `.ionicFont(16, .semibold)`; `tight: true` adds the hybrid's -0.03em. Pick images as `Image(.tags)`.
-- Small offsets on texts and pictures (0.34 pt is one pixel) line them up with the hybrid, because browsers place text slightly lower than iOS.
-- `FormPage(background:) { … } footer: { BackFooter { … } }`, `FormCard`, `FormTitle`, `FormField`, `FormTextField`, `PickerField`, `DateField`, `TileButton`, `GrayIconButton`, `LoadMoreButton`, `HomeHeader`, `FooterBar`, `LedgerColumnHeader`, `AccountNameHeader`.
-- Buttons: `GradientButtonStyle` (big, bordered) and `SmallButtonStyle` (footer, Logout, Delete).
-- `.darkTextShadow()`, `.lightTextShadow()`, `.insetShadow(…)`, `.pageBackground(…)`.
+Do:
 
-`make gallery` shows them all. Measurements in the code are for the 402 x 874 iPhone 17 Pro.
+- Ink borders 2 pt on cards and 2.5 pt on keys, radius 18 on cards and big keys, a hard shadow straight down, never a blur.
+- Put the main action low, as a key in `bottom:`. Everything is reachable by a visible tap.
+- One sun-yellow thing per region: the key, the current group's strip, or the best bar.
+- Wide heavy titles, small wide uppercase labels, monospaced money. Sizes come from `Typography`, spacing from `Metrics`.
+- Design dark mode: cards get lighter than the page, borders turn grey, keys keep their dark edge. Use `Theme` colours and it follows.
+- Use both columns on medium and wide windows. Group related cards; do not stretch one list across an iPad.
+- Give icon-only controls a label, keep taps 44 pt, and check the screen at the largest text size.
+
+Don't:
+
+- No system `List`, `Form`, navigation bar, toolbar, tab view, `.sheet` or `.alert`.
+- No soft shadows, gradients, blurs or thin grey hairline cards.
+- No hex colours, `.font(.system(…))` or magic paddings in a screen.
+- Nothing hidden behind a long press, double tap or swipe alone.
+- No account switcher in a screen header. It lives in More and in the sidebar, and only with several accounts.
+- No second sign, no second tilted thing beside stamps. Tilt is rare on purpose.
 
 ## Build, run, test
 
 ```bash
-xcrun simctl create "Skyclerk-Home" "iPhone 17 Pro"   # one simulator per worktree
-make typecheck                                        # fastest check
-make demo SIMULATOR=Skyclerk-Home                     # signed in to sample data, no network
-make run SIMULATOR=Skyclerk-Home SERVER=local         # http://127.0.0.1:9090
-make screenshot SIMULATOR=Skyclerk-Home SHOT=/tmp/home.png
-make test ; make uitest ; make uitest SERVER=local
-make test ONLY=SkyclerkTests/StoreTests
+make typecheck                                   # fastest check, no simulator
+scripts/with-sim.sh make test                    # unit tests
+scripts/with-sim.sh make uitest ONLY=SkyclerkUITests/SmokeTests
+scripts/shot.sh phone /tmp/a.png ledger dark     # build, launch on sample data, save a picture
+GALLERY=rows scripts/shot.sh pad /tmp/b.png      # a gallery page: sample, keys, cards, rows, forms, charts, states, overlays
+SIGNED_OUT=1 scripts/shot.sh duo /tmp/c.png login
 ```
 
-`SIMULATOR_ID=<UDID>` works in place of the name. `make run` without `SERVER` uses production, with real data. Run `make generate` after adding files if you build from Xcode. In a new worktree, `Secrets.swift` is copied from the main checkout.
+Every command that builds or uses a simulator goes through `scripts/with-sim.sh`, which makes parallel checkouts take turns; `scripts/shot.sh` takes the lock itself. `shot.sh` devices are `phone`, `duo` (closed, the narrowest window with a side inset) and `pad` (portrait, medium). `SKIP_BUILD=1` reuses the last build. Any `SKYCLERK_*` variable in the shell is handed to the app.
+
+Only a test can turn the simulator, so pictures of the wide layout come from `SmokeTests.testSidebarOnAWideWindow`:
+
+```bash
+scripts/with-sim.sh make uitest SIMULATOR=Skyclerk-Pad ONLY=SkyclerkUITests/SmokeTests/testSidebarOnAWideWindow
+make shots SHOTS=/tmp/wide                       # saves every picture the last test run attached
+```
+
+`make run` without `SERVER` uses production, with real data; use `make demo` or `SERVER=local`. Run `make generate` after adding or removing files. In a new worktree, `Secrets.swift` is copied from the main checkout.
 
 ### Launch options
 
-Debug builds read these from the environment; Release builds ignore them (`App/LaunchOptions.swift`). Debug builds also allow plain http on the local network.
+Debug builds read these from the environment; Release builds ignore them (`App/LaunchOptions.swift`).
 
 | Variable | Effect |
 |---|---|
+| `SKYCLERK_DEMO=1`, `SKYCLERK_SIGNED_OUT=1` | Sample data; starting on the intro |
+| `SKYCLERK_SCREEN` | Opens a screen at launch, see below |
+| `SKYCLERK_GALLERY` | `1` or a page name shows the gallery; `dialog`, `picker`, `pick-one`, `date`, `loading`, `toast` open that overlay |
+| `SKYCLERK_LOOK=light/dark` | Shows the app that way whatever the simulator is set to; UI tests use it |
 | `SKYCLERK_SERVER_URL`, `SKYCLERK_CLIENT_ID` | Another server and its OAuth client. Each server has its own saved session |
 | `SKYCLERK_TURNSTILE_TOKEN` | Skips the security-check widget and sends this token |
 | `SKYCLERK_EMAIL`, `SKYCLERK_PASSWORD` | Signs in at launch |
 | `SKYCLERK_RESET=1` | Forgets the saved session |
 | `SKYCLERK_DEMO_BILLING=Expired/None` | Subscription status and payment processor of the sample account |
+| `SKYCLERK_DEMO_BOOKS=empty/hard` | Other sample books: an account without entries (a first run), or a year with a loss, a huge amount, very long names and euros |
 | `SKYCLERK_DEMO_HOLD=GET /oauth/me` | Makes the sample server answer this request only after ten seconds |
 | `SKYCLERK_SHOW_LINKS=1` | Shows the address of an outside page instead of opening it |
-| `SKYCLERK_SCREEN` | Opens `add-income`, `add-expense`, `labels`, `upload-receipt` or `ledger/<id>` at launch |
-| `SKYCLERK_DEMO=1`, `SKYCLERK_SIGNED_OUT=1`, `SKYCLERK_GALLERY=1` | Sample data, starting on the intro, the gallery |
 
-`SERVER=local` sets the URL, the client id `abc123wootsmobile` and the token `local-test-token`; `SERVER=http://host:port` works too, and `CLIENT_ID=` and `TURNSTILE_TOKEN=` override the rest. `SKYCLERK_EMAIL` and `SKYCLERK_PASSWORD` in your shell are passed on. Without the token the widget runs with the site key the server returns, on a page that claims that server's address.
+`SKYCLERK_SCREEN` takes: `dashboard`, `ledger`, `ledger-filter`, `snapclerk`, `more`, `reports`, `income-statement`, `activity`, `entry/<id>`, `add`, `add-income`, `add-expense`, `edit/<id>`, `snap-receipt`, `receipt/<id>`, `profile`, `password`, `account`, `users`, `contacts`, `contact/<id>`, `contact/new`, `categories`, `billing`, `support`, `paywall`, and with `SKYCLERK_SIGNED_OUT=1` also `login`, `register`, `forgot-password`.
+
+`SERVER=local` sets the URL, the client id `abc123wootsmobile` and the token `local-test-token`; `SERVER=http://host:port` works too.
 
 ### Tests
 
 Unit tests use `Make.app(StubTransport…)`. UI tests subclass `SkyclerkUITestCase`: `try launch(signedIn: true)`, `element("identifier")`, `scrollTo(_:)`, `attachScreenshot("Name")`. They run on sample data unless `SERVER` is given; then `launch(signedIn: true)` needs the email and password above.
 
-The local server is in `tools/local-backend`: `./start.sh` runs it and `./reset.sh` gives it fresh sample data (see its README). `make uitest SERVER=local` signs in as its seeded user `tester@example.com`; tests that write make their own users, and only on this Mac.
+Identifiers the shell provides: `tab-dashboard`, `tab-ledger`, `tab-add`, `tab-snapClerk`, `tab-more`, `add-income`, `add-expense`, `snap-receipt`, `back`, `close`, `screen-title`, `logout`, `toast`, `loading`, `dialog`, `dialog-title`, `dialog-message`, `dialog-button-0…`, `picker`, `picker-confirm`, `picker-cancel`, `picker-add`, `date-picker`, `date-confirm`, `load-more`, `account-switcher`. A `NavRow`'s identifier is its title.
 
-The billing tests set a user's subscription with `tools/local-backend/set-billing.sh`. For another server, `BILLING_SCRIPT=<path>` names a script called with `<email> <status> <None|Apple|Stripe>`; without one they skip.
-
-`make shots SHOTS=/tmp/shots` saves every picture the last run attached as `<name>.png`. Give each `attachScreenshot` its own name, or one overwrites the other.
+The local server is in `tools/local-backend`: `./start.sh` runs it and `./reset.sh` gives it fresh sample data (see its README). `make uitest SERVER=local` signs in as its seeded user `tester@example.com`; tests that write make their own users, and only on this Mac. The billing tests set a user's subscription with `tools/local-backend/set-billing.sh`.
 
 The purchase test skips itself on the run that first installs the app on a simulator, because iOS then still answers from the real App Store. Run `make test` again to include it.

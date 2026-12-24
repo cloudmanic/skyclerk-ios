@@ -21,11 +21,11 @@ extension SkyclerkUITestCase {
         return user
     }
 
-    /// Opens the Settings tab.
-    func openSettings() {
-        waitFor(element("tab-Settings"), timeout: 20)
-        element("tab-Settings").tap()
-        waitFor(element("User Profile"))
+    /// Opens the More place, from the bottom bar or the sidebar.
+    func openMore() {
+        waitFor(element("tab-more"), timeout: 20)
+        element("tab-more").tap()
+        waitFor(element("logout"))
     }
 
     /// Types into a field, first removing what is there. iOS decides where a tap puts the cursor, often at the end of
@@ -70,7 +70,7 @@ extension SkyclerkUITestCase {
         typePassword(text, into: field)
     }
 
-    /// Scrolls up until something is clear of the footer, which rides on top of the keyboard and would take the tap.
+    /// Scrolls up until something is clear of the bottom keys, which ride on top of the keyboard and would take the tap.
     func revealAboveFooter(_ target: XCUIElement) {
         waitFor(target)
         for _ in 0..<6 where target.frame.maxY > element("back").frame.minY - 8 {

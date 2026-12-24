@@ -17,6 +17,11 @@ extension Endpoint where Response == Account {
     static func updateAccount(_ account: Account, accountID: Int) -> Endpoint {
         Endpoint(method: .put, path: "/api/v3/\(accountID)/account", body: .json(account))
     }
+
+    /// Creates another account. It shares the subscription of the account in the path.
+    static func createAccount(name: String, accountID: Int) -> Endpoint {
+        Endpoint(method: .post, path: "/api/v3/\(accountID)/account/new", body: .json(["name": name]))
+    }
 }
 
 extension Endpoint where Response == [Account] {
@@ -33,9 +38,45 @@ extension Endpoint where Response == Billing {
     }
 }
 
-extension Endpoint where Response == ProfitAndLoss {
-    /// Loads this year's profit and loss.
-    static func profitAndLoss(accountID: Int) -> Endpoint {
-        Endpoint(path: "/api/v3/\(accountID)/reports/pnl-current-year")
+extension Endpoint where Response == [BillingInvoice] {
+    /// Lists the trial and every payment.
+    static func billingHistory(accountID: Int) -> Endpoint {
+        Endpoint(path: "/api/v3/\(accountID)/account/billing-history")
+    }
+}
+
+extension Endpoint where Response == [User] {
+    /// Lists the people who can open the account.
+    static func users(accountID: Int) -> Endpoint {
+        Endpoint(path: "/api/v3/\(accountID)/users")
+    }
+}
+
+extension Endpoint where Response == [Invite] {
+    /// Lists the invites that are still open.
+    static func invites(accountID: Int) -> Endpoint {
+        Endpoint(path: "/api/v3/\(accountID)/users/invite")
+    }
+}
+
+extension Endpoint where Response == EmptyResponse {
+    /// Deletes everything in the account but keeps the account, and puts the default categories back.
+    static func clearAccount(accountID: Int) -> Endpoint {
+        Endpoint(method: .post, path: "/api/v3/\(accountID)/account/clear", body: .json([String: String]()))
+    }
+
+    /// Invites someone. A person who has a login already is added at once.
+    static func inviteUser(_ request: InviteRequest, accountID: Int) -> Endpoint {
+        Endpoint(method: .post, path: "/api/v3/\(accountID)/users/invite", body: .json(request))
+    }
+
+    /// Takes a person off the account. Their login stays.
+    static func removeUser(id: Int, accountID: Int) -> Endpoint {
+        Endpoint(method: .delete, path: "/api/v3/\(accountID)/users/\(id)")
+    }
+
+    /// Withdraws an invite.
+    static func removeInvite(id: Int, accountID: Int) -> Endpoint {
+        Endpoint(method: .delete, path: "/api/v3/\(accountID)/user-invite/\(id)")
     }
 }

@@ -38,13 +38,15 @@ struct RegisterRequest: Encodable, Sendable, Equatable {
     var last: String
     var email: String
     var password: String
+    /// Names the first account. Without it the server uses the first name.
+    var company = ""
     var clientID: String
-    /// Invite token; the app has no invites, and the server expects an empty string then.
+    /// The invite token from the invitation link. Invited people join an account instead of getting a new one.
     var token = ""
     var turnstileToken: String
 
     enum CodingKeys: String, CodingKey {
-        case first, last, email, password, token
+        case first, last, email, password, company, token
         case clientID = "client_id"
         case turnstileToken = "turnstile_token"
     }
@@ -79,4 +81,23 @@ struct RegistrationConfig: Decodable, Sendable, Equatable {
 /// Answer to a ping: "ok", "delinquent", "expired" or "logout".
 struct PingResponse: Decodable, Sendable, Equatable {
     var status: String
+}
+
+/// Body for asking for a link to set a new password.
+struct ForgotPasswordRequest: Encodable, Sendable, Equatable {
+    var email: String
+}
+
+/// Body for a message to support. Its security check is separate from the one for registration.
+struct SupportRequest: Encodable, Sendable, Equatable {
+    var fullName: String
+    var email: String
+    var phone = ""
+    var message: String
+    var turnstileToken: String
+
+    enum CodingKeys: String, CodingKey {
+        case fullName, email, phone, message
+        case turnstileToken = "turnstile_token"
+    }
 }

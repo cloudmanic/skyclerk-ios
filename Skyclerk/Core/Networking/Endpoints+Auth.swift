@@ -43,6 +43,16 @@ extension Endpoint where Response == PingResponse {
 }
 
 extension Endpoint where Response == EmptyResponse {
+    /// Emails a link to set a new password.
+    static func forgotPassword(email: String) -> Endpoint {
+        Endpoint(method: .post, path: "/forgot-password", body: .json(ForgotPasswordRequest(email: email)), requiresAuth: false)
+    }
+
+    /// Sends a message to support.
+    static func contactSupport(_ request: SupportRequest) -> Endpoint {
+        Endpoint(method: .post, path: "/support/contact-us", body: .json(request), requiresAuth: false)
+    }
+
     /// Changes the user's name and email.
     static func updateProfile(_ request: ProfileRequest, accountID: Int) -> Endpoint {
         Endpoint(method: .put, path: "/api/v3/\(accountID)/me", body: .json(request))

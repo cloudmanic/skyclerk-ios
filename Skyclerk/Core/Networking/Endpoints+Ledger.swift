@@ -10,11 +10,26 @@ import Foundation
 extension Endpoint where Response == [LedgerEntry] {
     /// One page of 25 entries, newest first.
     static func ledger(page: Int, kind: EntryKind?, search: String, accountID: Int) -> Endpoint {
-        Endpoint(path: "/api/v3/\(accountID)/ledger", query: [
-            URLQueryItem(name: "page", value: String(page)),
-            URLQueryItem(name: "type", value: kind?.rawValue ?? ""),
-            URLQueryItem(name: "search", value: search),
-        ])
+        ledger(page: page, filter: LedgerFilter(kind: kind, search: search), accountID: accountID)
+    }
+
+    /// One page of 25 entries that match a filter, newest first.
+    static func ledger(page: Int, filter: LedgerFilter, accountID: Int) -> Endpoint {
+        Endpoint(path: "/api/v3/\(accountID)/ledger", query: [URLQueryItem(name: "page", value: String(page))] + filter.query)
+    }
+}
+
+extension Endpoint where Response == LedgerTotals {
+    /// Adds up every entry that matches a filter.
+    static func ledgerTotals(filter: LedgerFilter, accountID: Int) -> Endpoint {
+        Endpoint(path: "/api/v3/\(accountID)/ledger-pl-summary", query: filter.query)
+    }
+}
+
+extension Endpoint where Response == LedgerSummary {
+    /// Lists the years, labels and categories in use, with counts. The server can only narrow them by the type of entry.
+    static func ledgerSummary(kind: EntryKind?, accountID: Int) -> Endpoint {
+        Endpoint(path: "/api/v3/\(accountID)/ledger-summary", query: [URLQueryItem(name: "type", value: kind?.rawValue ?? "")])
     }
 }
 
@@ -28,40 +43,16 @@ extension Endpoint where Response == LedgerEntry {
     static func createLedgerEntry(_ request: LedgerEntryRequest, accountID: Int) -> Endpoint {
         Endpoint(method: .post, path: "/api/v3/\(accountID)/ledger", body: .json(request))
     }
+
+    /// Replaces an entry with the request, including its labels and files. The answer has no working links.
+    static func updateLedgerEntry(_ request: LedgerEntryRequest, accountID: Int) -> Endpoint {
+        Endpoint(method: .put, path: "/api/v3/\(accountID)/ledger/\(request.id)", body: .json(request))
+    }
 }
 
 extension Endpoint where Response == EmptyResponse {
     /// Deletes an entry.
     static func deleteLedgerEntry(id: Int, accountID: Int) -> Endpoint {
         Endpoint(method: .delete, path: "/api/v3/\(accountID)/ledger/\(id)")
-    }
-}
-
-extension Endpoint where Response == [Contact] {
-    /// All contacts by name. 1000 is the most the picker shows.
-    static func contacts(accountID: Int) -> Endpoint {
-        Endpoint(path: "/api/v3/\(accountID)/contacts", query: [URLQueryItem(name: "limit", value: "1000")])
-    }
-}
-
-extension Endpoint where Response == [Category] {
-    /// All categories by name, income and expense together.
-    static func categories(accountID: Int) -> Endpoint {
-        Endpoint(path: "/api/v3/\(accountID)/categories")
-    }
-}
-
-extension Endpoint where Response == [LedgerLabel] {
-    /// All labels by name.
-    static func labels(accountID: Int) -> Endpoint {
-        Endpoint(path: "/api/v3/\(accountID)/labels")
-    }
-}
-
-extension Endpoint where Response == LedgerLabel {
-    /// Creates a label.
-    static func createLabel(name: String, accountID: Int) -> Endpoint {
-        Endpoint(method: .post, path: "/api/v3/\(accountID)/labels",
-                 body: .json(LedgerLabel(id: 0, accountID: accountID, name: name)))
     }
 }

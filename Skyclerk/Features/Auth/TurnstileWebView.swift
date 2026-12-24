@@ -30,7 +30,7 @@ struct TurnstileWebView: UIViewRepresentable {
         }
         function ready() {
           turnstile.render("#widget", {
-            sitekey: "\(key)", action: "register", size: "flexible", theme: "dark",
+            sitekey: "\(key)", action: "register", size: "flexible", theme: "auto",
             callback: function (token) { send("token", token); },
             "expired-callback": function () { send("expired"); },
             "error-callback": function () { send("error"); }

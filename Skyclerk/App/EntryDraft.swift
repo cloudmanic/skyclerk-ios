@@ -8,71 +8,102 @@
 import Foundation
 import Observation
 
-/// The entry being added. Shared because the Labels screen edits it too.
+/// What the entry editor works on: a new entry, or the changes to a saved one.
 @MainActor
 @Observable
 final class EntryDraft {
     let kind: EntryKind
-    var contactText = ""
-    var categoryText = ""
-    var date = Date()
-    var amountText = ""
-    var note = ""
-    var labels: [LedgerLabel] = []
-    var files: [Attachment] = []
+    /// The saved entry being changed, or nil for a new one.
+    let original: LedgerEntry?
+    var contact: Contact?
+    var category: Category?
+    private(set) var date: Date
+    var amountText: String
+    var note: String
+    var labels: [LedgerLabel]
+    let files: EntryFiles
     var coordinate: Coordinate?
 
-    /// The last picks. They only count while the text still matches, so typing over a pick replaces it.
-    private var pickedContact: Contact?
-    private var pickedCategory: Category?
+    /// How the form looked when it was opened, to tell whether leaving would lose something.
+    @ObservationIgnored private var opened: Content?
+
+    /// The parts a user can change, compared by id because names can change elsewhere.
+    private struct Content: Equatable {
+        var contact: Int?
+        var category: Int?
+        var date: Date
+        var amount: String
+        var note: String
+        var labels: Set<Int>
+        var files: [EntryFiles.Item.ID]
+    }
 
     /// Starts an empty entry dated now.
-    init(kind: EntryKind) { self.kind = kind }
-
-    /// Takes a contact from the picker.
-    func pick(_ contact: Contact) {
-        pickedContact = contact
-        contactText = contact.displayName
+    init(kind: EntryKind) {
+        self.kind = kind
+        original = nil
+        date = Date()
+        amountText = ""
+        note = ""
+        labels = []
+        files = EntryFiles()
+        opened = content
     }
 
-    /// Takes a category from the picker.
-    func pick(_ category: Category) {
-        pickedCategory = category
-        categoryText = category.name
+    /// Starts from a saved entry. Its type stays, whatever is changed.
+    init(editing entry: LedgerEntry, locale: Locale = .current) {
+        kind = entry.isExpense ? .expense : .income
+        original = entry
+        contact = entry.contact
+        category = entry.category
+        date = entry.date
+        amountText = AmountText.string(from: entry.amount, locale: locale)
+        note = entry.note
+        labels = entry.labels
+        files = EntryFiles(saved: entry.files)
+        coordinate = entry.coordinate
+        opened = content
     }
 
-    /// The picked contact, or a new one named after the typed text.
-    var contact: Contact {
-        if let pickedContact, pickedContact.displayName == contactText { return pickedContact }
-        return Contact(id: 0, name: contactText)
+    /// Whether leaving now would lose something. The position does not count, since the user did not enter it.
+    var hasChanges: Bool { content != opened }
+
+    private var content: Content {
+        Content(contact: contact?.id, category: category?.id, date: date, amount: amountText, note: note,
+                labels: Set(labels.map(\.id)), files: files.items.map(\.id))
     }
 
-    /// The picked category, or a new one named after the typed text.
-    var category: Category {
-        if let pickedCategory, pickedCategory.name == categoryText { return pickedCategory }
-        return Category(id: 0, name: categoryText, kind: kind)
+    /// Sets the calendar day. Choosing the day that is already set changes nothing, not even the time.
+    func setDay(_ day: Date, calendar: Calendar = .current) {
+        if !calendar.isDate(day, inSameDayAs: date) { date = day }
     }
 
-    /// Sets the calendar day. The time of day is added when saving.
-    func setDay(_ day: Date) { date = day }
+    /// What is wrong with the amount before asking the server, or nil. An empty amount is left to the server's own message.
+    func amountProblem(locale: Locale = .current) -> String? {
+        let isBlank = amountText.trimmingCharacters(in: .whitespaces).isEmpty
+        return isBlank || AmountText.parse(amountText, locale: locale) != nil ? nil : "Please enter an amount like \(AmountText.string(from: 12.5, locale: locale))."
+    }
 
-    /// Builds the request. An empty amount becomes 0, which the server answers with its own message.
+    /// Builds the request. Missing parts go out empty, which the server answers with a message for each field.
     func request(accountID: Int, now: Date = Date(), calendar: Calendar = .current, locale: Locale = .current) -> LedgerEntryRequest {
-        let amount = Money.parse(amountText, locale: locale)
+        let amount = AmountText.parse(amountText, locale: locale) ?? 0
+        let time = original?.date ?? now
         return LedgerEntryRequest(
             accountID: accountID,
-            date: Self.combine(day: date, time: now, calendar: calendar),
+            date: date == original?.date ? date : Self.combine(day: date, time: time, calendar: calendar),
             amount: kind == .expense ? -amount : amount,
-            note: note,
+            note: note.trimmingCharacters(in: .whitespacesAndNewlines),
             coordinate: coordinate,
-            contact: contact,
-            category: category,
+            contact: contact ?? Contact(id: 0, name: ""),
+            category: category ?? Category(id: 0, name: "", kind: kind),
             labels: labels,
-            files: files
+            files: files.attachments,
+            id: original?.id ?? 0,
+            addedByID: original?.addedByID ?? 0
         )
     }
 
-    /// Puts the current time on the chosen day, so the entry shows that day in the user's own time zone.
+    /// Puts a time of day on the chosen day, so the entry shows that day in the user's own time zone.
     static func combine(day: Date, time: Date, calendar: Calendar) -> Date {
         let clock = calendar.dateComponents([.hour, .minute, .second], from: time)
         return calendar.date(bySettingHour: clock.hour ?? 12, minute: clock.minute ?? 0, second: clock.second ?? 0, of: day) ?? day

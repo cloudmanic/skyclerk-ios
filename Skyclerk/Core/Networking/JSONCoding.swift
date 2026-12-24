@@ -40,6 +40,14 @@ extension KeyedDecodingContainer {
         try decodeIfPresent(T.self, forKey: key) ?? fallback
     }
 
+    /// Decodes an amount of money. The server adds amounts up as binary fractions, so 2176.12 can arrive as 2176.120000000001.
+    func cents(_ key: Key) throws -> Decimal {
+        var raw = try value(key, default: Decimal(0))
+        var rounded = Decimal()
+        NSDecimalRound(&rounded, &raw, 2, .plain)
+        return rounded
+    }
+
     /// Decodes a date, treating Go's zero time as "not set".
     func setDate(_ key: Key) throws -> Date? {
         guard let date = try decodeIfPresent(Date.self, forKey: key) else { return nil }

@@ -13,13 +13,19 @@ extension Endpoint where Response == Attachment {
         Endpoint(method: .post, path: "/api/v3/\(accountID)/files",
                  body: .multipart(MultipartForm(file: image.formFile)))
     }
+
+    /// Uploads a file the user chose.
+    static func uploadFile(_ file: UploadFile, accountID: Int) -> Endpoint {
+        Endpoint(method: .post, path: "/api/v3/\(accountID)/files", body: .multipart(MultipartForm(file: file.formFile)))
+    }
 }
 
 extension Endpoint where Response == [Receipt] {
-    /// One page of receipts, newest first. Without the sort the server lists the oldest first.
+    /// One page of 25 receipts, newest first. Without the sort the server lists the oldest first.
     static func receipts(page: Int, accountID: Int) -> Endpoint {
         Endpoint(path: "/api/v3/\(accountID)/snapclerk", query: [
             URLQueryItem(name: "page", value: String(page)),
+            URLQueryItem(name: "limit", value: "25"),
             URLQueryItem(name: "order", value: "SnapClerkId"),
             URLQueryItem(name: "sort", value: "desc"),
         ])
@@ -27,7 +33,7 @@ extension Endpoint where Response == [Receipt] {
 }
 
 extension Endpoint where Response == Receipt {
-    /// Sends a receipt photo for processing. The server wants names, not ids, for the category and labels.
+    /// Sends a receipt for processing. The server wants names, not ids, for the category and labels.
     static func createReceipt(_ upload: ReceiptUpload, accountID: Int) -> Endpoint {
         let fields: [(name: String, value: String)] = [
             ("note", upload.note),
@@ -37,6 +43,13 @@ extension Endpoint where Response == Receipt {
             ("lon", upload.coordinate.map { String($0.longitude) } ?? "0"),
         ]
         return Endpoint(method: .post, path: "/api/v3/\(accountID)/snapclerk",
-                        body: .multipart(MultipartForm(fields: fields, file: upload.image.formFile)))
+                        body: .multipart(MultipartForm(fields: fields, file: upload.file.formFile)))
+    }
+}
+
+extension Endpoint where Response == ReceiptUsage {
+    /// Counts the receipts sent this month.
+    static func receiptUsage(accountID: Int) -> Endpoint {
+        Endpoint(path: "/api/v3/\(accountID)/snapclerk/usage")
     }
 }

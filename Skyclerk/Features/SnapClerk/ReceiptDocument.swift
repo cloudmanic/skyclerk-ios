@@ -1,0 +1,107 @@
+//
+// ReceiptDocument.swift
+//
+// Created on 2026-12-24.
+// Copyright © 2026 Cloudmanic Labs, LLC. All rights reserved.
+//
+
+import PDFKit
+import SwiftUI
+
+/// A receipt's file, ready to show. A picture becomes a one-page PDF, so both kinds share one viewer with zoom.
+@MainActor
+final class ReceiptDocument {
+    let pdf: PDFDocument
+    /// The first page as a picture.
+    let cover: UIImage
+
+    var pageCount: Int { pdf.pageCount }
+
+    /// Reads a PDF or a picture. Nil when it is neither.
+    init?(data: Data) {
+        if data.starts(with: Data("%PDF".utf8)) {
+            guard let document = PDFDocument(data: data), let page = document.page(at: 0) else { return nil }
+            let size = page.bounds(for: .cropBox).size
+            guard size.width > 0, size.height > 0 else { return nil }
+            pdf = document
+            cover = page.thumbnail(of: CGSize(width: 1000, height: 1000 * size.height / size.width), for: .cropBox)
+        } else {
+            guard let image = UIImage(data: data), let page = PDFPage(image: image) else { return nil }
+            pdf = PDFDocument()
+            pdf.insert(page, at: 0)
+            cover = image
+        }
+    }
+
+    /// Downloads and reads a file.
+    static func load(_ url: URL) async throws -> ReceiptDocument {
+        guard let document = ReceiptDocument(data: try await download(url)) else { throw URLError(.cannotDecodeContentData) }
+        return document
+    }
+
+    /// Downloads a file. An expired link answers with an error page, which must not pass for the file.
+    static func download(_ url: URL) async throws -> Data {
+        let (data, response) = try await URLSession.shared.data(from: url)
+        if let status = (response as? HTTPURLResponse)?.statusCode, status != 200 { throw URLError(.badServerResponse) }
+        return data
+    }
+}
+
+/// A receipt over the whole screen, with keys to zoom beside the usual pinch.
+struct ReceiptViewer: View {
+    var document: ReceiptDocument
+    @Environment(\.dismiss) private var dismiss
+    @State private var zoom = ReceiptZoom()
+
+    var body: some View {
+        ReceiptPages(document: document.pdf, zoom: zoom)
+            .ignoresSafeArea()
+            .accessibilityLabel("Receipt, full size")
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                HStack(spacing: 10) {
+                    Button { dismiss() } label: { Label("Close", systemImage: "xmark") }
+                        .buttonStyle(.key(.plain, size: .big, fills: false))
+                        .accessibilityIdentifier("viewer-close")
+                    Spacer()
+                    IconKey("minus.magnifyingglass", label: "Zoom out", size: .big) { zoom.step(by: 1 / 1.5) }
+                    IconKey("plus.magnifyingglass", label: "Zoom in", size: .big) { zoom.step(by: 1.5) }
+                }
+                .padding(.horizontal, Metrics.gutter)
+                .padding(.vertical, 10)
+            }
+            .background(Theme.well.ignoresSafeArea())
+            .accessibilityAction(.escape) { dismiss() }
+    }
+}
+
+/// Lets the zoom keys reach the PDF view.
+@MainActor
+final class ReceiptZoom {
+    fileprivate weak var view: PDFView?
+
+    /// Zooms in or out, within the view's limits.
+    func step(by factor: CGFloat) {
+        guard let view else { return }
+        view.scaleFactor = min(view.maxScaleFactor, max(view.minScaleFactor, view.scaleFactor * factor))
+    }
+}
+
+/// The system's PDF view, fitted to the screen.
+private struct ReceiptPages: UIViewRepresentable {
+    var document: PDFDocument
+    var zoom: ReceiptZoom
+
+    /// Creates the view.
+    func makeUIView(context: Context) -> PDFView {
+        let view = PDFView()
+        view.backgroundColor = .clear
+        view.pageShadowsEnabled = false
+        view.autoScales = true
+        view.document = document
+        zoom.view = view
+        return view
+    }
+
+    /// Nothing to update.
+    func updateUIView(_ view: PDFView, context: Context) {}
+}
