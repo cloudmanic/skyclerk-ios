@@ -23,7 +23,7 @@ struct MoreScreen: View {
             Columns {
                 VStack(spacing: 14) {
                     MorePersonCard()
-                    if app.hasSeveralAccounts { MoreAccountsCard() }
+                    if app.hasSeveralAccounts { MoreAccountsCard(openID: app.session.accountID) }
                     you
                     if layout != .compact { help }
                 }
@@ -133,11 +133,12 @@ private struct MorePersonCard: View {
 
 /// The user's accounts, the open one ticked. A tap opens another one.
 private struct MoreAccountsCard: View {
+    /// The open account. The screen hands it in, because this card can miss a change made while another screen
+    /// covers it, and would then keep the tick on the old account.
+    var openID: Int?
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        // Read here, not in the rows: a row is built outside this body, so a read there does not redraw the card.
-        let openID = app.session.accountID
         GroupCard("Your accounts", tone: .current) {
             ForEach(app.accounts) { account in
                 let isOpen = account.id == openID
