@@ -289,6 +289,7 @@ Debug builds read these from the environment; Release builds ignore them (`App/L
 | `SKYCLERK_EMAIL`, `SKYCLERK_PASSWORD` | Signs in at launch |
 | `SKYCLERK_RESET=1` | Forgets the saved session |
 | `SKYCLERK_DEMO_BILLING=Expired/None` | Subscription status and payment processor of the sample account |
+| `SKYCLERK_DEMO_BOOKS=empty/hard` | Other sample books: an account without entries (a first run), or a year with a loss, a huge amount, very long names and euros |
 | `SKYCLERK_DEMO_HOLD=GET /oauth/me` | Makes the sample server answer this request only after ten seconds |
 | `SKYCLERK_SHOW_LINKS=1` | Shows the address of an outside page instead of opening it |
 

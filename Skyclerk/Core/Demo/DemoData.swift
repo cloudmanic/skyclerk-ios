@@ -14,7 +14,13 @@ enum DemoData {
     static let owner = DemoPerson(id: 1, first: "Rebecca", last: "Stone", email: "demo@example.com")
 
     /// The accounts, both or as many as the launch options ask for.
-    static func accounts() -> [DemoAccount] { Array([studio(), sideProject()].prefix(max(1, LaunchOptions.demoAccounts ?? 2))) }
+    static func accounts() -> [DemoAccount] {
+        switch LaunchOptions.demoBooks {
+        case "empty": return [DemoAccount(id: 1, name: "Juniper Studio")]
+        case "hard": return [hardYear()]
+        default: return Array([studio(), sideProject()].prefix(max(1, LaunchOptions.demoAccounts ?? 2)))
+        }
+    }
 
     /// The categories every account starts with. The first ones are income.
     static let categoryNames: (income: [String], expense: [String]) = (
@@ -30,6 +36,23 @@ enum DemoData {
         account.people.append(DemoPerson(id: 2, first: "Theo", last: "Grant", email: "theo@example.com"))
         account.invites = [DemoPerson(id: 1, first: "Nina", last: "Alvarez", email: "nina@example.com", message: "Have a look at our books.")]
         account.addReceipts()
+        account.buildLog()
+        return account
+    }
+
+    /// The studio after one job that cost far more than the year brought in, kept in euros, with names too long for
+    /// any row. It shows what a layout does with a loss, a huge amount, long text and another currency.
+    private static func hardYear() -> DemoAccount {
+        var account = DemoAccount(id: 1, name: "Juniper Studio & Partners International Design Cooperative")
+        account.locale = "de-DE"
+        account.currency = "EUR"
+        account.contacts = contacts + [DemoContact(id: 13, name: "A Very Long Business Name That Keeps Going And Going LLC")]
+        account.categories.append(DemoCategory(id: account.newID(), name: "Professional Services And Subcontracted Design Work", isExpense: true))
+        account.addLabels(["Client A", "Marketing", "Reimbursable", "Tax Deductible", "Travel"])
+        account.addEntries(entries + """
+
+        2026-12-05|A Very Long Business Name That Keeps Going And Going LLC|Professional Services And Subcontracted Design Work|-1234567.89|Marketing|A job that went wrong||
+        """)
         account.buildLog()
         return account
     }
