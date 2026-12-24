@@ -136,9 +136,11 @@ private struct MoreAccountsCard: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
+        // Read here, not in the rows: a row is built outside this body, so a read there does not redraw the card.
+        let openID = app.session.accountID
         GroupCard("Your accounts", tone: .current) {
             ForEach(app.accounts) { account in
-                let isOpen = account.id == app.session.accountID
+                let isOpen = account.id == openID
                 Button { Task { await open(account) } } label: {
                     ListRow(account.name, subtitle: isOpen ? "Open now" : nil) {
                         CheckMark(isOn: isOpen, isRound: true).frame(width: 38)

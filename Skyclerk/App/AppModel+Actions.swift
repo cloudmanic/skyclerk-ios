@@ -12,7 +12,10 @@ extension AppModel {
     /// Loads the user, then the total, ledger and receipts of the active account.
     func refresh() async {
         guard let token = session.token else { return }
-        guard let user = try? await api.me(), session.token == token else { return }
+        let accountID = session.accountID
+        // An answer that was asked for before the user signed out or opened another account describes the past.
+        // Using it could drop an account that was just added and open the first one instead.
+        guard let user = try? await api.me(), session.token == token, session.accountID == accountID else { return }
         setUser(user)
         if activeAccount == nil, let first = user.accounts.first { session.select(accountID: first.id) }
         await reloadLists()
