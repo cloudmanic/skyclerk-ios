@@ -11,6 +11,8 @@ import SwiftUI
 struct ContactEditorScreen: View {
     /// The contact to edit, or nil for one that does not exist yet.
     var contactID: Int?
+    /// Called with the saved contact instead of leaving the screen, when another screen opened the editor to get one.
+    var onSaved: ((Contact) -> Void)?
 
     var body: some View {
         Screen(contactID == nil ? "New contact" : "Contact", trailing: contactID.map { "#\($0)" }) {

@@ -94,7 +94,16 @@ extension AppModel {
         receipts.reset()
         isSwitchingAccount = true
         defer { isSwitchingAccount = false }
+        booksChanged()
         await reloadLists()
+    }
+
+    /// Continues after the active account was closed: opens one of the accounts that are left, or signs out when none is.
+    func accountClosed(left: [Account]) async {
+        guard let next = left.first else { return logOut() }
+        router.popToRoot()
+        await switchAccount(to: next.id)
+        await refresh()
     }
 
     /// The shared end of saving and deleting an entry.
@@ -103,6 +112,7 @@ extension AppModel {
         if clearsFilter { ledger.setQuery(kind: nil, search: "") }
         Haptics.success()
         overlays.toast(toast)
+        booksChanged()
         Task { await refresh() }
     }
 }

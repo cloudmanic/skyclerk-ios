@@ -28,11 +28,10 @@ extension AppModel {
 
     /// Creates a user with their first account, signs in and opens the app.
     /// Security-check tokens work once, so reset the challenge when this throws.
-    func register(name: String, email: String, password: String, turnstileToken: String) async throws {
-        let (first, last) = RegisterRequest.split(name: name)
-        let answer = try await api.client.send(.register(RegisterRequest(
-            first: first, last: last, email: email, password: password,
-            clientID: AppConfig.clientID, turnstileToken: turnstileToken)))
+    func register(firstName first: String, lastName last: String, email: String, password: String, company: String = "",
+                  turnstileToken: String) async throws {
+        let answer = try await api.register(firstName: first, lastName: last, email: email, password: password,
+                                            company: company, turnstileToken: turnstileToken)
         session.start(token: answer.accessToken, userID: answer.userID, email: email, accountID: answer.accountID)
         api.tracker.identify(userID: answer.userID, firstName: first, lastName: last, email: email)
         // Mixpanel needs a moment to create the profile before the first event.

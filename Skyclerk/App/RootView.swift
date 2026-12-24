@@ -23,6 +23,7 @@ struct RootView: View {
             .environment(\.layoutClass, LayoutClass(width: window.size.width + window.safeAreaInsets.leading + window.safeAreaInsets.trailing))
         }
         .background(Theme.paper.ignoresSafeArea())
+        .environment(\.moneyAccount, app.activeAccount)
         .environment(\.openURL, OpenURLAction(handler: open))
         .tint(Theme.ink)
         // Layouts hold up to here; beyond it, rows of keys would no longer fit a phone.

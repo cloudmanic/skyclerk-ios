@@ -28,6 +28,9 @@ final class AppModel {
     private(set) var draft = EntryDraft(kind: .income)
     /// While another account's data loads, empty lists do not mean there is nothing. Only `switchAccount` writes it.
     var isSwitchingAccount = false
+    /// Goes up whenever the books on screen may differ from the server's: an entry, contact, category or label changed,
+    /// or another account was opened. Screens reload with `.task(id: app.booksVersion)`.
+    private(set) var booksVersion = 0
 
     @ObservationIgnored let ping: PingMonitor
 
@@ -65,6 +68,9 @@ final class AppModel {
 
     /// Opens the Snap!Clerk sheet.
     func snapReceipt() { router.present(.snapReceipt) }
+
+    /// Tells every screen that shows the books to load them again.
+    func booksChanged() { booksVersion += 1 }
 
     /// Replaces the loaded user, or clears it on sign-out.
     func setUser(_ user: User?) { self.user = user }

@@ -205,8 +205,10 @@ struct MoneyText: View {
         self.style = style
     }
 
+    @Environment(\.moneyAccount) private var account
+
     var body: some View {
-        let text = Text(Self.text(amount, sign: sign)).type(style).lineLimit(1)
+        let text = Text(Self.text(amount, sign: sign, in: account)).type(style).lineLimit(1)
         // An inherited colour must not be set at all, or it would stop the surrounding one from reaching the text.
         if let color { text.foregroundStyle(color) } else { text }
     }
@@ -221,10 +223,12 @@ struct MoneyText: View {
     }
 
     /// The amount as text. The only place the design system asks Core to format money.
-    static func text(_ amount: Decimal, sign: Sign = .both) -> String {
-        let figure = Money.cents(abs(amount))
-        if amount < 0, sign != .none { return "\u{2212}" + figure }
-        if amount > 0, sign == .both { return "+" + figure }
-        return figure
+    static func text(_ amount: Decimal, sign: Sign = .both, in account: Account? = nil) -> String {
+        let moneySign: Money.Sign = switch sign {
+        case .both: .both
+        case .negative: .minus
+        case .none: .none
+        }
+        return Money.text(amount, in: account, sign: moneySign)
     }
 }

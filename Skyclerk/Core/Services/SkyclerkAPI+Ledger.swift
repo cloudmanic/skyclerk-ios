@@ -35,7 +35,7 @@ extension SkyclerkAPI {
         try await client.send(.ledgerEntry(id: id, accountID: accountID()))
     }
 
-    /// Saves a new entry. Call `AppModel.ledgerEntryCreated()` afterwards.
+    /// Saves a new entry. Call `AppModel.entryCreated()` afterwards.
     @discardableResult
     func createLedgerEntry(_ request: LedgerEntryRequest) async throws -> LedgerEntry {
         let entry = try await client.send(.createLedgerEntry(request, accountID: accountID()))
@@ -63,7 +63,7 @@ extension SkyclerkAPI {
         for id in ids { try await deleteLedgerEntry(id: id) }
     }
 
-    /// Deletes an entry. Call `AppModel.ledgerEntryDeleted()` afterwards.
+    /// Deletes an entry. Call `AppModel.entryDeleted()` afterwards.
     func deleteLedgerEntry(id: Int) async throws {
         _ = try await client.send(.deleteLedgerEntry(id: id, accountID: accountID()))
         track(.ledgerDelete)

@@ -56,6 +56,8 @@ extension EnvironmentValues {
     @Entry var screenContext = ScreenContext.root
     /// Leaves the screen below.
     @Entry var leaveScreen = LeaveAction {}
+    /// The account whose currency and number format amounts are written in.
+    @Entry var moneyAccount: Account?
     /// Whether the bottom bar is on screen, so a root screen can keep clear of the raised Add key.
     @Entry var showsBottomBar = false
 }

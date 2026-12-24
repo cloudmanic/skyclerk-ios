@@ -66,7 +66,7 @@ Routes: `reports`, `incomeStatement`, `activity`, `entry(id:)`, `receipt(id:)`, 
 **Add a route:** a case in `Route` (`App/Router.swift`), its place in `Route.place` if it is not under More, its screen in `Route.screen` (`Features/Shell/Screens.swift`), and a name in `LaunchTarget` (`App/LaunchTarget.swift`) with a line in `ShellTests`.
 **Add a sheet:** a case in `Sheet`, its screen in `Sheet.screen`, its height in `SheetHost` (`Features/Shell/HomeShell.swift`), a name in `LaunchTarget`.
 
-Sheets are drawn by the app, not the system, so overlays always sit above them. A sheet's content is a normal `Screen`.
+Sheets are drawn by the app, not the system, so overlays always sit above them. A sheet's content is a normal `Screen`. Only one sheet is open at a time: a sheet that needs a second screen shows it in place of its own content, with `.step { showsStep = false }` to give it a Back key.
 
 ## Components
 
@@ -192,9 +192,28 @@ catch { await app.overlays.message("Oops!", error.userMessage) }
 
 - `app.session`: token, user id, `accountID`, email. Only `AppModel` writes it.
 - `app.user`, `app.accounts`, `app.activeAccount`, `app.hasSeveralAccounts`, `app.isSwitchingAccount`.
-- `app.ledger`: `entries`, `profitAndLoss`, `canLoadMore`, `loadMore()`. `app.receipts` is the same for Snap!Clerk.
+- `app.ledger`: `entries`, `filter`, `totals` (income, expense, profit for the filter), `summary` (categories, labels and years with counts), `totalCount`, `profitAndLoss` (this year), `hasLoaded`, `isLoading`, `errorMessage`, `canLoadMore`, `loadMore()`. Change the filter with `await app.ledger.apply { $0.year = 2026 }`; it holds `kind`, `search`, `category`, `labels` and `year`.
+- `app.receipts`: `receipts`, `usage`, `hasLoaded`, `errorMessage`, `canLoadMore`, `loadMore()`.
 - `app.draft`: the entry being added; `app.addEntry(_:)` starts a fresh one.
 - `app.purchases`: `prices`, `buy(_:)`, `restore()`. `app.location.current()`: position or nil.
+- `app.booksVersion`: goes up when the books change. A screen that shows them loads with `.task(id: app.booksVersion) { await load() }`. After changing a contact, category, label or the currency, call `app.booksChanged()`.
+
+Everything else a screen loads itself, into its own `@State`, from `app.api` (`Core/Services/SkyclerkAPI+*.swift` has the full list):
+
+| Area | Calls |
+|---|---|
+| Sign-up | `forgotPassword(email:)`, `contactSupport(…)`; registering goes through `app.register(firstName:lastName:email:password:company:turnstileToken:)` |
+| Account | `account()`, `updateAccount { $0.currency = "EUR" }`, `createAccount(name:)`, `clearAccount()`, `deleteAccount()` (returns the accounts left; hand them to `app.accountClosed(left:)`), `billing()`, `billingHistory()` |
+| People | `users()`, `invites()`, `inviteUser(…)`, `removeUser(id:)`, `removeInvite(id:)`, `updateProfile(…)`, `changePassword(…)` |
+| Ledger | `ledgerEntry(id:)`, `createLedgerEntry(_:)`, `updateLedgerEntry(_:)` (build the request with `LedgerEntryRequest(editing:accountID:)`, then load the entry again for working file links), `deleteLedgerEntry(id:)`, `deleteLedgerEntries(ids:)`, `ledgerHistory(id:)` |
+| Lists | `contacts(search:page:limit:)`, `contact(id:)`, `createContact`, `updateContact`, `deleteContact(id:)`, `categories()`, `categories(_ kind:)`, `createCategory(name:kind:)`, `renameCategory(_:to:)`, `deleteCategory(id:)`, `labels()`, `createLabel(name:)`, `renameLabel(_:to:)`, `deleteLabel(id:)` |
+| Files | `uploadFile(_: UploadFile)` for a chosen image or PDF, `uploadFile(_: UploadImage)` for a prepared photo |
+| Snap!Clerk | `receiptUsage()`, `receipts(page:)`; sending goes through `app.submitReceipt(_:)` with `ReceiptUpload(image:…)` or `ReceiptUpload(file:…)` |
+| Reports | `profitAndLoss(_ range:by:order:)` gives `[PeriodTotals]` (`PeriodTotals.everyMonth(in:from:)` fills empty months); `report(.category / .label / .incomeByContact / .expensesByContact, range)` gives `[NamedAmount]`, sorted by name; `activities(page:limit:)` |
+
+Money is written in the account's currency: `MoneyText` does it by itself, and plain text uses `Money.text(amount, in: app.activeAccount, sign:cents:)`. `Currency.all` is the list for the currency picker.
+
+Things the server does that a screen must allow for: categories and contacts in use cannot be deleted (it answers with a message); it does not stop anyone from removing the owner or themselves from an account, so the screen must; reports come sorted by name.
 
 Call these instead of reloading or navigating by hand.
 
@@ -207,10 +226,10 @@ Call these instead of reloading or navigating by hand.
 | `filterLedger(kind:search:)` | Sets the ledger's filter and reloads |
 | `entryCreated()`, `entryUpdated()`, `entryDeleted()` | Close the editor or leave the entry, reload, toast |
 | `submitReceipt(_:)` | Closes the sheet, opens Snap!Clerk, toast, uploads in the background |
-| `pickAccount()`, `switchAccount(to:)`, `accountRenamed(_:)` | Account changes. Offer the switcher only when `hasSeveralAccounts` |
+| `pickAccount()`, `switchAccount(to:)`, `accountRenamed(_:)`, `accountClosed(left:)` | Account changes. Offer the switcher only when `hasSeveralAccounts` |
 | `subscriptionUpdated()`, `leavePaywall()` | Back from either paywall. Offer leaving only when `Billing.isTrial` |
 
-Closing an account always ends in `logOut()`, even when others remain. The ping runs every 10 seconds while the app is active and is the only thing that signs a user out or forces the paywall, and it forces the paywall only on accounts without a payment processor.
+Closing an account opens another of the user's accounts when one is left, and signs out otherwise. The ping runs every 10 seconds while the app is active and is the only thing that signs a user out or forces the paywall, and it forces the paywall only on accounts without a payment processor.
 
 ## Rules of the look
 

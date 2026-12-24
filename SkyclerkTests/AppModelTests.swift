@@ -37,7 +37,7 @@ struct AppModelTests {
     /// Registration uses the account the server returns.
     @Test func register() async throws {
         let app = Make.app(Make.server(), signedIn: false)
-        try await app.register(name: "Jane Doe", email: "e", password: "p", turnstileToken: "t")
+        try await app.register(firstName: "Jane", lastName: "Doe", email: "e", password: "p", turnstileToken: "t")
         #expect(app.session.accountID == 9 && app.router.flow == .home)
     }
 
@@ -47,7 +47,7 @@ struct AppModelTests {
         app.session.start(token: "old", userID: 1, email: "e", accountID: 1)
         app.forgetSession()
         #expect(!app.session.isSignedIn)
-        try await app.register(name: "Jane Doe", email: "e", password: "p", turnstileToken: "t")
+        try await app.register(firstName: "Jane", lastName: "Doe", email: "e", password: "p", turnstileToken: "t")
         app.forgetSession()
         #expect(app.session.isSignedIn && app.router.flow == .home)
     }
