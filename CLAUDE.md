@@ -17,24 +17,28 @@ Before every commit and push, read the diff with a stranger in mind. If unsure a
 
 ## What this is
 
-Native SwiftUI iOS app (iOS 18+, Swift 6, iPhone portrait only) for Skyclerk bookkeeping. It replaces the Ionic app in `../skyclerk-mobile` and has to look and behave the same. When in doubt, the hybrid's source decides. The backend is the Go API in `../app.skyclerk.com/backend`; read its controllers for the exact shape of a request or response.
+Native SwiftUI app (iOS 18+, Swift 6) for Skyclerk bookkeeping. One universal app: iPhone, iPad and foldables, every orientation, iPad multitasking, light and dark. The layout follows the window's width, never the device. The backend is the Go API in `../app.skyclerk.com/backend`; read its controllers for the exact shape of a request or response.
 
-Read `docs/ARCHITECTURE.md` before changing code: it shows how to add a route, call the API, show overlays, trigger reloads and use the shared components. Every intentional difference from the hybrid gets one line in `docs/REBUILD-NOTES.md`.
+The app has its own look: paper background, ink borders, sun-yellow keys that press down, monospaced money, a few tilted stamps. It is built only from the pieces in `Skyclerk/DesignSystem`; `make gallery` shows them all.
+
+Read `docs/ARCHITECTURE.md` before changing code: it shows the layout classes, how to add a route or a sheet, every component with an example, the overlays, the shared actions, and the rules of the look.
 
 ## Commands
 
 ```bash
 make help        # All targets
-make typecheck   # Fastest check
+make typecheck   # Fastest check, no simulator
 make build       # Generate the project and build for the simulator
 make demo        # Run on built-in sample data, no network
+make gallery     # Run the component gallery
 make run SERVER=local   # Run against http://127.0.0.1:9090
-make test        # Unit tests; ONLY=SkyclerkTests/StoreTests for one suite
+make test        # Unit tests; ONLY=SkyclerkTests/ShellTests for one suite
 make uitest      # UI tests on sample data; SERVER=local for the local server
-make screenshot SHOT=/tmp/a.png
 make testflight  # Archive the Release build and upload it to TestFlight
+scripts/shot.sh phone /tmp/a.png ledger dark   # Picture of a screen: phone, duo or pad
 ```
 
+- **Run everything that builds or uses a simulator through `scripts/with-sim.sh`**, for example `scripts/with-sim.sh make test`. It makes parallel checkouts take turns. `make typecheck` needs no lock, and `scripts/shot.sh` takes it itself.
 - Pick a simulator with `SIMULATOR=<name>` or `SIMULATOR_ID=<UDID>`; the default is one named `Skyclerk-Main`.
 - `make run` without `SERVER` talks to production, with real data.
 - The local server lives in `tools/local-backend` (`./start.sh`, `./reset.sh`). Test only against it, never against production.
@@ -54,3 +58,6 @@ make testflight  # Archive the Release build and upload it to TestFlight
 - Never log tokens, headers, queries or bodies.
 - Every function has a doc comment. Comments say why, briefly, and never tell history.
 - Every file starts with the project header.
+- Screens use `Screen` and the design system's components. No system `List`, `Form`, navigation bar, tab view, `.sheet` or `.alert`, and no colours, fonts or sizes of their own.
+- Check a changed screen at all three widths (`phone`, `duo`, `pad` and iPad landscape), light and dark, before calling it done.
+- The main action sits low on the screen. Nothing is reachable only by a long press, double tap or swipe.

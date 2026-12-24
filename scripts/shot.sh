@@ -11,6 +11,9 @@
 # Usage: scripts/shot.sh <phone|duo|pad> <out.png> [screen] [light|dark]
 #   screen is a SKYCLERK_SCREEN value, e.g. ledger or add-income. Leave it out for the first screen.
 #   SIGNED_OUT=1 starts on the intro. WAIT=<seconds> changes how long the app gets to settle (default 4).
+#   GALLERY=<page> opens the component gallery on that page (GALLERY=1 for its first page).
+#   SKIP_BUILD=1 reuses the last build, for a series of pictures of the same code.
+#   Any SKYCLERK_* variable in the shell is handed to the app, e.g. SKYCLERK_DEMO_BILLING=Expired/None.
 
 set -euo pipefail
 
@@ -49,7 +52,7 @@ for other in Skyclerk-Main Skyclerk-Duo Skyclerk-Pad; do
 done
 
 cd "$(dirname "$0")/.."
-make build SIMULATOR_ID="$id"
+if [ -z "${SKIP_BUILD:-}" ]; then make build SIMULATOR_ID="$id"; fi
 
 xcrun simctl boot "$id" 2>/dev/null || true
 xcrun simctl bootstatus "$id" >/dev/null
@@ -58,8 +61,18 @@ xcrun simctl ui "$id" appearance "$look"
 export SIMCTL_CHILD_SKYCLERK_DEMO=1
 if [ -n "$screen" ]; then export SIMCTL_CHILD_SKYCLERK_SCREEN="$screen"; fi
 if [ -n "${SIGNED_OUT:-}" ]; then export SIMCTL_CHILD_SKYCLERK_SIGNED_OUT=1; fi
+if [ -n "${GALLERY:-}" ]; then export SIMCTL_CHILD_SKYCLERK_GALLERY="$GALLERY"; fi
+while IFS='=' read -r key value; do
+  case "$key" in SKYCLERK_SIM_LOCKED) ;; SKYCLERK_*) export "SIMCTL_CHILD_$key=$value" ;; esac
+done < <(env)
 
 make --no-print-directory launch SIMULATOR_ID="$id" >/dev/null
 sleep "${WAIT:-4}"
-make --no-print-directory screenshot SIMULATOR_ID="$id" SHOT="$out"
+mkdir -p "$(dirname "$out")"
+if [ "$device" = "duo" ]; then
+  # The Duo has two screens and starts closed, so the picture is of the cover screen.
+  xcrun simctl io "$id" screenshot --display=1 "$out" >/dev/null 2>&1
+else
+  xcrun simctl io "$id" screenshot "$out" >/dev/null 2>&1
+fi
 echo "Saved $out"

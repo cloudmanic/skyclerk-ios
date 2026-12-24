@@ -1,0 +1,108 @@
+//
+// AppModel+Actions.swift
+//
+// Created on 2026-12-22.
+// Copyright © 2026 Cloudmanic Labs, LLC. All rights reserved.
+//
+
+import Foundation
+
+/// What screens call after something changed, instead of reloading and navigating by hand.
+extension AppModel {
+    /// Loads the user, then the total, ledger and receipts of the active account.
+    func refresh() async {
+        guard let token = session.token else { return }
+        guard let user = try? await api.me(), session.token == token else { return }
+        setUser(user)
+        if activeAccount == nil, let first = user.accounts.first { session.select(accountID: first.id) }
+        await reloadLists()
+    }
+
+    /// Loads the total, ledger and receipts again from page one. Pull to refresh uses this.
+    func reloadLists() async {
+        async let ledgerDone: Void = ledger.reload()
+        async let receiptsDone: Void = receipts.reload()
+        _ = await (ledgerDone, receiptsDone)
+    }
+
+    /// Filters the ledger by kind (nil for all) and search text, and loads it again.
+    func filterLedger(kind: EntryKind?, search: String) async {
+        ledger.setQuery(kind: kind, search: search)
+        await ledger.reload()
+    }
+
+    /// Closes the editor, clears the ledger's filter so the entry can be seen, reloads and says it was saved.
+    func entryCreated() { finishEntry(toast: "Your ledger entry has been saved.", clearsFilter: true) }
+
+    /// Closes the editor, reloads and says the entry was updated.
+    func entryUpdated() { finishEntry(toast: "Your ledger entry has been updated.", clearsFilter: false) }
+
+    /// Leaves the entry's screens, reloads and says the entry was deleted.
+    func entryDeleted() {
+        router.popToRoot()
+        finishEntry(toast: "Your ledger entry has been deleted.", clearsFilter: false)
+    }
+
+    /// Closes the sheet at once, shows Snap!Clerk and uploads in the background.
+    func submitReceipt(_ upload: ReceiptUpload) {
+        router.dismissSheet()
+        router.open(.snapClerk)
+        overlays.toast("Uploading receipt... (You can close the app)", duration: .seconds(3))
+        Task {
+            do {
+                try await receipts.submit(upload)
+                Haptics.success()
+            } catch {
+                await overlays.message("Oops!", error.userMessage)
+            }
+        }
+    }
+
+    /// Returns to the app and thanks the user. The purchase service calls this.
+    func subscriptionUpdated() {
+        if router.flow == .paywall {
+            router.show(.home)
+            Task { await refresh() }
+        } else {
+            router.popToRoot()
+        }
+        Haptics.success()
+        overlays.toast("Your Subscription has been updated. Thanks!")
+    }
+
+    /// Leaves the paywall, whichever way it was opened. Only offer it when `Billing.isTrial`.
+    func leavePaywall() {
+        guard router.flow == .paywall else { return router.back() }
+        router.show(.home)
+        Task { await refresh() }
+    }
+
+    /// Offers the user's accounts and switches to the chosen one. Does nothing with a single account.
+    func pickAccount() async {
+        guard hasSeveralAccounts else { return }
+        let options = accounts.map { PickerOption(value: $0.id, label: $0.name) }
+        guard let id = await overlays.pickOne("Your accounts", options: options, selected: session.accountID) else { return }
+        await switchAccount(to: id)
+    }
+
+    /// Shows another account's books. The ledger's filter and search stay in effect.
+    func switchAccount(to id: Int) async {
+        guard id != session.accountID else { return await reloadLists() }
+        session.select(accountID: id)
+        // One account's rows must never sit under another's name, even if the reload fails.
+        ledger.clearRows()
+        receipts.reset()
+        isSwitchingAccount = true
+        defer { isSwitchingAccount = false }
+        await reloadLists()
+    }
+
+    /// The shared end of saving and deleting an entry.
+    private func finishEntry(toast: String, clearsFilter: Bool) {
+        router.dismissSheet()
+        if clearsFilter { ledger.setQuery(kind: nil, search: "") }
+        Haptics.success()
+        overlays.toast(toast)
+        Task { await refresh() }
+    }
+}

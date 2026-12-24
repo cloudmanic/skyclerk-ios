@@ -18,24 +18,15 @@ struct TurnstileView: View {
     var body: some View {
         Group {
             if case let .failed(message) = challenge.phase {
-                Button { Task { await challenge.load(using: app.api) } } label: {
-                    Text("\(message)\nTap to try again.")
-                        .ionicFont(14)
-                        .foregroundStyle(Palette.formLabel)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity, minHeight: Self.height)
-                }
-                .buttonStyle(TextButtonStyle())
+                ErrorState(message) { Task { await challenge.load(using: app.api) } }
             } else if let siteKey = challenge.siteKey {
                 TurnstileWebView(siteKey: siteKey, baseURL: AppConfig.serverURL) { challenge.receive($0) }
                     .id(challenge.attempt)
                     .frame(height: Self.height)
             } else if challenge.phase == .loading {
-                BubbleSpinner().frame(maxWidth: .infinity).frame(height: Self.height)
+                KeySpinner().frame(maxWidth: .infinity).frame(height: Self.height)
             }
         }
-        // Only while there is something to show: with a fixed token the row must take no space at all.
-        .padding(.top, 16)
         .accessibilityIdentifier("security-check")
         .task { await challenge.load(using: app.api) }
     }

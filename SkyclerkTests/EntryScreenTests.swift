@@ -9,30 +9,9 @@ import Foundation
 import Testing
 @testable import Skyclerk
 
-/// The small decisions behind the entry, label and receipt screens.
+/// The small decisions behind the entry, label and receipt forms.
 @MainActor
 struct EntryScreenTests {
-    /// Three files are shown like four, which the hybrid forgot.
-    @Test func thumbnailSizes() {
-        #expect([1, 2, 3, 4, 9].map(AttachmentsCard.thumbnailSize) == [100, 75, 50, 50, 50])
-    }
-
-    /// File links are renewed well before the server's five minutes are over.
-    @Test func staleLinks() {
-        let loaded = Date(timeIntervalSince1970: 1_000_000)
-        #expect(!AttachmentLinks.areStale(loadedAt: loaded, now: loaded + 200))
-        #expect(AttachmentLinks.areStale(loadedAt: loaded, now: loaded + 270))
-    }
-
-    /// The map covers what Google's zoom level 14 covers, which shrinks away from the equator.
-    @Test func mapArea() {
-        let equator = EntryMapCard.region(around: Coordinate(latitude: 0, longitude: 10))
-        let portland = EntryMapCard.region(around: Coordinate(latitude: 45.5231, longitude: -122.6765))
-        #expect(abs(equator.span.latitudeDelta - 0.0173) < 0.0005)
-        #expect(abs(portland.span.latitudeDelta - 0.0121) < 0.0005)
-        #expect(portland.center.longitude == -122.6765)
-    }
-
     /// Ticking works on a copy, by id, and never lists a label twice.
     @Test func labelSelection() {
         let draft = EntryDraft(kind: .income)
@@ -70,16 +49,5 @@ struct EntryScreenTests {
         form.image = UploadImage(jpeg: Data("JPEG".utf8), takenAt: Date(timeIntervalSince1970: 1))
         let upload = try #require(form.upload)
         #expect(upload.labels == ["A", "B"] && upload.note == "Hi" && upload.category.isEmpty && upload.coordinate == nil)
-    }
-
-    /// Deleting an entry and sending a receipt both lead back to Home with a toast.
-    @Test func toasts() {
-        let app = Make.app(Make.server())
-        app.router.push(.ledgerDetail(id: 5))
-        app.ledgerEntryDeleted()
-        #expect(app.router.path.isEmpty && app.overlays.toast?.text == "Your ledger entry has been deleted.")
-        app.router.push(.uploadReceipt)
-        app.submitReceipt(ReceiptUpload(image: UploadImage(jpeg: Data()), note: "", category: "", labels: []))
-        #expect(app.router.path.isEmpty && app.overlays.toast?.text == "Uploading receipt... (You can close the app)")
     }
 }

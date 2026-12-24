@@ -7,117 +7,248 @@
 
 import SwiftUI
 
-/// Draws what OverlayCenter holds. There is one, above the whole app.
+/// Draws what `OverlayCenter` holds. There is one, above the whole app and its sheets.
 struct OverlayHost: View {
     var center: OverlayCenter
-
-    /// Ionic's 0.3, corrected for iOS rounding white down to #B2 where browsers show #B3.
-    private static let dialogDim = 0.298
 
     var body: some View {
         ZStack {
             ForEach(center.items) { item in
                 switch item.layer {
                 case let .alert(model):
-                    backdrop(Self.dialogDim) { model.close(nil) }
-                    AlertBox(model: model).centeredOnScreen().transition(.ionicDialog)
-                case let .loading(text):
-                    backdrop(Self.dialogDim) {}
-                    LoadingBox(text: text).centeredOnScreen().transition(.ionicDialog)
+                    Scrim { model.close(nil) }
+                    DialogCard(model: model).transition(.scale(scale: 0.92).combined(with: .opacity))
+                case let .picker(model):
+                    Scrim { model.close(confirmed: false) }
+                    PickerCard(model: model)
                 case let .datePicker(model):
-                    backdrop(0.26) { model.close(nil) }
-                    DateWheelSheet(model: model).transition(.move(edge: .bottom))
+                    Scrim { model.close(nil) }
+                    DateCard(model: model)
+                case let .loading(text):
+                    Scrim()
+                    LoadingCard(text: text).transition(.scale(scale: 0.92).combined(with: .opacity))
                 }
             }
-            VStack {
-                if let toast = center.toast {
-                    ToastBox(text: toast.text)
-                        .id(toast.id)
-                        .transition(.offset(y: -160))
-                }
-                Spacer()
+            if let toast = center.toast {
+                ToastBar(text: toast.text)
+                    .id(toast.id)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
     }
-
-    /// The dimmed layer that catches taps outside.
-    private func backdrop(_ opacity: Double, onTap: @escaping () -> Void) -> some View {
-        Color.black.opacity(opacity)
-            .ignoresSafeArea()
-            .contentShape(Rectangle())
-            .onTapGesture(perform: onTap)
-            .transition(.opacity)
-            .accessibilityHidden(true)
-    }
 }
 
-private extension View {
-    /// Centers on the whole screen, or on what the keyboard leaves of it. The status bar and home indicator
-    /// are not equally high, so centering between them would sit too low.
-    func centeredOnScreen() -> some View {
-        frame(maxWidth: .infinity, maxHeight: .infinity).ignoresSafeArea(.container)
-    }
-}
-
-private extension AnyTransition {
-    /// Ionic's dialogs shrink into place and keep shrinking as they leave.
-    static var ionicDialog: AnyTransition {
-        .asymmetric(insertion: .opacity.combined(with: .scale(scale: 1.1)), removal: .opacity.combined(with: .scale(scale: 0.9)))
-    }
-}
-
-/// The rounded message bar at the top of the screen.
-private struct ToastBox: View {
+/// The message bar at the top of the screen.
+struct ToastBar: View {
     var text: String
 
     var body: some View {
-        Text(text)
-            .ionicFont(14)
-            .foregroundStyle(Color(hex: 0x262626))
-            .offset(y: 0.67)
-            .padding(15)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(hex: 0xF2F2F2), in: .rect(cornerRadius: 14, style: .circular))
-            .padding(10)
-            .allowsHitTesting(false)
-            .accessibilityIdentifier("toast")
-    }
-}
-
-/// The box with a spinner and a text.
-private struct LoadingBox: View {
-    var text: String
-
-    var body: some View {
-        HStack(spacing: 16) {
-            BubbleSpinner().offset(y: -1.5)
-            Text(text).ionicFont(14, .bold).foregroundStyle(.black).offset(y: 1)
+        HStack(spacing: 10) {
+            Image(systemName: "checkmark").font(.system(size: 13, weight: .black)).foregroundStyle(Theme.onSun)
+                .frame(width: 24, height: 24)
+                .background(Theme.sun, in: RoundedRectangle(cornerRadius: 7))
+                .accessibilityHidden(true)
+            Text(text).type(Typography.small).fontWeight(.semibold).foregroundStyle(.white)
         }
-        .padding(.horizontal, 34)
-        .frame(height: 79)
-        .background(Color(hex: 0xF2F2F2), in: .rect(cornerRadius: 8, style: .circular))
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .frame(maxWidth: 520, alignment: .leading)
+        .inkBox(Theme.till, radius: Metrics.Radius.field, line: Theme.tillEdge)
+        .background { RoundedRectangle(cornerRadius: Metrics.Radius.field).fill(Theme.keyLine).offset(y: 3) }
+        .padding(.horizontal, Metrics.gutter)
+        .padding(.top, 6)
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("toast")
+    }
+}
+
+/// The dark card with the spinner that covers the screen while something is saved or sent.
+struct LoadingCard: View {
+    var text: String
+
+    var body: some View {
+        HStack(spacing: 14) {
+            KeySpinner()
+            Text(text).type(Typography.bodyStrong).foregroundStyle(.white)
+        }
+        .padding(.horizontal, 22)
+        .frame(minHeight: 64)
+        .inkBox(Theme.till, line: Theme.tillEdge)
+        .background { RoundedRectangle(cornerRadius: Metrics.Radius.card).fill(Theme.keyLine).offset(y: 5) }
+        .padding(32)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("loading")
     }
 }
 
-/// Ionic's "bubbles" spinner: nine dots in a ring that shrink one after the other.
-struct BubbleSpinner: View {
+/// A message, a question or a prompt: a card in the middle with its keys along the bottom.
+struct DialogCard: View {
+    @Bindable var model: AlertModel
+
     var body: some View {
-        TimelineView(.animation) { timeline in
-            Canvas { context, size in
-                let now = timeline.date.timeIntervalSinceReferenceDate
-                for index in 0..<9 {
-                    let share = Double(index) / 9
-                    let radius = 2.2 * (1 - (now - share + 1).truncatingRemainder(dividingBy: 1))
-                    let angle = 2 * Double.pi * share
-                    let center = CGPoint(x: size.width / 2 + 9 * cos(angle), y: size.height / 2 + 9 * sin(angle))
-                    let dot = CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
-                    context.fill(Path(ellipseIn: dot), with: .color(Color(hex: 0x666666)))
+        let shape = RoundedRectangle(cornerRadius: 22)
+        VStack(alignment: .leading, spacing: 0) {
+            Text(model.title)
+                .type(Typography.cardTitle)
+                .foregroundStyle(Theme.ink)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("dialog-title")
+            if let message = model.message, !message.isEmpty {
+                Text(message)
+                    .type(Typography.body)
+                    .foregroundStyle(Theme.ink2)
+                    .padding(.top, 8)
+                    .accessibilityIdentifier("dialog-message")
+            }
+            if !model.fields.isEmpty {
+                VStack(spacing: 12) {
+                    ForEach(model.fields.indices, id: \.self) { index in
+                        let field = model.fields[index]
+                        TextEntryField(field.placeholder, text: $model.fields[index].text,
+                                       kind: field.style == .email ? .email : field.style == .password ? .password : .text)
+                    }
+                }
+                .padding(.top, 14)
+            }
+            HStack(spacing: 10) {
+                ForEach(model.buttons.indices, id: \.self) { index in
+                    let isMain = index == model.buttons.count - 1
+                    Button(model.buttons[index]) {
+                        if isMain, model.cancelIndex != index { Haptics.select() }
+                        model.close(index)
+                    }
+                    .buttonStyle(.key(isMain ? (model.isDestructive ? .danger : .sun) : .plain, fills: true))
+                    .accessibilityIdentifier("dialog-button-\(index)")
                 }
             }
+            .padding(.top, 20)
         }
-        .frame(width: 28, height: 28)
-        .accessibilityHidden(true)
+        .padding(20)
+        .frame(maxWidth: 380, alignment: .leading)
+        .background(Theme.card, in: shape)
+        .overlay { shape.strokeBorder(Theme.line, lineWidth: Metrics.Border.key) }
+        .background { shape.fill(Theme.keyLine).offset(y: 6) }
+        .padding(24)
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
+        .accessibilityIdentifier("dialog")
+    }
+}
+
+/// A list to pick one or several from, with a search box for long lists and a row that adds what was typed.
+struct PickerCard: View {
+    @Bindable var model: PickerModel
+
+    var body: some View {
+        FloatingCard {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(model.title).type(Typography.cardTitle).foregroundStyle(Theme.ink).textInset()
+                    .accessibilityAddTraits(.isHeader)
+                if model.showsSearch {
+                    SearchField(text: $model.query, prompt: model.addNoun == nil ? "Search" : "Search or add new") {
+                        Task { await model.addTyped() }
+                    }
+                }
+                list
+                keys
+            }
+            .padding(.horizontal, Metrics.gutter)
+            .padding(.top, 22)
+            .padding(.bottom, 12)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
+        .accessibilityIdentifier("picker")
+    }
+
+    /// The rows, scrolling when there are many.
+    private var list: some View {
+        ScrollView {
+            GroupCard {
+                if model.offersAdd, let noun = model.addNoun {
+                    Button { Task { await model.addTyped() } } label: {
+                        ListRow("Add \(noun) “\(model.trimmedQuery)”") {
+                            if model.isAdding { KeySpinner(size: 7).frame(width: 26) } else {
+                                Image(systemName: "plus").font(.system(size: 14, weight: .black)).foregroundStyle(Theme.onSun)
+                                    .frame(width: 26, height: 26)
+                                    .inkBox(Theme.sun, radius: 7, line: Theme.keyLine)
+                            }
+                        }
+                    }
+                    .buttonStyle(RowButtonStyle())
+                    .accessibilityIdentifier("picker-add")
+                }
+                ForEach(model.matches, id: \.self) { index in
+                    let row = model.rows[index]
+                    let isOn = model.selected.contains(index)
+                    Button {
+                        Haptics.select()
+                        model.tap(index)
+                    } label: {
+                        ListRow(row.label, subtitle: row.detail) {
+                            CheckMark(isOn: isOn, isRound: !model.allowsMany)
+                        }
+                    }
+                    .buttonStyle(RowButtonStyle())
+                    .accessibilityAddTraits(isOn ? .isSelected : [])
+                }
+                if model.matches.isEmpty, !model.offersAdd {
+                    Text("Nothing matches.").type(Typography.small).foregroundStyle(Theme.mute)
+                        .frame(maxWidth: .infinity, minHeight: 54)
+                }
+            }
+            .padding(.bottom, 2)
+        }
+        .frame(maxHeight: 380)
+        .scrollBounceBehavior(.basedOnSize)
+    }
+
+    /// Cancel, and Done when several can be chosen.
+    private var keys: some View {
+        HStack(spacing: 10) {
+            Button("Cancel") { model.close(confirmed: false) }
+                .buttonStyle(.key(.plain, size: .big, fills: model.allowsMany ? false : true))
+                .accessibilityIdentifier("picker-cancel")
+            if model.allowsMany {
+                Button(model.confirmTitle) { model.close(confirmed: true) }
+                    .buttonStyle(.key(.sun, size: .big))
+                    .accessibilityIdentifier("picker-confirm")
+            }
+        }
+    }
+}
+
+/// A calendar to pick a day from.
+struct DateCard: View {
+    @Bindable var model: DatePickerModel
+
+    var body: some View {
+        FloatingCard {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(model.title).type(Typography.cardTitle).foregroundStyle(Theme.ink).textInset()
+                    .accessibilityAddTraits(.isHeader)
+                DatePicker("", selection: $model.date, displayedComponents: .date)
+                    .datePickerStyle(.graphical)
+                    .labelsHidden()
+                    .tint(Theme.ink)
+                    .padding(.horizontal, 6)
+                    .inkBox()
+                HStack(spacing: 10) {
+                    Button("Cancel") { model.close(nil) }.buttonStyle(.key(.plain, size: .big, fills: false))
+                    Button("Today") { model.date = Date() }.buttonStyle(.key(.plain, size: .big, fills: false))
+                    Button("Choose") { model.close(model.date) }.buttonStyle(.key(.sun, size: .big))
+                        .accessibilityIdentifier("date-confirm")
+                }
+                .padding(.top, 6)
+            }
+            .padding(.horizontal, Metrics.gutter)
+            .padding(.top, 22)
+            .padding(.bottom, 12)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
+        .accessibilityIdentifier("date-picker")
     }
 }

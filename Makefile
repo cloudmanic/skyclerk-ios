@@ -121,7 +121,7 @@ shots: ## Save the pictures of the last test run, e.g. make shots SHOTS=/tmp/sho
 typecheck: secrets ## Type-check the app sources without a full build
 	@mkdir -p $(DERIVED)/typecheck/out
 	@xcrun actool Skyclerk/Resources/Assets.xcassets --compile $(DERIVED)/typecheck/out --platform iphonesimulator \
-		--minimum-deployment-target 18.0 --target-device iphone --bundle-identifier $(BUNDLE_ID) \
+		--minimum-deployment-target 18.0 --target-device iphone --target-device ipad --bundle-identifier $(BUNDLE_ID) \
 		--generate-swift-asset-symbols $(DERIVED)/typecheck/AssetSymbols.swift \
 		--generate-asset-symbol-index $(DERIVED)/typecheck/index.plist >/dev/null
 	@{ find Skyclerk -name '*.swift' -print0; printf '$(DERIVED)/typecheck/AssetSymbols.swift\0'; } | xargs -0 \

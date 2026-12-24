@@ -7,18 +7,27 @@
 
 import SwiftUI
 
-/// Shows the current flow with alerts, toasts and spinners above it, and passes app-wide events on.
+/// Shows the current flow with sheets, dialogs and toasts above it, measures the window for the layout class,
+/// and passes app-wide events on.
 struct RootView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        ZStack {
-            flow
-            OverlayHost(center: app.overlays)
+        GeometryReader { window in
+            ZStack {
+                flow
+                SheetHost()
+                OverlayHost(center: app.overlays)
+            }
+            .environment(\.layoutClass, LayoutClass(width: window.size.width + window.safeAreaInsets.leading + window.safeAreaInsets.trailing))
         }
+        .background(Theme.paper.ignoresSafeArea())
         .environment(\.openURL, OpenURLAction(handler: open))
-        .tint(Palette.primary)
+        .tint(Theme.ink)
+        // Layouts hold up to here; beyond it, rows of keys would no longer fit a phone.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .preferredColorScheme(LaunchOptions.look)
         .onChange(of: scenePhase, initial: true) { _, phase in
             switch phase {
             case .active: app.becameActive()
@@ -39,31 +48,26 @@ struct RootView: View {
         return .handled
     }
 
-    /// One navigation stack per flow; the id makes SwiftUI replace it instead of reusing its state.
+    /// The gallery when a Debug build was asked for it, otherwise the app.
     @ViewBuilder private var flow: some View {
         #if DEBUG
-        if LaunchOptions.showsGallery { GalleryView() } else { stack }
+        if LaunchOptions.showsGallery { GalleryView() } else { currentFlow }
         #else
-        stack
+        currentFlow
         #endif
     }
 
-    private var stack: some View {
-        NavigationStack(path: app.router.binding(for: app.router.root)) {
-            rootScreen
-                .screenChrome()
-                .navigationDestination(for: Route.self) { $0.screen.screenChrome() }
+    /// The flow on screen. The id makes SwiftUI replace it instead of reusing its state.
+    private var currentFlow: some View {
+        Group {
+            switch app.router.flow {
+            case .signedOut: SignedOutFlow()
+            case .home: HomeShell()
+            case .paywall: PaywallScreen().environment(\.screenContext, .root)
+            }
         }
-        .id(app.router.root)
-        .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .opacity))
-    }
-
-    @ViewBuilder private var rootScreen: some View {
-        switch app.router.root {
-        case .signedOut: IntroView()
-        case .home: HomeView()
-        case .paywall: PaywallView()
-        }
+        .id(app.router.flow)
+        .transition(.opacity)
     }
 
     /// Signs in with the credentials a UI test passed in.
@@ -76,24 +80,9 @@ struct RootView: View {
         }
     }
 
-    /// Opens the screen named in the launch options, so UI tests need not find their way through Home.
+    /// Opens what the launch options name, so tests and pictures need not find their way there.
     private func openLaunchScreen() {
-        guard let screen = LaunchOptions.screen, app.session.isSignedIn else { return }
-        if case let .ledgerEditor(kind) = screen { app.addEntry(kind) } else { app.router.push(screen) }
-    }
-}
-
-private extension Route {
-    /// The screen for a route.
-    @MainActor @ViewBuilder var screen: some View {
-        switch self {
-        case .login: LoginView()
-        case .register: RegisterView()
-        case let .ledgerDetail(id): LedgerDetailView(entryID: id)
-        case let .ledgerEditor(kind): LedgerEditorView(kind: kind)
-        case let .labels(kind): LabelsView(kind: kind)
-        case .uploadReceipt: UploadReceiptView()
-        case .paywall: PaywallView()
-        }
+        guard let target = LaunchOptions.screen, app.session.isSignedIn != target.isSignedOut else { return }
+        if case let .sheet(.entryEditor(.add(kind))) = target { app.addEntry(kind) } else { app.router.open(target) }
     }
 }
