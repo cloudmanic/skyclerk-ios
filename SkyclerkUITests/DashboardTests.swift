@@ -110,6 +110,8 @@ final class DashboardTests: SkyclerkUITestCase {
         waitFor(element("back"))
         waitFor(firstActivity)
         attachScreenshot("Activity")
+        // On a server the first row that opens can lie under the Back key, which would take the tap.
+        revealAboveFooter(firstActivity)
         firstActivity.tap()
         XCTAssertTrue(firstActivity.waitForNonExistence(timeout: 5), "The row did not open its entry")
         waitFor(element("back"))

@@ -13,6 +13,7 @@ final class LedgerTests: SkyclerkUITestCase {
 
     /// Search, type and the Filter sheet narrow the list together, and each can be taken back.
     func testSearchAndFilters() throws {
+        try needsSampleData()
         try openLedger()
         waitFor(element("ledger-viewing"))
         XCTAssertEqual(element("ledger-viewing").label, "Viewing 1–25 of 104")
@@ -42,6 +43,7 @@ final class LedgerTests: SkyclerkUITestCase {
 
     /// Load more adds the next page.
     func testLoadMore() throws {
+        try needsSampleData()
         try openLedger()
         scrollFar(to: "load-more").tap()
         waitForLabel(element("ledger-viewing"), "Viewing 1–50 of 104")
@@ -49,6 +51,7 @@ final class LedgerTests: SkyclerkUITestCase {
 
     /// Select turns on the tick boxes, and Delete asks before it removes what is ticked.
     func testBulkDelete() throws {
+        try needsSampleData()
         try openLedger()
         element("ledger-select").tap()
         let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'entry-'"))
@@ -69,6 +72,7 @@ final class LedgerTests: SkyclerkUITestCase {
 
     /// An entry shows its parts, opens a file full screen and leads to others with the same label.
     func testEntryDetail() throws {
+        try needsSampleData()
         try openLedger()
         search("northwind")
         waitFor(element("ledger-showing"))
@@ -89,6 +93,7 @@ final class LedgerTests: SkyclerkUITestCase {
 
     /// An entry with a position shows a map, and Delete asks, removes it and returns to the list.
     func testMapAndDelete() throws {
+        try needsSampleData()
         try openLedger(extra: ["SKYCLERK_SHOW_LINKS": "1"])
         search("bluebird")
         waitFor(element("ledger-showing"))
@@ -120,10 +125,12 @@ final class LedgerTests: SkyclerkUITestCase {
         waitFor(element("contact-add"))
         element("contact-add").tap()
         waitFor(element("Add contact"))
+        // A server keeps the contact of an earlier run and refuses the same name twice.
+        let name = usesServer ? "Larkspur Books \(Int.random(in: 1000...9999))" : "Larkspur Books"
         app.textFields["Company"].tap()
-        app.textFields["Company"].typeText("Larkspur Books")
+        app.textFields["Company"].typeText(name)
         element("Add contact").tap()
-        waitForLabel(element("contact-name"), "Larkspur Books")
+        waitForLabel(element("contact-name"), name)
         waitFor(element("entry-save"))
         settleAndShoot("editor-new-contact")
     }
@@ -154,10 +161,12 @@ final class LedgerTests: SkyclerkUITestCase {
         element("Category").tap()
         waitFor(element("picker"))
         app.textFields["Search or add new"].tap()
-        app.textFields["Search or add new"].typeText("Printing")
+        // A server keeps the category of an earlier run, and then there is nothing to add under that name.
+        let category = usesServer ? "Printing \(Int.random(in: 1000...9999))" : "Printing"
+        app.textFields["Search or add new"].typeText(category)
         element("picker-add").tap()
         XCTAssertTrue(element("picker").waitForNonExistence(timeout: 5))
-        XCTAssertEqual(element("Category").value as? String, "Printing")
+        XCTAssertEqual(element("Category").value as? String, category)
 
         scrollEditor(to: "Labels").tap()
         waitFor(element("picker"))
@@ -175,6 +184,7 @@ final class LedgerTests: SkyclerkUITestCase {
 
     /// Editing starts from what is saved, asks before losing changes and shows the result on the entry.
     func testEditEntry() throws {
+        try needsSampleData()
         try openLedger()
         search("northwind")
         waitForLabel(element("ledger-showing"), "Showing 8 entries")
@@ -215,6 +225,7 @@ final class LedgerTests: SkyclerkUITestCase {
 
     /// The end of a long list stays clear of the bar.
     func testEndOfList() throws {
+        try needsSampleData()
         try openLedger()
         search("bluebird")
         waitForLabel(element("ledger-showing"), "Showing 16 entries")
@@ -311,6 +322,11 @@ final class LedgerTests: SkyclerkUITestCase {
     }
 
     // MARK: Steps
+
+    /// Skips a test that counts the sample account's entries, which a server's account does not have.
+    private func needsSampleData() throws {
+        try XCTSkipIf(usesServer, "Counts the entries of the sample account.")
+    }
 
     private var firstRow: XCUIElement { app.buttons.matching(NSPredicate(format: "identifier MATCHES 'entry-[0-9]+'")).firstMatch }
 

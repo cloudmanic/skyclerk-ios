@@ -63,10 +63,20 @@ extension SkyclerkAPI {
     func updateAccount(_ change: (inout Account) -> Void) async throws -> Account {
         var account = try await account()
         change(&account)
-        let saved = try await client.send(.updateAccount(account, accountID: account.id))
-        track(.accountUpdate)
-        return saved
+        // An answer of "saved" is not proof that the change is kept, so it is read back and sent again if needed.
+        for _ in 0..<Self.accountSaveTries {
+            let saved = try await client.send(.updateAccount(account, accountID: account.id))
+            try await Task.sleep(for: Self.accountSavePause)
+            guard try await self.account().hasSameSettings(as: saved) else { continue }
+            track(.accountUpdate)
+            return saved
+        }
+        throw APIError.server(status: 0, message: "Your changes were not saved. Please try again.", fields: [:])
     }
+
+    /// How often an account is sent before giving up, and how long the server gets before it is read back.
+    private static let accountSaveTries = 5
+    private static let accountSavePause = Duration.milliseconds(250)
 
     /// Creates another account under the active account's subscription. Check first that the name is
     /// not empty or in use.

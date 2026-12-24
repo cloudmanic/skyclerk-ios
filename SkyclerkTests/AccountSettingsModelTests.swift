@@ -51,6 +51,20 @@ struct AccountSettingsModelTests {
         #expect(app.activeAccount?.currency == "EUR" && app.booksVersion == before + 1)
     }
 
+    /// A change the server answers as saved but does not keep is sent again until it is kept.
+    @Test func savingAgainWhenTheChangeIsNotKept() async throws {
+        let kept = Locked(#"{"id":7,"owner_id":3,"name":"Old","locale":"en-US","currency":"USD"}"#)
+        let puts = Locked(0)
+        let transport = StubTransport { request in
+            guard request.httpMethod == "PUT" else { return .init(body: kept.value) }
+            let sent = String(decoding: request.httpBody ?? Data(), as: UTF8.self)
+            if puts.update({ $0 += 1; return $0 }) > 1 { kept.value = sent }
+            return .init(body: sent)
+        }
+        let saved = try await Make.app(transport).api.updateAccount { $0.name = "New" }
+        #expect(saved.name == "New" && puts.value == 2 && kept.value.contains("New"))
+    }
+
     /// A name in use is asked for again, and the new account opens.
     @Test func addAccount() async {
         let transport = server()
@@ -119,18 +133,19 @@ struct AccountSettingsModelTests {
         await done
     }
 
-    /// A server that answers account changes with what it was sent.
+    /// A server that keeps account changes and answers with what it was sent.
     private func server() -> StubTransport {
         let third = #"{"id":9,"owner_id":3,"name":"Third","locale":"en-US","currency":"USD"}"#
         let hasThird = Locked(false)
+        let account = Locked(#"{"id":7,"owner_id":3,"name":"First","locale":"en-US","currency":"USD"}"#)
         return StubTransport { request in
             if request.url!.path().hasSuffix("/account/new") { hasThird.update { $0 = true } }
+            if request.url!.path().hasSuffix("/account"), request.httpMethod == "PUT" { account.value = String(decoding: request.httpBody ?? Data(), as: UTF8.self) }
             return switch request.url!.path() {
             case "/oauth/me": .init(body: hasThird.value ? Fixtures.user.replacingOccurrences(of: "]}", with: ",\(third)]}") : Fixtures.user)
             case let path where path.hasSuffix("/account/new"): .init(status: 201, body: third)
             case let path where path.hasSuffix("/account/delete"): .init(body: #"[{"id":8,"owner_id":3,"name":"Second","locale":"en-US","currency":"USD"}]"#)
-            case let path where path.hasSuffix("/account") && request.httpMethod == "PUT": .init(body: String(decoding: request.httpBody ?? Data(), as: UTF8.self))
-            case let path where path.hasSuffix("/account"): .init(body: #"{"id":7,"owner_id":3,"name":"First","locale":"en-US","currency":"USD"}"#)
+            case let path where path.hasSuffix("/account"): .init(body: account.value)
             case let path where path.hasSuffix("/clear"): .init(status: 204, body: "")
             default: .init(body: "[]")
             }
