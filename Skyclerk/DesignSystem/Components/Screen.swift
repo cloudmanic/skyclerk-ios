@@ -148,7 +148,7 @@ struct Screen<HeroContent: View, Content: View, Bottom: View>: View {
             .padding(.bottom, 22)
             .frame(maxWidth: width.points, alignment: .leading)
             .frame(maxWidth: .infinity)
-            .background { tone.heroFill.padding(.top, -1200) }
+            .background { tone.heroFill.padding(.top, -1200).ignoresSafeArea(edges: .horizontal) }
             .environment(\.surface, tone)
     }
 
