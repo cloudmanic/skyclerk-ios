@@ -216,7 +216,8 @@ struct FormSection<Fields: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let title { SectionLabel(title).padding(.bottom, 2) }
+            // As high as the heading of a `RowGroup`, so the two line up side by side.
+            if let title { SectionLabel(title).frame(minHeight: 40, alignment: .bottom).padding(.bottom, 2) }
             RuledStack { fields }
             if let hint { LooseText(hint).padding(.top, 12) }
         }
