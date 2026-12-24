@@ -166,10 +166,12 @@ final class MoreTests: SkyclerkUITestCase {
         settleAndShoot("contacts-search")
         row.tap()
         waitFor(element("Save contact"))
-        scrollTo("more-details").tap()
+        // A wide window shows every field at once and has no key to open them.
+        if element("more-details").waitForExistence(timeout: 2) { scrollTo("more-details").tap() }
         fill(app.textFields["Email"], "hello@quillwork.example.com")
         element("Save contact").tap()
-        waitForToast("The contact has been saved.")
+        // The list shows the saved email. The message is gone too soon to count on where the keyboard closes slowly.
+        waitFor(app.buttons.matching(NSPredicate(format: "label CONTAINS 'hello@quillwork.example.com'")).firstMatch)
         if let user {
             let saved = try await user.list("contacts").first { $0["name"] as? String == "Quillwork Press" }
             XCTAssertEqual(saved?["email"] as? String, "hello@quillwork.example.com")
