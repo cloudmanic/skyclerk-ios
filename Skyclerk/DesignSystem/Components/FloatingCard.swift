@@ -40,7 +40,8 @@ struct FloatingCard<Content: View>: View {
             Spacer(minLength: 12)
             content
                 .frame(maxWidth: .infinity, maxHeight: height == .tall ? .infinity : nil)
-                .clipShape(shape)
+                // The cut reaches as far as the paper, so a hero can run to the screen edge beside a side status bar.
+                .mask { shape.padding(.bottom, -80).ignoresSafeArea(edges: [.bottom, .horizontal]) }
                 .background {
                     shape.fill(Theme.paper).padding(.bottom, -80).ignoresSafeArea(edges: [.bottom, .horizontal])
                 }
