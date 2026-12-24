@@ -61,21 +61,17 @@ private struct AccountSettingsForm: View {
     var body: some View {
         Screen("Account settings", width: .wide) {
             Columns {
-                PaperCard {
-                    VStack(alignment: .leading, spacing: 14) {
-                        TextEntryField("Business name", text: $form.name, kind: .name, problem: showsProblems ? AccountName.problem(form.name) : nil)
-                        PickerRow("Currency", value: form.currencyName) { Task { await pickCurrency() } }
-                        HStack(spacing: 10) {
-                            Text("Amounts look like").type(Typography.small).foregroundStyle(Theme.ink2)
-                            Spacer(minLength: 4)
-                            MoneyText(Decimal(string: "1234.56")!, sign: .none, tone: .inherit).foregroundStyle(Theme.ink)
-                                .environment(\.moneyAccount, form.applied(to: account))
-                        }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityIdentifier("currency-sample")
+                FormSection("The business") {
+                    TextEntryField("Business name", text: $form.name, kind: .name, problem: showsProblems ? AccountName.problem(form.name) : nil)
+                    PickerRow("Currency", value: form.currencyName) { Task { await pickCurrency() } }
+                    InfoRow("Looks like") {
+                        MoneyText(Decimal(string: "1234.56")!, sign: .none, tone: .inherit, style: Typography.field)
+                            .foregroundStyle(Theme.ink)
+                            .environment(\.moneyAccount, form.applied(to: account))
                     }
+                    .accessibilityIdentifier("currency-sample")
                 }
-                VStack(spacing: 14) {
+                VStack(spacing: Metrics.sectionGap) {
                     owner
                     RowGroup("Another business?") {
                         AddRow("Add account") { await app.addAccount() }
@@ -90,7 +86,7 @@ private struct AccountSettingsForm: View {
         .task(id: app.booksVersion) { await loadPeople() }
     }
 
-    /// Who owns the account, with the key to hand it over.
+    /// Who owns the account, with the button that hands it over.
     private var owner: some View {
         RowGroup("Owner") {
             LoadedContent(people, loading: "Loading the owner…", retry: loadPeople) { people in
@@ -107,7 +103,7 @@ private struct AccountSettingsForm: View {
     /// What cannot be taken back, set apart at the end.
     private var danger: some View {
         RowGroup("Danger zone") {
-            Glyph("exclamationmark.triangle.fill", size: 14).foregroundStyle(Theme.red)
+            PenWord("no way back", .red)
         } content: {
             NavRow("Clear account", subtitle: "Deletes the books and keeps the account", icon: "eraser", action: onClear)
             NavRow("Close account", subtitle: "Deletes the books and the account", icon: "trash", action: onClose)
@@ -135,14 +131,14 @@ private struct AccountSettingsForm: View {
     }
 }
 
-/// Explains clearing and asks for a tick before the key works.
+/// Explains clearing and asks for a tick before the button works.
 private struct ClearAccountStep: View {
     var onDone: () -> Void
     @Environment(AppModel.self) private var app
     @State private var isSure = false
 
     var body: some View {
-        Screen("Clear account", width: .form) {
+        Screen("Clear account", headline: "Start all over?", width: .form) {
             Slip {
                 VStack(alignment: .leading, spacing: 10) {
                     PenWord("No way back", .red)
@@ -150,10 +146,8 @@ private struct ClearAccountStep: View {
                         .type(Typography.body).foregroundStyle(Theme.ink)
                 }
             }
-            PaperCard {
-                CheckboxRow("I understand that all data in this account will be deleted forever.", isOn: $isSure)
-                    .accessibilityIdentifier("sure")
-            }
+            CheckboxRow("I understand that all data in this account will be deleted forever.", isOn: $isSure)
+                .accessibilityIdentifier("sure")
         } bottom: {
             SubmitKey("Clear account", variant: .danger) { if await app.clearAccountAfterAsking() { onDone() } }
                 .disabled(!isSure)
@@ -161,7 +155,7 @@ private struct ClearAccountStep: View {
     }
 }
 
-/// Explains closing and asks for two ticks before the key works.
+/// Explains closing and asks for two ticks before the button works.
 private struct CloseAccountStep: View {
     @Environment(AppModel.self) private var app
     @Environment(\.openURL) private var openURL
@@ -172,8 +166,7 @@ private struct CloseAccountStep: View {
     private static let refundPolicy = URL(string: "https://skyclerk.com/refunds")!
 
     var body: some View {
-        Screen("Close account", width: .form) {
-            Text("We are sorry to see you go.").type(Typography.headline).foregroundStyle(Theme.ink)
+        Screen("Close account", headline: "We are sorry to see you go.", width: .form) {
             Slip {
                 VStack(alignment: .leading, spacing: 10) {
                     PenWord("No way back", .red)
@@ -184,14 +177,18 @@ private struct CloseAccountStep: View {
                     }
                 }
             }
-            PaperCard {
-                VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 0) {
+                RuledStack {
                     CheckboxRow("I acknowledge that my information will be immediately and permanently deleted.", isOn: $isSure)
+                        .padding(.vertical, 8)
                         .accessibilityIdentifier("sure")
                     CheckboxRow("I am familiar with the refund policy.", isOn: $knowsRefunds)
+                        .padding(.vertical, 8)
                         .accessibilityIdentifier("knows-refunds")
-                    Button("Read the refund policy") { openURL(Self.refundPolicy) }.buttonStyle(.link).padding(.leading, 38)
                 }
+                Button { openURL(Self.refundPolicy) } label: { Label("Read the refund policy", systemImage: "arrow.right") }
+                    .buttonStyle(.link)
+                    .padding(.top, 4)
             }
         } bottom: {
             SubmitKey("Close account", variant: .danger) { await app.closeAccountAfterAsking() }

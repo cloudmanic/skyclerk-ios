@@ -13,7 +13,7 @@ enum SortingGroup: Hashable, CaseIterable, Sendable {
     case expense
     case labels
 
-    /// The strip above the group.
+    /// The heading of the group.
     var title: String { self == .income ? "Income categories" : self == .expense ? "Expense categories" : "Labels" }
     /// What one of them is called.
     var noun: String { self == .income ? "income category" : self == .expense ? "expense category" : "label" }

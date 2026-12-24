@@ -32,6 +32,17 @@ struct BillingSummaryTests {
         #expect(BillingSummary(try billing("Expired", "None")).shortStatus == "Ended")
     }
 
+    /// The headline of the Billing screen says where the subscription stands.
+    @Test func sentence() throws {
+        var trial = try billing("Trial", "None")
+        trial.trialExpires = now.addingTimeInterval(86_400 * 3)
+        #expect(BillingSummary(trial, now: now).sentence == "Your free trial is on.")
+        trial.trialExpires = now
+        #expect(BillingSummary(trial, now: now).sentence == "Your trial ends today.")
+        #expect(BillingSummary(try billing("Active", "Stripe", plan: "Yearly")).sentence == "You’re on the Yearly plan.")
+        #expect(BillingSummary(try billing("Expired", "None")).sentence == "Your free trial has ended.")
+    }
+
     /// Nobody who pays by card is offered a second subscription through Apple.
     @Test(arguments: [
         ("Trial", "None", BillingSummary.Action.paywall), ("Expired", "None", .paywall), ("Delinquent", "None", .paywall),

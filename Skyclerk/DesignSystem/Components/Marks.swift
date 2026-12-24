@@ -54,6 +54,7 @@ struct PenWord: View {
             .type(Typography.handSmall)
             .lineLimit(1)
             .foregroundStyle(tone == .red ? surface.moneyOut : tone == .green ? surface.moneyIn : surface.pen)
+            .textRenderer(OverhangRenderer())
             .rotationEffect(.degrees(-3))
             .scaleEffect(isDown ? 1 : 1.9)
             .opacity(isDown ? 1 : 0)
@@ -61,6 +62,17 @@ struct PenWord: View {
                 guard lands, !reduceMotion else { return }
                 withAnimation(Motion.stamp.delay(0.15)) { hasLanded = true }
             }
+    }
+}
+
+/// Draws text with room around it. The handwriting's last strokes reach past the width the font reports,
+/// and would be cut off at the edge.
+private struct OverhangRenderer: TextRenderer {
+    var displayPadding: EdgeInsets { EdgeInsets(top: 4, leading: 6, bottom: 4, trailing: 6) }
+
+    /// Draws the lines as they are.
+    func draw(layout: Text.Layout, in context: inout GraphicsContext) {
+        for line in layout { context.draw(line) }
     }
 }
 

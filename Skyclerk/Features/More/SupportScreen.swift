@@ -18,24 +18,17 @@ struct SupportScreen: View {
     @State private var refusal: String?
 
     var body: some View {
-        Screen("Help & support", width: .wide) {
+        Screen("Help & support", headline: "What can we help with?", width: .wide) {
             Columns {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 16) {
                     if let refusal { refused(refusal) }
-                    PaperCard {
-                        VStack(alignment: .leading, spacing: 14) {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("What can we help with?").type(Typography.cardTitle).foregroundStyle(Theme.ink)
-                                Text("We answer by email.").type(Typography.small).foregroundStyle(Theme.ink2)
-                            }
-                            NoteField("Message", text: $form.message, prompt: "What happened, and what did you expect?")
-                            if let problem = problem(.message) { Text(problem).type(Typography.meta).foregroundStyle(Theme.red) }
-                            TextEntryField("Your name", text: $form.name, kind: .name, problem: problem(.name))
-                            TextEntryField("Email", text: $form.email, kind: .email, problem: problem(.email))
-                            TextEntryField("Phone (optional)", text: $form.phone)
-                            TurnstileView(challenge: challenge)
-                        }
+                    FormSection("Write to us", hint: "We answer by email.") {
+                        message
+                        TextEntryField("Your name", text: $form.name, kind: .name, problem: problem(.name))
+                        TextEntryField("Email", text: $form.email, kind: .email, problem: problem(.email))
+                        TextEntryField("Phone (optional)", text: $form.phone)
                     }
+                    TurnstileView(challenge: challenge)
                 }
                 RowGroup("Other ways") {
                     NavRow("Help center", subtitle: "Guides and common questions", icon: "book") { openURL(AppConfig.Links.helpCenter) }
@@ -48,6 +41,18 @@ struct SupportScreen: View {
             SubmitKey("Send message") { await send() }
         }
         .onChange(of: app.user, initial: true) { _, user in form.prefill(user) }
+    }
+
+    /// The message with its problem below, on one line of the form.
+    private var message: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            NoteField("Message", text: $form.message, prompt: "What happened?")
+            if let problem = problem(.message) {
+                Text(problem).type(Typography.meta).foregroundStyle(Theme.red)
+                    .padding(.leading, Metrics.labelWidth)
+                    .padding(.bottom, 9)
+            }
+        }
     }
 
     /// The server's reason, with the way around it.

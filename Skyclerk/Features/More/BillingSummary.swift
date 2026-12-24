@@ -55,10 +55,21 @@ struct BillingSummary: Equatable {
         }
     }
 
+    /// Where the subscription stands as the headline of the Billing screen.
+    var sentence: String {
+        if let trouble { return "\(trouble.title)." }
+        return switch state {
+        case .trial(0): "Your trial ends today."
+        case .trial: "Your free trial is on."
+        case .active: plan.map { "You’re on the \($0.rawValue) plan." } ?? "Your plan is active."
+        case .pastDue, .ended, .unknown: "Billing"
+        }
+    }
+
     var plan: SubscriptionPlan? { SubscriptionPlan(rawValue: billing.subscription) }
     var planName: String { plan?.rawValue ?? "Active" }
 
-    /// What the key at the bottom does. Someone who pays by card is never sent to the App Store, which would charge them twice.
+    /// What the button at the bottom does. Someone who pays by card is never sent to the App Store, which would charge them twice.
     var action: Action {
         switch (state, billing.processor) {
         case (.trial, .none), (.pastDue, .none), (.ended, .none), (.active, .none), (.unknown, .none): .paywall
