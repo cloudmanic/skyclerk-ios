@@ -10,14 +10,13 @@ import SwiftUI
 /// Emails a link to set another password. The link opens a page in the browser, which does the rest.
 struct ForgotPasswordScreen: View {
     @Environment(AppModel.self) private var app
-    @Environment(\.layoutClass) private var layout
     @State private var email = ""
     @State private var isBusy = false
     /// The address the link went to.
     @State private var sentTo: String?
 
     var body: some View {
-        AuthLayout("Forgot password") {
+        AuthLayout("Forgot password", headline: sentTo == nil ? "It happens." : "Check your email.") {
             if let sentTo { confirmation(sentTo) } else { question }
         } bottom: {
             if sentTo == nil {
@@ -37,10 +36,10 @@ struct ForgotPasswordScreen: View {
 
     /// Asks for the address.
     @ViewBuilder private var question: some View {
-        Text("It happens. Tell us your email address and we will send you a link to set a new one.")
+        Text("Tell us your email address and we will send you a link to set a new one.")
             .type(Typography.body)
             .foregroundStyle(Theme.ink2)
-        PaperCard {
+        RuledStack {
             TextEntryField("Email address", text: $email, kind: .email)
                 .submitLabel(.send)
                 .onSubmit { Task { await submit() } }
@@ -53,7 +52,7 @@ struct ForgotPasswordScreen: View {
             VStack(alignment: .leading, spacing: 12) {
                 PenWord("Sent", .green, lands: true)
                 Text("Please check your email for further instructions.")
-                    .type(Typography.cardTitle)
+                    .type(Typography.name)
                     .foregroundStyle(Theme.ink)
                     .accessibilityIdentifier("forgot-sent")
                 Text("The link went to \(address). Not there? Have a look in your spam folder.")

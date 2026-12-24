@@ -38,10 +38,11 @@ struct Figure: View {
     }
 
     /// The whole figure at one size, on its swipe.
-    private func line(_ parts: (whole: String, cents: String), size: CGFloat) -> some View {
+    private func line(_ parts: (whole: String, cents: String, symbol: String), size: CGFloat) -> some View {
         HStack(alignment: .top, spacing: 0) {
             cells(parts.whole, size: size)
             cells(parts.cents, size: size * 0.39).padding(.top, size * 0.16).padding(.leading, size * 0.01)
+            if !parts.symbol.isEmpty { cells(parts.symbol, size: size) }
         }
         .foregroundStyle(isMarked ? Theme.onSun : surface.ink)
         .frame(height: size * 1.06)
@@ -67,11 +68,12 @@ struct Figure: View {
     }
 
     /// Parts the cents from the rest: "$2,176.12" gives "$2,176" and ".12". Money without cents stays whole.
-    static func split(_ text: String) -> (whole: String, cents: String) {
-        guard let mark = text.lastIndex(where: { $0 == "." || $0 == "," }) else { return (text, "") }
+    /// A currency symbol after the digits is kept apart, so "2.176,12 €" does not read as if the cents followed the euro.
+    static func split(_ text: String) -> (whole: String, cents: String, symbol: String) {
+        guard let mark = text.lastIndex(where: { $0 == "." || $0 == "," }) else { return (text, "", "") }
         let tail = text[text.index(after: mark)...]
         let digits = tail.prefix { $0.isNumber }
-        guard digits.count == 2 else { return (text, "") }
-        return (String(text[..<mark]) + String(tail.dropFirst(2)), String(text[mark]) + digits)
+        guard digits.count == 2 else { return (text, "", "") }
+        return (String(text[..<mark]), String(text[mark]) + digits, String(tail.dropFirst(2)))
     }
 }

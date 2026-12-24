@@ -24,19 +24,16 @@ struct ReportsScreen: View {
 
     var body: some View {
         @Bindable var model = model
-        Screen("Reports", trailing: layout == .compact ? nil : model.range.text(), width: .wide) {
-            Columns {
-                VStack(spacing: 14) {
-                    ReportRangeCard(range: $model.range) {
-                        PickerRow("Report", value: model.kind.title) { Task { await pickKind() } }
-                    }
-                    if layout != .compact { statementLink }
-                }
-                VStack(spacing: 14) {
-                    result
-                    if layout == .compact { statementLink }
-                }
+        Screen("Reports", headline: model.kind.headline, trailing: layout == .compact ? nil : model.range.text(), width: .wide,
+               placement: .side) {
+            ReportPresetRow(range: $model.range).padding(.top, 14)
+        } content: {
+            RuledStack {
+                PickerRow("Report", value: model.kind.title) { Task { await pickKind() } }
+                ReportDayRows(range: $model.range)
             }
+            result
+            statementLink
         } bottom: {
             export
         }
@@ -67,10 +64,10 @@ struct ReportsScreen: View {
         }
     }
 
-    /// The table: a name and its amount per row, and the sum where the rows add up to something.
+    /// The table: a name and its amount per row, and under a firm rule the sum where the rows add up to something.
     private func rows(_ table: ReportTable) -> some View {
         RowGroup(table.kind.nameTitle, detail: String(table.rows.count)) {
-            Text("Amount").type(Typography.labelSmall)
+            Text("Amount").type(Typography.label).foregroundStyle(Theme.ink2)
         } content: {
             ForEach(table.rows) { row in
                 HStack(spacing: 12) {
@@ -78,20 +75,18 @@ struct ReportsScreen: View {
                     Spacer(minLength: 8)
                     MoneyText(row.amount)
                 }
-                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
                 .frame(minHeight: 46)
                 .accessibilityElement(children: .combine)
             }
             if let total = table.total, let title = table.kind.totalTitle {
                 HStack(spacing: 12) {
-                    Text(title).type(Typography.label).foregroundStyle(Theme.ink)
+                    Text(title).type(Typography.name).foregroundStyle(Theme.ink)
                     Spacer(minLength: 8)
-                    MoneyText(total, sign: .negative, tone: .ledger, style: Typography.money.sized(16))
+                    MoneyText(total, sign: .negative, style: Typography.moneyBig).minimumScaleFactor(0.6)
                 }
-                .padding(.horizontal, 14)
-                .frame(minHeight: 50)
-                .background(Theme.panel)
-                .overlay(alignment: .top) { Theme.rule2.frame(height: Metrics.Border.card) }
+                .frame(minHeight: 54)
+                .firmRuleAbove()
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("report-total")
             }
@@ -103,7 +98,7 @@ struct ReportsScreen: View {
     /// The way to the statement, which is the same books as one page.
     private var statementLink: some View {
         RowGroup {
-            NavRow("Income Statement", subtitle: "Income, expenses and profit on one page", icon: "list.bullet.rectangle") {
+            NavRow("Income Statement", subtitle: "Income, expenses and profit on one page", icon: "list.bullet.rectangle.fill") {
                 app.router.push(.incomeStatement)
             }
         }
@@ -125,5 +120,16 @@ struct ReportsScreen: View {
         let options = ReportKind.allCases.map { PickerOption(value: $0, label: $0.title) }
         guard let kind = await app.overlays.pickOne("Report", options: options, selected: model.kind) else { return }
         model.kind = kind
+    }
+}
+
+private extension ReportKind {
+    /// The sentence the hero shows, which says what question the report answers.
+    var headline: String {
+        switch self {
+        case .category, .label: "Where the money went."
+        case .incomeByContact: "Who paid you."
+        case .expenseByContact: "Who you paid."
+        }
     }
 }

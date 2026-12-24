@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-/// The security check as a form row. Embed it above the submit button and read `challenge.token` when submitting.
+/// The security check on a sheet with a thin edge. Embed it above the submit button and read `challenge.token` when submitting.
 struct TurnstileView: View {
     var challenge: TurnstileChallenge
     @Environment(AppModel.self) private var app
@@ -23,8 +23,9 @@ struct TurnstileView: View {
                 TurnstileWebView(siteKey: siteKey, baseURL: AppConfig.serverURL) { challenge.receive($0) }
                     .id(challenge.attempt)
                     .frame(height: Self.height)
+                    .sheetBox()
             } else if challenge.phase == .loading {
-                ButtonSpinner().frame(maxWidth: .infinity).frame(height: Self.height)
+                ButtonSpinner().frame(maxWidth: .infinity).frame(height: Self.height).sheetBox()
             }
         }
         .accessibilityIdentifier("security-check")

@@ -50,9 +50,11 @@ struct PenWord: View {
 
     var body: some View {
         let isDown = hasLanded || !lands || reduceMotion
-        Text(text)
+        // The last letter leans out of its own box, where it would be cut off. The hard space gives it room.
+        Text(text + "\u{00A0}")
             .type(Typography.handSmall)
             .lineLimit(1)
+            .accessibilityLabel(text)
             .foregroundStyle(tone == .red ? surface.moneyOut : tone == .green ? surface.moneyIn : surface.pen)
             .rotationEffect(.degrees(-3))
             .scaleEffect(isDown ? 1 : 1.9)

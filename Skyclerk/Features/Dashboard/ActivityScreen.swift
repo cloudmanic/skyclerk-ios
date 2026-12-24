@@ -7,14 +7,14 @@
 
 import SwiftUI
 
-/// Who changed what in this account: the whole log, a card per day, a page at a time.
+/// Who changed what in this account: the whole log under a heading per day, a page at a time.
 struct ActivityScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(\.layoutClass) private var layout
     @State private var model = ActivityModel()
 
     var body: some View {
-        Screen("Activity", trailing: layout == .compact ? nil : model.rangeText) {
+        Screen("Activity", headline: "What happened.", trailing: layout == .compact ? nil : model.rangeText) {
             if model.hasLoaded, !app.isSwitchingAccount {
                 if model.items.isEmpty {
                     EmptyState(icon: "clock", title: "Nothing has happened yet",
@@ -41,15 +41,13 @@ struct ActivityScreen: View {
         .task(id: app.booksVersion) { await model.reload(from: app) }
     }
 
-    /// How far down the log the screen is, and the key for the next page.
+    /// How far down the log the screen is, and the button for the next page.
     @ViewBuilder private var footer: some View {
         if let text = model.rangeText {
             Text(text)
-                .type(Typography.small)
-                .fontWeight(.semibold)
+                .type(Typography.label)
                 .foregroundStyle(Theme.ink2)
                 .frame(maxWidth: .infinity)
-                .padding(.top, 2)
                 .accessibilityIdentifier("activity-range")
         }
         if model.canLoadMore {

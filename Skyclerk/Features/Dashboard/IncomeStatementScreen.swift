@@ -23,24 +23,33 @@ struct IncomeStatementScreen: View {
 
     var body: some View {
         @Bindable var model = model
-        Screen("Income Statement", width: .wide) {
-            Columns {
-                VStack(spacing: 14) {
-                    ReportRangeCard(range: $model.range)
-                    if layout != .compact, let statement = model.statement, !statement.isEmpty {
-                        TotalsStrip([.init("Income", statement.totalIncome), .init("Expenses", statement.totalExpenses),
-                                     .init("Profit", statement.profit, isHighlighted: true)])
-                            .opacity(model.isCurrent ? 1 : 0.5)
-                    }
-                }
-                result
+        Screen("Income Statement", width: .wide, placement: .side) {
+            // The words come first, so they stay under the finger when the figure below them comes and goes.
+            ReportPresetRow(range: $model.range).padding(.top, 14)
+            if let statement = model.statement, !statement.isEmpty {
+                summary(statement).opacity(model.isCurrent ? 1 : 0.5)
             }
+        } content: {
+            RuledStack { ReportDayRows(range: $model.range) }
+            result
         } bottom: {
             share
         }
         .task(id: Question(start: model.range.start, end: model.range.end, books: app.booksVersion)) {
             await model.load(from: app)
         }
+    }
+
+    /// The result in one figure, with both totals where the hero has a column to itself.
+    private func summary(_ statement: IncomeStatement) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Figure(Money.text(statement.profit, in: app.activeAccount, sign: .minus), style: Typography.moneyHuge.sized(60))
+            Text(statement.profit < 0 ? "loss" : "profit").type(Typography.verb).foregroundStyle(Theme.heroInk)
+            if layout != .compact {
+                TotalsStrip([.init("came in", statement.totalIncome), .init("went out", statement.totalExpenses)]).padding(.top, 14)
+            }
+        }
+        .padding(.top, 14)
     }
 
     /// The statement, or what stands in for it.
@@ -64,66 +73,50 @@ struct IncomeStatementScreen: View {
         }
     }
 
-    /// The statement as one sheet of paper.
+    /// The statement as it would be printed: whose it is and for which days, the two halves, and the result between
+    /// a firm rule and a double one.
     private func paper(_ statement: IncomeStatement) -> some View {
-        PaperCard(padding: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(app.activeAccount?.name ?? "").type(Typography.cardTitle).foregroundStyle(Theme.ink)
-                    Text(statement.range.text()).type(Typography.small).fontWeight(.semibold).foregroundStyle(Theme.ink2)
-                }
-                .padding(.horizontal, Metrics.Space.l)
-                .padding(.top, Metrics.Space.l)
-                .padding(.bottom, Metrics.Space.m)
-                section("Income", statement.income, total: "Total income", statement.totalIncome)
-                section("Expenses", statement.expenses, total: "Total expenses", statement.totalExpenses)
-                VStack(spacing: 3) {
-                    Theme.rule2.frame(height: Metrics.Border.card)
-                    Theme.rule2.frame(height: Metrics.Border.card)
-                }
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text(statement.profit < 0 ? "Loss" : "Profit").type(Typography.label).foregroundStyle(Theme.ink)
-                    Spacer(minLength: 8)
-                    MoneyText(statement.profit, sign: .negative, tone: .ledger, style: Typography.moneyBig.sized(26))
-                        .minimumScaleFactor(0.6)
-                }
-                .padding(.horizontal, Metrics.Space.l)
-                .frame(minHeight: 64)
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("statement-profit")
+        VStack(alignment: .leading, spacing: Metrics.sectionGap) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(app.activeAccount?.name ?? "").type(Typography.headline).foregroundStyle(Theme.ink)
+                Text(statement.range.text()).type(Typography.label).foregroundStyle(Theme.ink2)
             }
+            section("Income", statement.income, total: "Total income", statement.totalIncome)
+            section("Expenses", statement.expenses, total: "Total expenses", statement.totalExpenses)
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(statement.profit < 0 ? "Loss" : "Profit").type(Typography.headline).foregroundStyle(Theme.ink)
+                Spacer(minLength: 8)
+                MoneyText(statement.profit, sign: .negative, style: Typography.moneyBig.sized(26)).minimumScaleFactor(0.6)
+            }
+            .frame(minHeight: 60)
+            .firmRuleAbove()
+            .overlay(alignment: .bottom) {
+                VStack(spacing: 3) {
+                    Theme.rule2.frame(height: Metrics.Border.rule2)
+                    Theme.rule2.frame(height: Metrics.Border.rule2)
+                }
+                .accessibilityHidden(true)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("statement-profit")
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("statement")
     }
 
-    /// One half of the statement: a heading strip, a ruled line per category, and the total under a full rule.
+    /// One half of the statement: a heading, a ruled line per category, and the total under a firm rule.
     private func section(_ title: String, _ rows: [NamedAmount], total: String, _ sum: Decimal) -> some View {
-        VStack(spacing: 0) {
-            HStack {
-                SectionLabel(title)
-                Spacer()
-            }
-            .padding(.horizontal, Metrics.Space.l)
-            .frame(minHeight: 34)
-            .background(Theme.panel)
-            .overlay(alignment: .top) { Theme.rule2.frame(height: Metrics.Border.card) }
-            .overlay(alignment: .bottom) { Theme.rule2.frame(height: Metrics.Border.card) }
-            if rows.isEmpty {
-                line("None", 0, isQuiet: true)
-            }
-            ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                if index > 0 { RowRule().padding(.leading, Metrics.Space.l) }
-                line(row.name.isEmpty ? "No name" : row.name, row.amount)
-            }
-            Theme.rule2.frame(height: Metrics.Border.hairline).padding(.leading, Metrics.Space.l)
-            HStack(spacing: 12) {
-                Text(total).type(Typography.bodyStrong).foregroundStyle(Theme.ink)
+        RowGroup(title) {
+            if rows.isEmpty { line("None", 0, isQuiet: true) }
+            ForEach(rows) { row in line(row.name.isEmpty ? "No name" : row.name, row.amount) }
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(total).type(Typography.name).foregroundStyle(Theme.ink)
                 Spacer(minLength: 8)
-                MoneyText(sum, sign: .negative, tone: .inherit, style: Typography.money.sized(15.5)).foregroundStyle(Theme.ink)
+                MoneyText(sum, sign: .negative, tone: .inherit, style: Typography.moneyBig.sized(18)).foregroundStyle(Theme.ink)
+                    .minimumScaleFactor(0.6)
             }
-            .padding(.horizontal, Metrics.Space.l)
-            .frame(minHeight: 46)
+            .frame(minHeight: 48)
+            .firmRuleAbove()
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("statement-\(total)")
         }
@@ -132,12 +125,12 @@ struct IncomeStatementScreen: View {
     /// One category with its figure in the right-hand column.
     private func line(_ name: String, _ amount: Decimal, isQuiet: Bool = false) -> some View {
         HStack(spacing: 12) {
-            Text(name).type(Typography.body).foregroundStyle(isQuiet ? Theme.ink2 : Theme.ink2).lineLimit(2)
+            Text(name).type(Typography.body).foregroundStyle(isQuiet ? Theme.ink2 : Theme.ink).lineLimit(2)
             Spacer(minLength: 8)
-            MoneyText(amount, sign: .negative, tone: .inherit).foregroundStyle(isQuiet ? Theme.ink2 : Theme.ink)
+            MoneyText(amount, sign: .negative, tone: .inherit, style: Typography.bodyStrong).foregroundStyle(isQuiet ? Theme.ink2 : Theme.ink)
         }
-        .padding(.horizontal, Metrics.Space.l)
-        .frame(minHeight: 40)
+        .padding(.vertical, 6)
+        .frame(minHeight: 42)
         .accessibilityElement(children: .combine)
     }
 

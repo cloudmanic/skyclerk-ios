@@ -123,8 +123,8 @@ struct ActivityRow: View {
         .accessibilityIdentifier("activity-\(activity.id)")
     }
 
-    /// The row itself: the front, what happened and when, and at the end the amount over the stamp, which keeps
-    /// every stamp of a list in one column.
+    /// The row itself: the front, what happened and when, and at the end the amount over the kind, written in
+    /// pen, which keeps every kind of a list in one column.
     private func content(_ line: ActivityLine) -> some View {
         HStack(spacing: 11) {
             front(line.front)
@@ -135,15 +135,14 @@ struct ActivityRow: View {
                 when(line)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .trailing, spacing: 5) {
+            VStack(alignment: .trailing, spacing: 3) {
                 if let amount = line.amount { amountText(amount, isDeleted: line.isDeleted) }
                 PenWord(line.stamp, line.stampTone)
             }
             .fixedSize()
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 9)
-        .frame(minHeight: 58)
+        .padding(.vertical, 10)
+        .frame(minHeight: 60)
         .contentShape(Rectangle())
     }
 
