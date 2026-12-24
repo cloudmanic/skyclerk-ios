@@ -334,8 +334,9 @@ private struct MonthRows: View {
             HStack(spacing: 10) {
                 if selection != nil { CheckMark(isOn: isTicked) }
                 LedgerRow(name: entry.contact.displayName, avatarURL: entry.contact.avatarURL, amount: entry.amount,
-                          date: entry.date, meta: entry.category.name, labels: entry.labels.map(\.name), attachments: entry.files.count,
-                          isOpen: isMarked && selection == nil)
+                          // A phone has no room for a tick box and the day column, so the day joins the second line while selecting.
+                          date: selection == nil ? entry.date : nil, meta: selection == nil ? entry.category.name : EntryWords.meta(entry),
+                          labels: entry.labels.map(\.name), attachments: entry.files.count, isOpen: isMarked && selection == nil)
             }
             .background { if isMarked { Theme.sheet.padding(.horizontal, -8) } }
         }

@@ -53,6 +53,12 @@ private extension Calendar {
 
 /// The words the ledger's screens put around an entry. English, like the rest of the app.
 enum EntryWords {
+    /// "Wed 23 · Consulting", the second line of a row that has no day column.
+    static func meta(_ entry: LedgerEntry, timeZone: TimeZone = .current) -> String {
+        let day = "\(format(entry.date, timeZone) { $0.weekday(.abbreviated) }) \(format(entry.date, timeZone) { $0.day() })"
+        return entry.category.name.isEmpty ? day : "\(day) · \(entry.category.name)"
+    }
+
     /// "earned on Tue, Dec 22", which follows the amount. Another year than this one is named.
     static func sentence(_ entry: LedgerEntry, now: Date = Date(), timeZone: TimeZone = .current) -> String {
         let isThisYear = format(entry.date, timeZone) { $0.year() } == format(now, timeZone) { $0.year() }
