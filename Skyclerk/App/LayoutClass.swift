@@ -1,0 +1,61 @@
+//
+// LayoutClass.swift
+//
+// Created on 2026-12-23.
+// Copyright © 2026 Cloudmanic Labs, LLC. All rights reserved.
+//
+
+import SwiftUI
+
+/// How much room the window gives. Screens adapt to this and never ask which device they run on,
+/// so a folded phone, an iPad in Slide Over and a split window all get a fitting layout.
+enum LayoutClass: Sendable, Equatable, CaseIterable {
+    /// Under 600 points: one column and the bottom bar.
+    case compact
+    /// 600 to 899 points: the bottom bar, with two columns or wider cards.
+    case medium
+    /// 900 points and up: the sidebar, and no bottom bar.
+    case wide
+
+    /// The class for a window of this width.
+    init(width: CGFloat) {
+        self = width < 600 ? .compact : width < 900 ? .medium : .wide
+    }
+
+    /// Whether the places sit in a sidebar instead of the bottom bar.
+    var usesSidebar: Bool { self == .wide }
+
+    /// How many columns of cards fit side by side.
+    var columns: Int { self == .compact ? 1 : 2 }
+}
+
+/// Where a screen is shown, which decides the key at its bottom left.
+enum ScreenContext: Sendable, Equatable {
+    /// The first screen of a place or flow. Nothing to go back to.
+    case root
+    /// Pushed on a stack: a Back key.
+    case pushed
+    /// In a sheet: a Close key.
+    case sheet
+    /// Shown inside another screen, such as the detail beside a list. No key.
+    case embedded
+}
+
+/// What the Back or Close key of a screen does. The shell provides it.
+struct LeaveAction: Sendable {
+    var run: @MainActor @Sendable () -> Void
+
+    /// Leaves the screen.
+    @MainActor func callAsFunction() { run() }
+}
+
+extension EnvironmentValues {
+    /// The window's layout class, set by the root view.
+    @Entry var layoutClass = LayoutClass.compact
+    /// Where the screen below is shown.
+    @Entry var screenContext = ScreenContext.root
+    /// Leaves the screen below.
+    @Entry var leaveScreen = LeaveAction {}
+    /// Whether the bottom bar is on screen, so a root screen can keep clear of the raised Add key.
+    @Entry var showsBottomBar = false
+}

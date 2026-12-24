@@ -81,7 +81,7 @@ struct SettingsModelTests {
         await answer(app, button: 1)
         #expect(await answer(app).message == "Your account was successfully deleted.")
         await done
-        #expect(!app.session.isSignedIn && app.router.root == .signedOut)
+        #expect(!app.session.isSignedIn && app.router.flow == .signedOut)
         #expect(transport.requests.first?.url?.path() == "/api/v3/7/account/delete")
     }
 

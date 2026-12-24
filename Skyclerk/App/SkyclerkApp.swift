@@ -15,7 +15,7 @@ struct SkyclerkApp: App {
     var body: some Scene {
         WindowGroup {
             if LaunchOptions.isHostingUnitTests {
-                Color.black
+                Theme.paper.ignoresSafeArea()
             } else {
                 RootView().environment(app)
             }

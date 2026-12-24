@@ -11,7 +11,7 @@ extension AppModel {
     /// Builds the app for this launch: the real one, or one on sample data in a Debug build.
     static func forLaunch() -> AppModel {
         #if DEBUG
-        if LaunchOptions.usesDemoData || LaunchOptions.isHostingUnitTests { return demo(signedIn: !LaunchOptions.startsSignedOut) }
+        if LaunchOptions.usesDemoData || LaunchOptions.isHostingUnitTests { return demo(signedIn: !LaunchOptions.startsSignedOut && LaunchOptions.screen?.isSignedOut != true) }
         #endif
         let (tokens, defaults) = sessionStorage()
         let app = AppModel(transport: URLSessionTransport(), tokens: tokens, defaults: defaults,

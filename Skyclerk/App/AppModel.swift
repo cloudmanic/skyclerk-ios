@@ -17,7 +17,6 @@ final class AppModel {
     let api: SkyclerkAPI
     let router: Router
     let overlays = OverlayCenter()
-    let home = HomeState()
     let ledger: LedgerStore
     let receipts: ReceiptStore
     let purchases: PurchaseService
@@ -25,9 +24,10 @@ final class AppModel {
 
     /// The signed-in user, once loaded.
     private(set) var user: User?
-    /// The entry being added, shared by the editor and Labels screens. Stays in place after saving,
-    /// so the editor does not empty itself while it slides away.
+    /// The entry being added. Stays in place after saving, so the editor does not empty itself while it slides away.
     private(set) var draft = EntryDraft(kind: .income)
+    /// While another account's data loads, empty lists do not mean there is nothing. Only `switchAccount` writes it.
+    var isSwitchingAccount = false
 
     @ObservationIgnored let ping: PingMonitor
 
@@ -36,7 +36,7 @@ final class AppModel {
          location: LocationProvider) {
         session = SessionStore(tokens: tokens, defaults: defaults)
         api = SkyclerkAPI(transport: transport, session: session, tracker: tracker)
-        router = Router(root: session.isSignedIn ? .home : .signedOut)
+        router = Router(flow: session.isSignedIn ? .home : .signedOut)
         ledger = LedgerStore(api: api)
         receipts = ReceiptStore(api: api)
         purchases = PurchaseService(api: api, defaults: defaults)
@@ -51,11 +51,20 @@ final class AppModel {
     /// The account whose books are on screen.
     var activeAccount: Account? { accounts.first { $0.id == session.accountID } }
 
-    /// Starts a new entry and opens its screen.
+    /// Opens the three Add keys.
+    func openAddChooser() { router.present(.addChooser) }
+
+    /// Starts a fresh entry and opens the editor for it.
     func addEntry(_ kind: EntryKind) {
         draft = EntryDraft(kind: kind)
-        router.push(.ledgerEditor(kind))
+        router.present(.entryEditor(.add(kind)))
     }
+
+    /// Opens the editor on an entry that exists.
+    func editEntry(id: Int) { router.present(.entryEditor(.edit(id: id))) }
+
+    /// Opens the Snap!Clerk sheet.
+    func snapReceipt() { router.present(.snapReceipt) }
 
     /// Replaces the loaded user, or clears it on sign-out.
     func setUser(_ user: User?) { self.user = user }
