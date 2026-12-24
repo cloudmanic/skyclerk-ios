@@ -17,10 +17,6 @@ struct LoginScreen: View {
 
     var body: some View {
         AuthLayout("Sign in") {
-            // With room for two columns the sign already hangs in the shop front.
-            if layout == .compact {
-                WelcomeSign(width: 216).frame(maxWidth: .infinity).padding(.bottom, 4)
-            }
             PaperCard {
                 VStack(spacing: 14) {
                     TextEntryField("Email address", text: $email, kind: .email)
@@ -37,12 +33,11 @@ struct LoginScreen: View {
                     .buttonStyle(.link)
                     .accessibilityIdentifier("login-register")
             }
-            .textInset()
         } bottom: {
             Button { Task { await submit() } } label: {
-                if isBusy { KeySpinner(size: 8) } else { Text("Sign in") }
+                if isBusy { ButtonSpinner(size: 8) } else { Text("Sign in") }
             }
-            .buttonStyle(.key(.sun, size: .big))
+            .buttonStyle(.pill(.main, size: .big))
             .disabled(isBusy)
             .accessibilityIdentifier("login-submit")
         }

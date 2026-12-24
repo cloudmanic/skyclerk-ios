@@ -92,13 +92,13 @@ struct LoadedContent<Value, Content: View>: View {
 /// The main key of a form. It shows the spinner and ignores taps while its work runs.
 struct SubmitKey: View {
     var title: String
-    var variant: KeyButtonStyle.Variant
+    var variant: PillButtonStyle.Variant
     var action: () async -> Void
 
     @State private var isBusy = false
 
     /// Creates the key.
-    init(_ title: String, variant: KeyButtonStyle.Variant = .sun, action: @escaping () async -> Void) {
+    init(_ title: String, variant: PillButtonStyle.Variant = .main, action: @escaping () async -> Void) {
         self.title = title
         self.variant = variant
         self.action = action
@@ -113,9 +113,9 @@ struct SubmitKey: View {
                 isBusy = false
             }
         } label: {
-            if isBusy { KeySpinner(size: 8) } else { Text(title) }
+            if isBusy { ButtonSpinner(size: 8) } else { Text(title) }
         }
-        .buttonStyle(.key(variant, size: .big))
+        .buttonStyle(.pill(variant, size: .big))
         .accessibilityLabel(title)
         .accessibilityIdentifier(title)
     }
@@ -140,7 +140,7 @@ struct Glyph: View {
 }
 
 /// A quiet icon at the end of a row that does something to the row.
-struct RowIcon: View {
+struct RowAction: View {
     var systemName: String
     var label: String
     var color: Color
@@ -184,7 +184,7 @@ struct AddRow: View {
                 Glyph("plus", weight: .black)
                     .foregroundStyle(Theme.onSun)
                     .frame(width: 38, height: 38)
-                    .inkBox(Theme.sun, radius: Metrics.Radius.avatar, line: Theme.keyLine)
+                    .inkBox(Theme.sun, radius: Metrics.Radius.avatar, line: Theme.rule2)
             }
         }
         .buttonStyle(RowButtonStyle())
@@ -202,10 +202,9 @@ struct LooseText: View {
     var body: some View {
         Text(text)
             .type(Typography.small)
-            .foregroundStyle(Theme.mute)
+            .foregroundStyle(Theme.ink2)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .textInset()
     }
 }
 

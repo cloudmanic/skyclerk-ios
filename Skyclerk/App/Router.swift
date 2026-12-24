@@ -27,13 +27,16 @@ enum Place: String, CaseIterable, Sendable, Identifiable {
         }
     }
 
-    /// The SF Symbol in the bottom bar and the sidebar.
+    /// The word under the picture in the bottom bar, where the full name would be too wide.
+    var shortTitle: String { self == .dashboard ? "Home" : title }
+
+    /// The SF Symbol for the place where a row needs one.
     var icon: String {
         switch self {
-        case .dashboard: "storefront"
-        case .ledger: "book"
-        case .snapClerk: "camera.viewfinder"
-        case .more: "slider.horizontal.3"
+        case .dashboard: "chart.bar.fill"
+        case .ledger: "doc.text.fill"
+        case .snapClerk: "camera.fill"
+        case .more: "ellipsis"
         }
     }
 }

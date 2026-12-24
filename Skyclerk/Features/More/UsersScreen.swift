@@ -34,11 +34,11 @@ struct UsersScreen: View {
         Screen("Users", trailing: app.activeAccount?.name, width: .wide) {
             LoadedContent(people, loading: "Loading the people…", retry: load) { people in
                 Columns {
-                    GroupCard("People", detail: "\(people.users.count)") {
+                    RowGroup("People", detail: "\(people.users.count)") {
                         ForEach(people.users, id: \.id) { row($0) }
                     }
                     if !people.invites.isEmpty {
-                        GroupCard("Invited", detail: "\(people.invites.count)") {
+                        RowGroup("Invited", detail: "\(people.invites.count)") {
                             ForEach(people.invites) { row($0) }
                         }
                     } else if people.users.count == 1 {
@@ -49,7 +49,7 @@ struct UsersScreen: View {
             }
         } bottom: {
             Button { isInviting = true } label: { Label("Invite someone", systemImage: "envelope") }
-                .buttonStyle(.key(.sun, size: .big))
+                .buttonStyle(.pill(.main, size: .big))
                 .accessibilityIdentifier("invite")
         }
     }
@@ -62,10 +62,10 @@ struct UsersScreen: View {
         return ListRow(user.listName + (isMe ? " (you)" : ""), subtitle: user.email + seen) {
             Avatar(name: user.listName)
         } trailing: {
-            if isOwner { Stamp("Owner", .green) }
+            if isOwner { PenWord("Owner", .green) }
             if AccountPeople.canRemove(user, me: app.user?.id, owner: app.activeAccount?.ownerID) {
                 Button("Remove") { Task { await remove(user) } }
-                    .buttonStyle(.key(.plain, size: .small))
+                    .buttonStyle(.pill(.plain, size: .small))
                     .accessibilityLabel("Remove \(user.listName)")
                     .accessibilityIdentifier("remove-user-\(user.id)")
             }
@@ -80,9 +80,9 @@ struct UsersScreen: View {
             Avatar(name: name.isEmpty ? invite.email : name)
         } trailing: {
             VStack(alignment: .trailing, spacing: 4) {
-                Stamp("Pending", .blue)
+                PenWord("Pending", .blue)
                 Button("Remove") { Task { await remove(invite, name: name) } }
-                    .buttonStyle(.key(.plain, size: .small))
+                    .buttonStyle(.pill(.plain, size: .small))
                     .accessibilityLabel("Remove the invite for \(name)")
                     .accessibilityIdentifier("remove-invite-\(invite.id)")
             }

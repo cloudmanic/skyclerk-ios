@@ -33,15 +33,15 @@ enum LayoutClass: Sendable, Equatable, CaseIterable {
 enum ScreenContext: Sendable, Equatable {
     /// The first screen of a place or flow. Nothing to go back to.
     case root
-    /// Pushed on a stack: a Back key.
+    /// Pushed on a stack: a Back link.
     case pushed
-    /// In a sheet: a Close key.
+    /// In a sheet: a Close link.
     case sheet
-    /// Shown inside another screen, such as the detail beside a list. No key.
+    /// Shown inside another screen, such as the detail beside a list. No link.
     case embedded
 }
 
-/// What the Back or Close key of a screen does. The shell provides it.
+/// What the Back or Close link of a screen does. The shell provides it.
 struct LeaveAction: Sendable {
     var run: @MainActor @Sendable () -> Void
 

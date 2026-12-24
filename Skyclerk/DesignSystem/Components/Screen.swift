@@ -13,24 +13,37 @@ enum ContentWidth: Sendable {
     case form
     /// Lists and single-column pages.
     case regular
-    /// Pages that lay cards out in columns.
+    /// Pages that lay sections out in columns.
     case wide
 
     var points: CGFloat { self == .form ? 560 : self == .regular ? 760 : 1120 }
 }
 
-/// The frame every screen stands in: a big title, content that scrolls and never grows past a reading width,
-/// and a row of keys at the bottom that stays above the bottom bar and the keyboard.
+/// Where a screen's hero stands.
+enum HeroPlacement: Sendable {
+    /// Across the top, scrolling away with the page.
+    case top
+    /// Down the left side on medium and wide windows, staying put while the page scrolls. On a phone it is on top.
+    case side
+}
+
+/// The frame every screen stands in: a dark hero with the headline, a page that scrolls and never grows past a
+/// reading width, and a row of buttons at the bottom that stays above the bottom bar and the keyboard.
 ///
-/// A pushed screen gets a Back key at the bottom left and a sheet a Close key; the screen adds its own keys beside it.
-struct Screen<Content: View, Bottom: View>: View {
+/// A pushed screen gets a Back link at the top left of its hero and a sheet a Close link.
+struct Screen<HeroContent: View, Content: View, Bottom: View>: View {
+    /// The screen's plain name. VoiceOver and the tests read it; the eye reads `headline`.
     var title: String
+    var headline: String?
     var trailing: String?
+    var tone: Surface
     var width: ContentWidth
     var scrolls: Bool
-    var smallTitle: Bool
-    /// Turns the screen's own keys off while they have nothing to do, without giving up its place in the list.
+    var hidesHeadline: Bool
+    /// Turns the screen's own buttons off while they have nothing to do, without giving up its place in the list.
     var showsKeys: Bool
+    var placement: HeroPlacement
+    @ViewBuilder var hero: HeroContent
     @ViewBuilder var content: Content
     @ViewBuilder var bottom: Bottom
 
@@ -38,128 +51,249 @@ struct Screen<Content: View, Bottom: View>: View {
     @Environment(\.layoutClass) private var layout
     @Environment(\.showsBottomBar) private var showsBottomBar
     @Environment(\.leaveScreen) private var leave
+    @Environment(\.moneyAccount) private var account
 
-    /// Creates a screen with keys at the bottom. `trailing` is the quiet word beside the title.
-    /// Pass `scrolls: false` when the content manages its own scrolling or fills the screen, and
-    /// `smallTitle: true` on a screen whose first content is its own headline, such as the sign.
-    init(_ title: String, trailing: String? = nil, width: ContentWidth = .regular, scrolls: Bool = true, smallTitle: Bool = false,
-         showsKeys: Bool = true, @ViewBuilder content: () -> Content, @ViewBuilder bottom: () -> Bottom) {
+    /// Creates a screen with more in its hero than the headline, and buttons at the bottom.
+    ///
+    /// `headline` is the sentence the hero shows in place of the title. `trailing` is the quiet word at the top right.
+    /// `tone: .sun` makes the hero highlighter yellow. Pass `scrolls: false` when the content manages its own scrolling,
+    /// and `hidesHeadline: true` when `hero` brings its own headline.
+    init(_ title: String, headline: String? = nil, trailing: String? = nil, tone: Surface = .hero, width: ContentWidth = .regular,
+         scrolls: Bool = true, hidesHeadline: Bool = false, showsKeys: Bool = true, placement: HeroPlacement = .top,
+         @ViewBuilder hero: () -> HeroContent, @ViewBuilder content: () -> Content, @ViewBuilder bottom: () -> Bottom) {
         self.title = title
+        self.headline = headline
         self.trailing = trailing
+        self.tone = tone
         self.width = width
         self.scrolls = scrolls
-        self.smallTitle = smallTitle
+        self.hidesHeadline = hidesHeadline
         self.showsKeys = showsKeys
+        self.placement = placement
+        self.hero = hero()
         self.content = content()
         self.bottom = bottom()
     }
 
     private var hasOwnKeys: Bool { Bottom.self != EmptyView.self && showsKeys }
-    private var hasLeaveKey: Bool { context == .pushed || context == .sheet }
     private var isUnderAddKey: Bool { context == .root && showsBottomBar }
+    private var isSplit: Bool { placement == .side && layout != .compact }
 
     var body: some View {
         Group {
-            if scrolls {
-                ScrollView { page.padding(.bottom, hasOwnKeys || hasLeaveKey ? 20 : isUnderAddKey ? 52 : 28) }
-                    .scrollDismissesKeyboard(.interactively)
-            } else {
-                page
-            }
+            if isSplit { split } else { stacked }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if hasOwnKeys || hasLeaveKey { keys }
-        }
         .background(Theme.paper.ignoresSafeArea())
-        .accessibilityAction(.escape) { if hasLeaveKey { leave() } }
+        .accessibilityAction(.escape) { if context != .root { leave() } }
     }
 
-    /// The title and the content, capped in width and centred.
-    private var page: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            header
-            content
-        }
-        .padding(.horizontal, Metrics.gutter)
-        .frame(maxWidth: width.points, alignment: .leading)
-        .frame(maxWidth: .infinity)
-    }
+    // MARK: Layouts
 
-    /// The big title with its quiet trailing word.
-    private var header: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text(title)
-                .type(smallTitle ? Typography.name : Typography.title)
-                .foregroundStyle(Theme.ink)
-                .lineLimit(2)
-                .minimumScaleFactor(0.7)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("screen-title")
-            Spacer(minLength: 0)
-            if let trailing {
-                Text(trailing).type(Typography.small).fontWeight(.semibold).foregroundStyle(Theme.mute).lineLimit(1)
+    /// The hero on top of the page, both in one scroll.
+    private var stacked: some View {
+        Group {
+            if scrolls {
+                ScrollView {
+                    VStack(spacing: 0) {
+                        heroBand
+                        page.padding(.bottom, bottomRoom)
+                    }
+                }
+                .scrollDismissesKeyboard(.interactively)
+            } else {
+                VStack(spacing: 0) {
+                    heroBand
+                    page.frame(maxHeight: .infinity, alignment: .top)
+                }
             }
         }
-        .padding(.horizontal, Metrics.textGutter - Metrics.gutter)
-        .padding(.top, smallTitle ? 12 : context == .sheet ? 22 : 20)
-        .padding(.bottom, 2)
+        .safeAreaInset(edge: .bottom, spacing: 0) { if hasOwnKeys { keys } }
     }
 
-    /// The row of keys. On a first screen it keeps clear of the raised Add key.
+    /// The hero as a column on the left that stays put, and the page scrolling beside it.
+    private var split: some View {
+        GeometryReader { proxy in
+            HStack(spacing: 0) {
+                ScrollView {
+                    heroBody.padding(.horizontal, 40).padding(.top, 8).padding(.bottom, bottomRoom)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(width: min(446, proxy.size.width * 0.46))
+                .background(tone.heroFill.ignoresSafeArea())
+                .environment(\.surface, tone)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: Metrics.sectionGap) { content }
+                        .padding(.horizontal, 40)
+                        .padding(.top, 24)
+                        .padding(.bottom, bottomRoom)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .scrollDismissesKeyboard(.interactively)
+                .safeAreaInset(edge: .bottom, spacing: 0) { if hasOwnKeys { keys } }
+            }
+        }
+    }
+
+    /// Room under the last line, so it clears the bottom bar's raised dot or simply breathes.
+    private var bottomRoom: CGFloat { hasOwnKeys ? 20 : isUnderAddKey ? 40 : 28 }
+
+    // MARK: Hero
+
+    /// The hero across the top. Its colour runs on above it, so pulling the page down shows no paper.
+    private var heroBand: some View {
+        heroBody
+            .padding(.horizontal, Metrics.gutter)
+            .padding(.bottom, 22)
+            .frame(maxWidth: width.points, alignment: .leading)
+            .frame(maxWidth: .infinity)
+            .background { tone.heroFill.padding(.top, -1200) }
+            .environment(\.surface, tone)
+    }
+
+    /// The top line, the headline and whatever the screen adds under it.
+    private var heroBody: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            topLine
+            if !hidesHeadline {
+                Text(headline ?? title)
+                    .type(context == .sheet ? Typography.titleSmall : Typography.title)
+                    .foregroundStyle(tone.ink)
+                    .lineSpacing(-6)
+                    .lineLimit(3)
+                    .minimumScaleFactor(0.7)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 10)
+                    .accessibilityLabel(title)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("screen-title")
+            }
+            hero
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// The line above the headline: where the screen belongs or how to leave it, and a quiet word at the end.
+    private var topLine: some View {
+        HStack(alignment: .center, spacing: 12) {
+            switch context {
+            case .root:
+                // The sidebar already names the business on a wide window.
+                if !layout.usesSidebar {
+                    Text(account?.name ?? "Skyclerk").type(Typography.business).foregroundStyle(tone.ink).lineLimit(1)
+                        .accessibilityIdentifier("business-name")
+                }
+            case .pushed:
+                LeaveLink(title: "Back", icon: "chevron.left", identifier: "back")
+            case .sheet:
+                LeaveLink(title: hasOwnKeys ? "Cancel" : "Close", icon: nil, identifier: "close")
+            case .embedded:
+                EmptyView()
+            }
+            if hidesHeadline, context != .root {
+                // The title has no headline to live in, so it stays here for VoiceOver and the tests.
+                Text(title).accessibilityAddTraits(.isHeader).accessibilityIdentifier("screen-title").frame(width: 1, height: 1).opacity(0.01)
+            }
+            Spacer(minLength: 0)
+            if let trailing {
+                Text(trailing).type(Typography.smallStrong.sized(14)).foregroundStyle(tone.ink).lineLimit(1)
+            }
+        }
+        .frame(minHeight: Metrics.minTap)
+        .padding(.top, context == .sheet ? 10 : 0)
+    }
+
+    // MARK: Page and buttons
+
+    /// The content under the hero, capped in width and centred.
+    private var page: some View {
+        VStack(alignment: .leading, spacing: Metrics.sectionGap) { content }
+            .padding(.horizontal, Metrics.gutter)
+            .padding(.top, 22)
+            .frame(maxWidth: width.points, alignment: .leading)
+            .frame(maxWidth: .infinity)
+    }
+
+    /// The row of buttons. On a first screen it keeps clear of the raised Add dot.
     private var keys: some View {
-        HStack(spacing: 10) {
-            if hasLeaveKey { LeaveKey(isAlone: !hasOwnKeys) }
-            bottom
-        }
-        .frame(maxWidth: 560, alignment: .leading)
-        .padding(.horizontal, Metrics.gutter)
-        .frame(maxWidth: width.points, alignment: .leading)
-        .frame(maxWidth: .infinity)
-        .padding(.top, 10)
-        .padding(.bottom, isUnderAddKey ? Metrics.addKeyRise + 2 : 10)
-        .background {
-            // Content fades out under the keys instead of colliding with them.
-            LinearGradient(stops: [.init(color: Theme.paper.opacity(0), location: 0), .init(color: Theme.paper, location: 0.22)],
-                           startPoint: .top, endPoint: .bottom)
-                .padding(.top, -14)
-                .ignoresSafeArea(edges: .bottom)
-        }
+        HStack(spacing: 10) { bottom }
+            .frame(maxWidth: 560, alignment: .leading)
+            .padding(.horizontal, Metrics.gutter)
+            .frame(maxWidth: isSplit ? .infinity : width.points, alignment: .leading)
+            .frame(maxWidth: .infinity)
+            .padding(.top, 10)
+            .padding(.bottom, isUnderAddKey ? Metrics.addKeyRise + 8 : 10)
+            .background {
+                // Content fades out under the buttons instead of colliding with them.
+                LinearGradient(stops: [.init(color: Theme.paper.opacity(0), location: 0), .init(color: Theme.paper, location: 0.3)],
+                               startPoint: .top, endPoint: .bottom)
+                    .padding(.top, -18)
+                    .ignoresSafeArea(edges: .bottom)
+            }
+    }
+}
+
+extension Screen where HeroContent == EmptyView {
+    /// Creates a screen whose hero holds only the headline, with buttons at the bottom.
+    init(_ title: String, headline: String? = nil, trailing: String? = nil, tone: Surface = .hero, width: ContentWidth = .regular,
+         scrolls: Bool = true, hidesHeadline: Bool = false, showsKeys: Bool = true,
+         @ViewBuilder content: () -> Content, @ViewBuilder bottom: () -> Bottom) {
+        self.init(title, headline: headline, trailing: trailing, tone: tone, width: width, scrolls: scrolls, hidesHeadline: hidesHeadline,
+                  showsKeys: showsKeys, hero: { EmptyView() }, content: content, bottom: bottom)
     }
 }
 
 extension Screen where Bottom == EmptyView {
-    /// Creates a screen without keys of its own.
-    init(_ title: String, trailing: String? = nil, width: ContentWidth = .regular, scrolls: Bool = true, smallTitle: Bool = false,
-         @ViewBuilder content: () -> Content) {
-        self.init(title, trailing: trailing, width: width, scrolls: scrolls, smallTitle: smallTitle, content: content) { EmptyView() }
+    /// Creates a screen with more in its hero than the headline, and no buttons of its own.
+    init(_ title: String, headline: String? = nil, trailing: String? = nil, tone: Surface = .hero, width: ContentWidth = .regular,
+         scrolls: Bool = true, hidesHeadline: Bool = false, placement: HeroPlacement = .top,
+         @ViewBuilder hero: () -> HeroContent, @ViewBuilder content: () -> Content) {
+        self.init(title, headline: headline, trailing: trailing, tone: tone, width: width, scrolls: scrolls, hidesHeadline: hidesHeadline,
+                  placement: placement, hero: hero, content: content) { EmptyView() }
     }
 }
 
-/// The key that leaves a screen: Back on a pushed screen, Close in a sheet.
-/// With other keys beside it, it is a square with only the icon.
-struct LeaveKey: View {
-    var isAlone: Bool
+extension Screen where HeroContent == EmptyView, Bottom == EmptyView {
+    /// Creates a screen whose hero holds only the headline, without buttons of its own.
+    init(_ title: String, headline: String? = nil, trailing: String? = nil, tone: Surface = .hero, width: ContentWidth = .regular,
+         scrolls: Bool = true, hidesHeadline: Bool = false, @ViewBuilder content: () -> Content) {
+        self.init(title, headline: headline, trailing: trailing, tone: tone, width: width, scrolls: scrolls, hidesHeadline: hidesHeadline,
+                  hero: { EmptyView() }, content: content) { EmptyView() }
+    }
+}
 
-    @Environment(\.screenContext) private var context
+extension Surface {
+    /// The colour of a hero in this tone.
+    var heroFill: Color { self == .sun ? Theme.sun : self == .hero ? Theme.hero : Theme.paper }
+}
+
+/// The link at the top left of a hero that leaves the screen: Back on a pushed screen, Cancel or Close in a sheet.
+private struct LeaveLink: View {
+    var title: String
+    var icon: String?
+    var identifier: String
+
     @Environment(\.leaveScreen) private var leave
+    @Environment(\.surface) private var surface
 
     var body: some View {
-        let isSheet = context == .sheet
-        Group {
-            if isAlone {
-                Button { leave() } label: { Label(isSheet ? "Close" : "Back", systemImage: isSheet ? "xmark" : "arrow.left") }
-                    .buttonStyle(.key(.plain, size: .big, fills: false))
-            } else {
-                IconKey(isSheet ? "xmark" : "arrow.left", label: isSheet ? "Close" : "Back", size: .big) { leave() }
+        Button { leave() } label: {
+            HStack(spacing: 7) {
+                if let icon { Image(systemName: icon).font(.system(size: 14, weight: .bold)) }
+                Text(title).type(Typography.bodyStrong)
             }
+            .foregroundStyle(surface.ink)
+            .frame(minWidth: Metrics.minTap, minHeight: Metrics.minTap, alignment: .leading)
+            .contentShape(Rectangle())
         }
-        .accessibilityIdentifier(isSheet ? "close" : "back")
+        .buttonStyle(PressDimStyle())
+        .accessibilityIdentifier(identifier)
     }
 }
 
 /// Lays its children out side by side when the window has room, and under each other when it has not.
-/// Use it for cards that should become columns on a wide phone or an iPad.
+/// Use it for sections that should become columns on a wide phone or an iPad.
 struct Columns<Content: View>: View {
     var spacing: CGFloat
     @ViewBuilder var content: Content
@@ -167,14 +301,14 @@ struct Columns<Content: View>: View {
     @Environment(\.layoutClass) private var layout
 
     /// Creates the columns.
-    init(spacing: CGFloat = 14, @ViewBuilder content: () -> Content) {
+    init(spacing: CGFloat = 40, @ViewBuilder content: () -> Content) {
         self.spacing = spacing
         self.content = content()
     }
 
     var body: some View {
         if layout == .compact {
-            VStack(spacing: spacing) { content }
+            VStack(alignment: .leading, spacing: Metrics.sectionGap) { content }
         } else {
             HStack(alignment: .top, spacing: spacing) {
                 Group(subviews: content) { columns in
@@ -183,9 +317,4 @@ struct Columns<Content: View>: View {
             }
         }
     }
-}
-
-extension View {
-    /// Moves loose text in from the card edge to the text edge, so it lines up with what is inside cards.
-    func textInset() -> some View { padding(.horizontal, Metrics.textGutter - Metrics.gutter) }
 }

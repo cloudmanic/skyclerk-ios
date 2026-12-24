@@ -17,9 +17,8 @@ struct SnapClerkWelcome: View {
                     Text("Receipts in, bookkeeping done.").type(Typography.headline).foregroundStyle(Theme.ink)
                     Text("Skip the typing. You snap, we file.").type(Typography.body).foregroundStyle(Theme.ink2)
                 }
-                .textInset()
             }
-            GroupCard {
+            RowGroup {
                 step(1, "Snap the receipt", "A photo or a PDF. Crumpled is fine.")
                 step(2, "We read it", "Who, when, how much and what for.")
                 step(3, "It lands in your ledger", "With the receipt attached, ready for tax time.")
@@ -33,10 +32,10 @@ struct SnapClerkWelcome: View {
     private func step(_ number: Int, _ title: String, _ detail: String) -> some View {
         ListRow(title, subtitle: detail) {
             Text("\(number)")
-                .type(Typography.counter.sized(20))
+                .type(Typography.moneyBig.sized(20))
                 .foregroundStyle(Theme.onSun)
                 .frame(width: 38, height: 38)
-                .inkBox(Theme.sun, radius: Metrics.Radius.avatar, line: Theme.keyLine)
+                .inkBox(Theme.sun, radius: Metrics.Radius.avatar, line: Theme.rule2)
         }
         .padding(.vertical, 4)
     }
@@ -51,7 +50,7 @@ struct SnapClerkWelcome: View {
                     Avatar(name: "Bluebird Coffee")
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Bluebird Coffee").type(Typography.bodyStrong).foregroundStyle(Theme.ink)
-                        Text("Meals").type(Typography.meta).foregroundStyle(Theme.mute)
+                        Text("Meals").type(Typography.meta).foregroundStyle(Theme.ink2)
                     }
                     MoneyText(Decimal(string: "-14.75") ?? 0)
                 }
@@ -78,7 +77,7 @@ struct DrawnReceipt: View {
             line("Latte", "4.50")
             line("Scone", "3.75")
             line("Sandwich", "6.50")
-            Theme.mute.frame(height: 1)
+            Theme.ink2.frame(height: 1)
             line("Total", "14.75").fontWeight(.heavy)
         }
         .type(Typography.money.sized(9.5 * scale))
@@ -89,7 +88,7 @@ struct DrawnReceipt: View {
         .frame(width: 112 * scale)
         .background(Color.white, in: TornPaper())
         .overlay { TornPaper().stroke(Theme.onSun, lineWidth: Metrics.Border.card) }
-        .overlay { Theme.blue.frame(height: 3).padding(.horizontal, -6).offset(y: 1) }
+        .overlay { Theme.pen.frame(height: 3).padding(.horizontal, -6).offset(y: 1) }
         .environment(\.colorScheme, .light)
         .accessibilityHidden(true)
     }

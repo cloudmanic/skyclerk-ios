@@ -19,7 +19,7 @@ struct PaywallScreen: View {
     private var saving: Int? { SubscriptionPlan.yearlySaving(app.purchases.amounts) }
 
     var body: some View {
-        Screen("Subscribe", width: .wide, smallTitle: true) {
+        Screen("Subscribe", width: .wide, hidesHeadline: true) {
             Columns(spacing: 18) {
                 VStack(alignment: .leading, spacing: 14) {
                     sign
@@ -41,13 +41,13 @@ struct PaywallScreen: View {
             // A pushed paywall has its Back key; only a trial may leave the forced one.
             if isForced, billing?.isTrial == true {
                 Button("Not now") { app.leavePaywall() }
-                    .buttonStyle(.key(.plain, size: .big, fills: false))
+                    .buttonStyle(.pill(.plain, size: .big, fills: false))
                     .accessibilityIdentifier("paywall-later")
             }
             Button { Task { await buy() } } label: {
-                if isBusy { KeySpinner(size: 8) } else { Text("Subscribe for \(price(plan)) \(plan.period)") }
+                if isBusy { ButtonSpinner(size: 8) } else { Text("Subscribe for \(price(plan)) \(plan.period)") }
             }
-            .buttonStyle(.key(.sun, size: .big))
+            .buttonStyle(.pill(.main, size: .big))
             .disabled(isBusy)
             .accessibilityIdentifier("subscribe")
         }
@@ -62,9 +62,10 @@ struct PaywallScreen: View {
 
     /// The poster: the chosen plan's price on the shop sign.
     private var sign: some View {
-        HangingSign(top: "Everything in Skyclerk", big: price(plan),
-                    bottom: plan == .yearly ? saving.map { "A year · save \($0)%" } ?? "A year" : "A month")
-            .frame(maxWidth: .infinity)
+        VStack(alignment: .leading, spacing: 6) {
+            Figure(price(plan), style: Typography.moneyHuge)
+            Text(plan == .yearly ? saving.map { "A year · save \($0)%" } ?? "A year" : "A month").type(Typography.label).foregroundStyle(Theme.ink2)
+        }
     }
 
     private var pitch: some View {
@@ -73,7 +74,6 @@ struct PaywallScreen: View {
             Text(words.headline).type(Typography.headline).foregroundStyle(Theme.ink)
             Text(words.detail).type(Typography.body).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
         }
-        .textInset()
     }
 
     /// What the App Store requires beside a subscription: how it renews, restoring, and the two pages.
@@ -81,7 +81,7 @@ struct PaywallScreen: View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Charged to your Apple account. It renews every \(plan == .monthly ? "month" : "year") until you cancel in your Apple account settings.")
                 .type(Typography.small)
-                .foregroundStyle(Theme.mute)
+                .foregroundStyle(Theme.ink2)
                 .fixedSize(horizontal: false, vertical: true)
             Button("Restore purchases") { Task { await restore() } }
                 .buttonStyle(.link)
@@ -89,7 +89,6 @@ struct PaywallScreen: View {
                 .accessibilityIdentifier("restore")
             LegalLinks()
         }
-        .textInset()
     }
 
     /// The ways out for someone who does not want to pay.
@@ -99,7 +98,7 @@ struct PaywallScreen: View {
                 SectionLabel("Not for you?")
                 Text("Sign out and come back later, or cancel your account and delete its data.")
                     .type(Typography.small)
-                    .foregroundStyle(Theme.mute)
+                    .foregroundStyle(Theme.ink2)
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 10) { wayOutKeys }
                     VStack(alignment: .leading, spacing: 10) { wayOutKeys }
@@ -114,8 +113,8 @@ struct PaywallScreen: View {
     }
 
     @ViewBuilder private var wayOutKeys: some View {
-        Button("Log out") { app.logOut() }.buttonStyle(.key()).accessibilityIdentifier("logout")
-        Button("Cancel my account") { Task { await cancelAccount() } }.buttonStyle(.key()).accessibilityIdentifier("cancel-account")
+        Button("Log out") { app.logOut() }.buttonStyle(.pill()).accessibilityIdentifier("logout")
+        Button("Cancel my account") { Task { await cancelAccount() } }.buttonStyle(.pill()).accessibilityIdentifier("cancel-account")
     }
 
     /// The App Store's price for a plan.

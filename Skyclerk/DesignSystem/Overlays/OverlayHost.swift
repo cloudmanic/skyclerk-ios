@@ -45,17 +45,14 @@ struct ToastBar: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: "checkmark").font(.system(size: 13, weight: .black)).foregroundStyle(Theme.onSun)
-                .frame(width: 24, height: 24)
-                .background(Theme.sun, in: RoundedRectangle(cornerRadius: 7))
-                .accessibilityHidden(true)
-            Text(text).type(Typography.small).fontWeight(.semibold).foregroundStyle(.white)
+            PenSign(.tick, color: Theme.sun, size: 18)
+            Text(text).type(Typography.bodyStrong).foregroundStyle(.white)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 13)
         .frame(maxWidth: 520, alignment: .leading)
-        .inkBox(Theme.till, radius: Metrics.Radius.field, line: Theme.tillEdge)
-        .background { RoundedRectangle(cornerRadius: Metrics.Radius.field).fill(Theme.keyLine).offset(y: 3) }
+        .background(Theme.hero, in: RoundedRectangle(cornerRadius: 14))
+        .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.navEdge, lineWidth: 1) }
         .padding(.horizontal, Metrics.gutter)
         .padding(.top, 6)
         .allowsHitTesting(false)
@@ -64,34 +61,35 @@ struct ToastBar: View {
     }
 }
 
-/// The dark card with the spinner that covers the screen while something is saved or sent.
+/// The dark pill with the spinner that covers the screen while something is saved or sent.
 struct LoadingCard: View {
     var text: String
 
     var body: some View {
         HStack(spacing: 14) {
-            KeySpinner()
+            ButtonSpinner()
             Text(text).type(Typography.bodyStrong).foregroundStyle(.white)
         }
-        .padding(.horizontal, 22)
-        .frame(minHeight: 64)
-        .inkBox(Theme.till, line: Theme.tillEdge)
-        .background { RoundedRectangle(cornerRadius: Metrics.Radius.card).fill(Theme.keyLine).offset(y: 5) }
+        .padding(.horizontal, 24)
+        .frame(minHeight: 66)
+        .background(Theme.hero, in: Capsule())
+        .overlay { Capsule().strokeBorder(Theme.navEdge, lineWidth: 1) }
+        .environment(\.surface, .hero)
         .padding(32)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("loading")
     }
 }
 
-/// A message, a question or a prompt: a card in the middle with its keys along the bottom.
+/// A message, a question or a prompt: a sheet in the middle with its buttons along the bottom.
 struct DialogCard: View {
     @Bindable var model: AlertModel
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 22)
+        let shape = RoundedRectangle(cornerRadius: Metrics.Radius.sheet)
         VStack(alignment: .leading, spacing: 0) {
             Text(model.title)
-                .type(Typography.cardTitle)
+                .type(Typography.headline)
                 .foregroundStyle(Theme.ink)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("dialog-title")
@@ -103,7 +101,7 @@ struct DialogCard: View {
                     .accessibilityIdentifier("dialog-message")
             }
             if !model.fields.isEmpty {
-                VStack(spacing: 12) {
+                RuledStack {
                     ForEach(model.fields.indices, id: \.self) { index in
                         let field = model.fields[index]
                         TextEntryField(field.placeholder, text: $model.fields[index].text,
@@ -119,17 +117,16 @@ struct DialogCard: View {
                         if isMain, model.cancelIndex != index { Haptics.select() }
                         model.close(index)
                     }
-                    .buttonStyle(.key(isMain ? (model.isDestructive ? .danger : .sun) : .plain, fills: true))
+                    .buttonStyle(.pill(isMain ? (model.isDestructive ? .danger : .main) : .plain, fills: true))
                     .accessibilityIdentifier("dialog-button-\(index)")
                 }
             }
             .padding(.top, 20)
         }
-        .padding(20)
+        .padding(22)
         .frame(maxWidth: 380, alignment: .leading)
-        .background(Theme.card, in: shape)
-        .overlay { shape.strokeBorder(Theme.line, lineWidth: Metrics.Border.key) }
-        .background { shape.fill(Theme.keyLine).offset(y: 6) }
+        .background(Theme.paper, in: shape)
+        .overlay { shape.strokeBorder(Theme.navEdge.opacity(0.35), lineWidth: 1) }
         .padding(24)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
@@ -144,7 +141,7 @@ struct PickerCard: View {
     var body: some View {
         FloatingCard {
             VStack(alignment: .leading, spacing: 12) {
-                Text(model.title).type(Typography.cardTitle).foregroundStyle(Theme.ink).textInset()
+                Text(model.title).type(Typography.headline).foregroundStyle(Theme.ink)
                     .accessibilityAddTraits(.isHeader)
                 if model.showsSearch {
                     SearchField(text: $model.query, prompt: model.addNoun == nil ? "Search" : "Search or add new") {
@@ -166,14 +163,12 @@ struct PickerCard: View {
     /// The rows, scrolling when there are many.
     private var list: some View {
         ScrollView {
-            GroupCard {
+            RowGroup {
                 if model.offersAdd, let noun = model.addNoun {
                     Button { Task { await model.addTyped() } } label: {
                         ListRow("Add \(noun) “\(model.trimmedQuery)”") {
-                            if model.isAdding { KeySpinner(size: 7).frame(width: 26) } else {
-                                Image(systemName: "plus").font(.system(size: 14, weight: .black)).foregroundStyle(Theme.onSun)
-                                    .frame(width: 26, height: 26)
-                                    .inkBox(Theme.sun, radius: 7, line: Theme.keyLine)
+                            if model.isAdding { ButtonSpinner(size: 7).frame(width: 26) } else {
+                                AddDot(size: 26)
                             }
                         }
                     }
@@ -195,7 +190,7 @@ struct PickerCard: View {
                     .accessibilityAddTraits(isOn ? .isSelected : [])
                 }
                 if model.matches.isEmpty, !model.offersAdd {
-                    Text("Nothing matches.").type(Typography.small).foregroundStyle(Theme.mute)
+                    Text("Nothing matches.").type(Typography.small).foregroundStyle(Theme.ink2)
                         .frame(maxWidth: .infinity, minHeight: 54)
                 }
             }
@@ -209,11 +204,11 @@ struct PickerCard: View {
     private var keys: some View {
         HStack(spacing: 10) {
             Button("Cancel") { model.close(confirmed: false) }
-                .buttonStyle(.key(.plain, size: .big, fills: model.allowsMany ? false : true))
+                .buttonStyle(.pill(.plain, size: .big, fills: model.allowsMany ? false : true))
                 .accessibilityIdentifier("picker-cancel")
             if model.allowsMany {
                 Button(model.confirmTitle) { model.close(confirmed: true) }
-                    .buttonStyle(.key(.sun, size: .big))
+                    .buttonStyle(.pill(.main, size: .big))
                     .accessibilityIdentifier("picker-confirm")
             }
         }
@@ -227,18 +222,16 @@ struct DateCard: View {
     var body: some View {
         FloatingCard {
             VStack(alignment: .leading, spacing: 8) {
-                Text(model.title).type(Typography.cardTitle).foregroundStyle(Theme.ink).textInset()
+                Text(model.title).type(Typography.headline).foregroundStyle(Theme.ink)
                     .accessibilityAddTraits(.isHeader)
                 DatePicker("", selection: $model.date, displayedComponents: .date)
                     .datePickerStyle(.graphical)
                     .labelsHidden()
-                    .tint(Theme.ink)
-                    .padding(.horizontal, 6)
-                    .inkBox()
+                    .tint(Theme.pen)
                 HStack(spacing: 10) {
-                    Button("Cancel") { model.close(nil) }.buttonStyle(.key(.plain, size: .big, fills: false))
-                    Button("Today") { model.date = Date() }.buttonStyle(.key(.plain, size: .big, fills: false))
-                    Button("Choose") { model.close(model.date) }.buttonStyle(.key(.sun, size: .big))
+                    Button("Cancel") { model.close(nil) }.buttonStyle(.pill(.plain, size: .big, fills: false))
+                    Button("Today") { model.date = Date() }.buttonStyle(.pill(.plain, size: .big, fills: false))
+                    Button("Choose") { model.close(model.date) }.buttonStyle(.pill(.main, size: .big))
                         .accessibilityIdentifier("date-confirm")
                 }
                 .padding(.top, 6)

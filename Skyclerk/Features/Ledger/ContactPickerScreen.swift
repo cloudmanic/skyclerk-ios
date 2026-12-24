@@ -40,7 +40,7 @@ struct ContactPickerScreen: View {
             }
         } bottom: {
             Button(action: onAddNew) { Label("Add new contact", systemImage: "plus") }
-                .buttonStyle(.key(.sun, size: .big))
+                .buttonStyle(.pill(.main, size: .big))
                 .accessibilityIdentifier("contact-add")
         }
         .task { await load() }

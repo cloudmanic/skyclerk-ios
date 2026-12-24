@@ -26,7 +26,7 @@ struct SupportScreen: View {
                         VStack(alignment: .leading, spacing: 14) {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("What can we help with?").type(Typography.cardTitle).foregroundStyle(Theme.ink)
-                                Text("We answer by email.").type(Typography.small).foregroundStyle(Theme.mute)
+                                Text("We answer by email.").type(Typography.small).foregroundStyle(Theme.ink2)
                             }
                             NoteField("Message", text: $form.message, prompt: "What happened, and what did you expect?")
                             if let problem = problem(.message) { Text(problem).type(Typography.meta).foregroundStyle(Theme.red) }
@@ -37,7 +37,7 @@ struct SupportScreen: View {
                         }
                     }
                 }
-                GroupCard("Other ways") {
+                RowGroup("Other ways") {
                     NavRow("Help center", subtitle: "Guides and common questions", icon: "book") { openURL(AppConfig.Links.helpCenter) }
                     NavRow("Email us", subtitle: SupportForm.address, icon: "envelope") { openURL(form.mailLink) }
                     NavRow("Terms of service", icon: "doc.text") { openURL(AppConfig.Links.termsOfService) }
@@ -52,12 +52,12 @@ struct SupportScreen: View {
 
     /// The server's reason, with the way around it.
     private func refused(_ message: String) -> some View {
-        NoteCard {
+        Slip {
             VStack(alignment: .leading, spacing: 10) {
-                Stamp("Not sent", .red)
+                PenWord("Not sent", .red)
                 Text(message).type(Typography.body).foregroundStyle(Theme.ink)
-                Text("Your message is still here. You can also send it as an email.").type(Typography.small).foregroundStyle(Theme.mute)
-                Button { openURL(form.mailLink) } label: { Label("Send as email", systemImage: "envelope") }.buttonStyle(.key(.plain))
+                Text("Your message is still here. You can also send it as an email.").type(Typography.small).foregroundStyle(Theme.ink2)
+                Button { openURL(form.mailLink) } label: { Label("Send as email", systemImage: "envelope") }.buttonStyle(.pill(.plain))
                     .accessibilityIdentifier("send-as-email")
             }
         }

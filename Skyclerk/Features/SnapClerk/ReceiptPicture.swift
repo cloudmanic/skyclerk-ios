@@ -31,7 +31,7 @@ struct ReceiptPicture: View {
     }
 
     /// The line that says it is being read.
-    private var scan: some View { Theme.blue.frame(height: 3) }
+    private var scan: some View { Theme.pen.frame(height: 3) }
 }
 
 /// Keeps pictures by file, because their links are different after every reload.

@@ -7,97 +7,119 @@
 
 import SwiftUI
 
-/// The left column on wide windows: the business, the places and the three Add keys low down.
-/// The gap between the places and the keys is where later places go.
+/// The dark column on wide windows: the business, the places and the three ways to add low down.
+/// The gap between the places and the Add buttons is where later places go.
 struct Sidebar: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             business
-            VStack(spacing: 6) {
+            VStack(spacing: 0) {
                 ForEach(Place.allCases) { place in row(place) }
             }
-            .padding(.top, 22)
+            .padding(.top, 28)
             Spacer(minLength: 16)
-            addKeys
+            adders
+            if let user = app.user {
+                Text("\(user.firstName) \(user.lastName)").type(Typography.meta).foregroundStyle(Theme.navDim).lineLimit(1)
+                    .padding(.leading, 8)
+                    .padding(.top, 18)
+            }
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 18)
-        .padding(.bottom, 14)
+        .padding(.horizontal, 20)
+        .padding(.top, 26)
+        .padding(.bottom, 22)
         .frame(width: Metrics.sidebarWidth, alignment: .leading)
         .frame(maxHeight: .infinity)
-        .background(Theme.card.ignoresSafeArea())
-        .overlay(alignment: .trailing) { Theme.line.frame(width: Metrics.Border.card).ignoresSafeArea() }
+        .background(Theme.nav.ignoresSafeArea())
+        .overlay(alignment: .trailing) { Theme.navEdge.frame(width: 1).ignoresSafeArea() }
+        .environment(\.surface, .hero)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("sidebar")
     }
 
-    /// The business name. With several accounts it is a key that opens the switcher.
+    /// The business name. With several accounts it is a button that opens the switcher.
     @ViewBuilder private var business: some View {
         let name = app.activeAccount?.name ?? "Skyclerk"
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Skyclerk").type(Typography.labelSmall).foregroundStyle(Theme.mute).padding(.leading, 4)
-            if app.hasSeveralAccounts {
-                Button { Task { await app.pickAccount() } } label: {
+        if app.hasSeveralAccounts {
+            Button { Task { await app.pickAccount() } } label: {
+                VStack(alignment: .leading, spacing: 7) {
                     HStack(spacing: 8) {
-                        Text(name).lineLimit(1)
+                        Text(name).type(Typography.business).foregroundStyle(Theme.navInk).lineLimit(1)
                         Spacer(minLength: 0)
-                        Image(systemName: "chevron.up.chevron.down").font(.system(size: 13, weight: .bold))
+                        Image(systemName: "chevron.up.chevron.down").font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.navInk)
                     }
+                    Text("Switch account").type(Typography.meta.sized(12.5)).foregroundStyle(Theme.navDim)
                 }
-                .buttonStyle(.key(.plain, fills: true))
-                .accessibilityLabel("Account: \(name)")
-                .accessibilityHint("Switches account")
-                .accessibilityIdentifier("account-switcher")
-            } else {
-                Text(name)
-                    .type(Typography.name)
-                    .foregroundStyle(Theme.ink)
-                    .lineLimit(2)
-                    .padding(.leading, 4)
-                    .accessibilityIdentifier("account-name")
+                .padding(.horizontal, 12)
+                .padding(.vertical, 11)
+                .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Color.white.opacity(0.32), lineWidth: 1.5) }
+                .contentShape(Rectangle())
             }
+            .buttonStyle(PressDimStyle())
+            .accessibilityLabel("Account: \(name)")
+            .accessibilityHint("Switches account")
+            .accessibilityIdentifier("account-switcher")
+        } else {
+            Text(name)
+                .type(Typography.business.sized(21))
+                .foregroundStyle(Theme.navInk)
+                .lineLimit(2)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 6)
+                .accessibilityIdentifier("account-name")
         }
     }
 
-    /// One place. The open one is a sun key that stays down.
+    /// One place. The open one lies under a swipe of the highlighter.
     private func row(_ place: Place) -> some View {
         let isOn = app.router.place == place
-        let shape = RoundedRectangle(cornerRadius: Metrics.Radius.field)
         return Button { app.router.open(place) } label: {
-            HStack(spacing: 12) {
-                Image(systemName: place.icon).font(.system(size: 17, weight: .bold)).frame(width: 24)
-                Text(place.title).type(Typography.bodyStrong).fontWeight(isOn ? .heavy : .bold)
+            HStack(spacing: 13) {
+                PlaceGlyph(place: place).frame(width: 24, height: 24)
+                Text(place.title).type(Typography.bodyStrong.sized(16))
                 Spacer(minLength: 0)
             }
-            .foregroundStyle(isOn ? Theme.onSun : Theme.ink)
-            .padding(.horizontal, 12)
-            .frame(minHeight: 48)
-            .background(isOn ? Theme.sun : .clear, in: shape)
-            .overlay { shape.strokeBorder(isOn ? Theme.keyLine : .clear, lineWidth: Metrics.Border.card) }
-            .background { shape.fill(isOn ? Theme.keyLine : .clear).offset(y: 3) }
-            .padding(.bottom, 3)
+            .foregroundStyle(isOn ? Theme.onSun : Theme.navDim)
+            .padding(.horizontal, 10)
+            .frame(height: 50)
+            .background(alignment: .leading) {
+                if isOn {
+                    Swipe().fill(Theme.sun).frame(width: 150, height: 34).offset(x: -2).rotationEffect(.degrees(-1.2))
+                        .transition(.scale(scale: 0.4, anchor: .leading).combined(with: .opacity))
+                }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(PressDimStyle())
+        .motion(Motion.quick, value: isOn)
         .accessibilityAddTraits(isOn ? .isSelected : [])
         .accessibilityIdentifier("tab-\(place.rawValue)")
     }
 
-    /// The keys that the Add chooser holds on smaller windows.
-    private var addKeys: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            SectionLabel("Add").padding(.leading, 4)
-            Button { app.addEntry(.income) } label: { Label("Add income", systemImage: "plus") }
-                .buttonStyle(.key(.plain, fills: true))
-                .accessibilityIdentifier("add-income")
-            Button { app.addEntry(.expense) } label: { Label("Add expense", systemImage: "minus") }
-                .buttonStyle(.key(.plain, fills: true))
-                .accessibilityIdentifier("add-expense")
-            Button { app.snapReceipt() } label: { Label("Snap a receipt", systemImage: "camera") }
-                .buttonStyle(.key(.sun, fills: true))
-                .accessibilityIdentifier("snap-receipt")
+    /// What the Add chooser holds on smaller windows, each one tap away here.
+    private var adders: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            adder("Add income", icon: "plus", identifier: "add-income") { app.addEntry(.income) }
+            adder("Add expense", icon: "minus", identifier: "add-expense") { app.addEntry(.expense) }
+            adder("Snap a receipt", icon: "camera.fill", identifier: "snap-receipt") { app.snapReceipt() }
         }
+    }
+
+    /// One way to add: a small yellow dot with its sign, and the words beside it.
+    private func adder(_ title: String, icon: String, identifier: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Blob().fill(Theme.sun).frame(width: 36, height: 36)
+                    .overlay { Image(systemName: icon).font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.onSun) }
+                Text(title).type(Typography.buttonMain.sized(17)).foregroundStyle(Theme.navInk).lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .frame(height: 48)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressDimStyle())
+        .accessibilityIdentifier(identifier)
     }
 }

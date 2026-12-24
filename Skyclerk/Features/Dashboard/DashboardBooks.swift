@@ -11,8 +11,6 @@ import Foundation
 struct DashboardBooks: Equatable, Sendable {
     /// How many months the profit trend covers.
     static let trendLength = 13
-    /// How many months the income and expense bars cover.
-    static let recentLength = 5
     /// How many expense categories "Where it went" lists.
     static let topExpenseCount = 5
 
@@ -32,8 +30,6 @@ struct DashboardBooks: Equatable, Sendable {
     /// Whether the account has no entries at all, so the welcome stands in for the charts.
     var isFirstRun: Bool
 
-    /// The months the income and expense bars show.
-    var recent: [PeriodTotals] { Array(trend.suffix(Self.recentLength)) }
 
     /// The months to ask the server for: twelve months back for the trend, and on to the end of this year so the year's
     /// total agrees with the ledger's.
@@ -43,7 +39,7 @@ struct DashboardBooks: Equatable, Sendable {
         return ReportRange(start: start, end: yearRange(today: today, calendar: calendar).end)
     }
 
-    /// The whole of this year, which is what the sign and "Where it went" cover.
+    /// The whole of this year, which is what the headline and "Where it went" cover.
     static func yearRange(today: Date, calendar: Calendar = .current) -> ReportRange {
         guard let year = calendar.dateInterval(of: .year, for: today) else { return ReportRange(start: today, end: today) }
         return ReportRange(start: year.start, end: calendar.date(byAdding: .day, value: -1, to: year.end) ?? today)
@@ -66,23 +62,40 @@ struct DashboardBooks: Equatable, Sendable {
         isFirstRun = !hasEntries
     }
 
-    // MARK: The sign
+    // MARK: The headline
 
-    /// Whether the year is a loss so far, which turns the sign's figure red.
-    var isLoss: Bool { profit < 0 }
+    /// The stretch of time the headline adds up.
+    enum Span: String, CaseIterable, Sendable, Identifiable {
+        case month
+        case quarter
+        case year
 
-    /// The small line above the sign's figure.
-    var signTop: String { "\(year) profit & loss" }
+        var id: String { rawValue }
 
-    /// The sign's figure: the year's profit in whole units, with a minus for a loss.
-    func signBig(in account: Account?) -> String { Money.text(profit, in: account, sign: .minus, cents: false) }
+        /// The word in the chooser.
+        var title: String { rawValue.capitalized }
 
-    /// The small line under the sign's figure.
-    func signBottom(in account: Account?) -> String {
-        "In \(Money.text(income, in: account, sign: .none, cents: false)) · Out \(Money.text(expense, in: account, sign: .none, cents: false))"
+        /// How the headline ends.
+        var words: String { "this \(rawValue)." }
     }
 
-    // MARK: The line under the sign
+    /// Income, expenses (positive) and profit of the current month, quarter or year.
+    func totals(for span: Span) -> (income: Decimal, expense: Decimal, profit: Decimal) {
+        guard span != .year, let current = trend.last, let month = current.month else { return (income, expense, profit) }
+        let quarter = (month - 1) / 3
+        let months = span == .month ? [current] : trend.filter { $0.year == current.year && (($0.month ?? 0) - 1) / 3 == quarter }
+        return (months.map(\.income).reduce(0, +), -months.map(\.expense).reduce(0, +), months.map(\.profit).reduce(0, +))
+    }
+
+    /// How the headline starts: "You made", "You lost", or "You broke even" when there is nothing to show a figure for.
+    static func lead(profit: Decimal) -> String { profit > 0 ? "You made" : profit < 0 ? "You lost" : "You broke even" }
+
+    /// The whole headline in one sentence, as VoiceOver reads it: "You made $2,176.12 this year."
+    func headline(for span: Span, in account: Account?) -> String {
+        let profit = totals(for: span).profit
+        guard profit != 0 else { return "\(Self.lead(profit: profit)) \(span.words)" }
+        return "\(Self.lead(profit: profit)) \(Money.text(profit, in: account, sign: .none)) \(span.words)"
+    }
 
     /// One sentence about how this month is going, picked from what is most worth knowing.
     func insight(in account: Account?) -> String {

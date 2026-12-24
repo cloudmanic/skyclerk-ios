@@ -22,7 +22,6 @@ struct RegisterScreen: View {
             Text("Free for 15 days. No card needed.")
                 .type(Typography.body)
                 .foregroundStyle(Theme.ink2)
-                .textInset()
             PaperCard {
                 VStack(alignment: .leading, spacing: 14) {
                     SectionLabel("About you")
@@ -36,16 +35,16 @@ struct RegisterScreen: View {
                 VStack(alignment: .leading, spacing: 14) {
                     SectionLabel("Your business")
                     TextEntryField("Company name", text: $form.company, prompt: form.defaultCompany, kind: .name)
-                    Text("Optional. You can change it later.").type(Typography.meta).foregroundStyle(Theme.mute)
+                    Text("Optional. You can change it later.").type(Typography.meta).foregroundStyle(Theme.ink2)
                 }
             }
             TurnstileView(challenge: challenge)
             footer
         } bottom: {
             Button { Task { await submit() } } label: {
-                if isBusy { KeySpinner(size: 8) } else { Text("Create account") }
+                if isBusy { ButtonSpinner(size: 8) } else { Text("Create account") }
             }
-            .buttonStyle(.key(.sun, size: .big))
+            .buttonStyle(.pill(.main, size: .big))
             .disabled(isBusy)
             .accessibilityIdentifier("register-submit")
         }
@@ -66,14 +65,13 @@ struct RegisterScreen: View {
         VStack(alignment: .leading, spacing: 0) {
             Text("By creating an account you agree to our terms and privacy policy.")
                 .type(Typography.small)
-                .foregroundStyle(Theme.mute)
+                .foregroundStyle(Theme.ink2)
             LegalLinks()
             HStack(spacing: 6) {
-                Text("Have an account?").type(Typography.small).foregroundStyle(Theme.mute)
+                Text("Have an account?").type(Typography.small).foregroundStyle(Theme.ink2)
                 Button("Sign in", action: signIn).buttonStyle(.link).accessibilityIdentifier("register-login")
             }
         }
-        .textInset()
     }
 
     /// The message for a field, once the user has tried to send the form.

@@ -27,7 +27,7 @@ struct EntryFilesField: View {
             HStack(alignment: .firstTextBaseline) {
                 SectionLabel("Receipts & files")
                 Spacer(minLength: 8)
-                Text("Pictures and PDFs").type(Typography.meta).foregroundStyle(Theme.mute)
+                Text("Pictures and PDFs").type(Typography.meta).foregroundStyle(Theme.ink2)
             }
             if !files.items.isEmpty {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 92, maximum: 130), spacing: 10)], alignment: .leading, spacing: 10) {
@@ -78,7 +78,7 @@ struct EntryFilesField: View {
             }
             .padding(.vertical, 8)
         }
-        .buttonStyle(.key(fills: true))
+        .buttonStyle(.pill(fills: true))
         .accessibilityLabel("Add from \(title)")
         .accessibilityIdentifier("files-\(title.lowercased())")
     }
@@ -89,7 +89,7 @@ struct EntryFilesField: View {
             Text("\(Text(item.name).fontWeight(.bold)): \(reason)").type(Typography.meta).foregroundStyle(Theme.red)
             Spacer(minLength: 0)
             if files.canRetry(item.id) {
-                Button("Try again") { files.retry(item.id, upload: upload) }.buttonStyle(.key(size: .small)).fixedSize()
+                Button("Try again") { files.retry(item.id, upload: upload) }.buttonStyle(.pill(size: .small)).fixedSize()
             }
         }
     }
@@ -139,7 +139,7 @@ private struct FileTile: View {
                         .font(.system(size: 11, weight: .black))
                         .foregroundStyle(Theme.ink)
                         .frame(width: 26, height: 26)
-                        .inkBox(Theme.keyFace, radius: 8)
+                        .inkBox(Theme.sheet, radius: 8)
                         .padding(5)
                         .frame(width: Metrics.minTap, height: Metrics.minTap, alignment: .topTrailing)
                         .contentShape(Rectangle())
@@ -163,7 +163,7 @@ private struct FileTile: View {
         case let .sending(share): veil(share >= 1 ? "Processing" : "\(Int(share * 100))%", share: share)
         case .failed:
             RoundedRectangle(cornerRadius: Metrics.Radius.small).strokeBorder(Theme.red, lineWidth: Metrics.Border.key)
-                .overlay(alignment: .bottom) { Stamp("Not added", .red).background(Theme.card).padding(.bottom, 10) }
+                .overlay(alignment: .bottom) { PenWord("Not added", .red).background(Theme.sheet).padding(.bottom, 10) }
                 .allowsHitTesting(false)
         }
     }
@@ -172,13 +172,13 @@ private struct FileTile: View {
     private func veil(_ text: String, share: Double) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(text).type(Typography.meta).fontWeight(.bold).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
-            Theme.track.frame(height: 5).overlay(alignment: .leading) {
+            Theme.rule.frame(height: 5).overlay(alignment: .leading) {
                 GeometryReader { bar in Theme.sun.frame(width: bar.size.width * min(1, max(0.04, share))) }
             }
             .clipShape(Capsule())
         }
         .padding(8)
-        .background(Theme.till)
+        .background(Theme.hero)
         .frame(maxHeight: .infinity, alignment: .bottom)
         .clipShape(RoundedRectangle(cornerRadius: Metrics.Radius.small))
         .motion(Motion.quick, value: share)

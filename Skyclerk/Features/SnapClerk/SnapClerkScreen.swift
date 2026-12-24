@@ -30,7 +30,7 @@ struct SnapClerkScreen: View {
                     page
                 } bottom: {
                     Button { app.snapReceipt() } label: { Label("Snap a receipt", systemImage: "camera") }
-                        .buttonStyle(.key(.sun, size: .big))
+                        .buttonStyle(.pill(.main, size: .big))
                         .accessibilityIdentifier("snapclerk-snap")
                 }
             } else if store.receipts.isEmpty {
@@ -96,7 +96,6 @@ struct SnapClerkScreen: View {
             .type(Typography.body)
             .foregroundStyle(Theme.ink2)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .textInset()
     }
 
     /// The till's counter. The server counts by calendar month.
@@ -112,7 +111,7 @@ struct SnapClerkScreen: View {
         if store.receipts.isEmpty {
             if store.errorMessage == nil { LoadingState("Getting your receipts…") }
         } else {
-            GroupCard {
+            RowGroup {
                 ForEach(store.receipts) { receipt in
                     if layout.usesSidebar {
                         ReceiptRow(receipt: receipt, isSelected: receipt.id == selected?.id) { selectedID = receipt.id }
@@ -122,12 +121,11 @@ struct SnapClerkScreen: View {
                 }
             }
             if store.canLoadMore {
-                LoadMoreKey(isLoading: isLoadingMore) { Task { await loadMore() } }
+                LoadMoreButton(isLoading: isLoadingMore) { Task { await loadMore() } }
             } else {
                 Text("Processed receipts stay attached to their ledger entry.")
                     .type(Typography.small)
-                    .foregroundStyle(Theme.mute)
-                    .textInset()
+                    .foregroundStyle(Theme.ink2)
             }
         }
     }

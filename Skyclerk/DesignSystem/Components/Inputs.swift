@@ -7,10 +7,11 @@
 
 import SwiftUI
 
-/// A choice in `SegmentedKeys`.
+/// A choice in `WordTabs`.
 struct Segment<Value: Hashable>: Identifiable {
     var value: Value
     var label: String
+
     var id: Value { value }
 
     /// Creates a choice.
@@ -20,47 +21,77 @@ struct Segment<Value: Hashable>: Identifiable {
     }
 }
 
-/// A row of joined keys where one is chosen, e.g. All / Income / Expense.
-struct SegmentedKeys<Value: Hashable>: View {
+/// A row of words where one is chosen, e.g. All / Income / Expenses.
+struct WordTabs<Value: Hashable>: View {
+    /// How the chosen word is shown.
+    enum Style: Sendable {
+        /// Heavy serif words, the chosen one under the highlighter. For filters on the page.
+        case marker
+        /// Plain words, the chosen one circled in pen. For the period in a hero.
+        case loop
+        /// Serif words, the chosen one circled in pen. For the kind of an entry in a hero.
+        case bigLoop
+    }
+
     @Binding var selection: Value
     var segments: [Segment<Value>]
-    /// Whether the segments share all the width offered.
+    var style: Style
+    /// Whether the words share all the width offered.
     var fills: Bool
 
+    @Environment(\.surface) private var surface
+
     /// Creates the control.
-    init(selection: Binding<Value>, segments: [Segment<Value>], fills: Bool = false) {
+    init(selection: Binding<Value>, segments: [Segment<Value>], style: Style = .marker, fills: Bool = false) {
         _selection = selection
         self.segments = segments
+        self.style = style
         self.fills = fills
     }
 
     var body: some View {
-        HStack(spacing: 0) {
-            ForEach(Array(segments.enumerated()), id: \.element.id) { index, segment in
-                if index > 0 { Theme.line.frame(width: Metrics.Border.card) }
+        HStack(spacing: style == .marker ? 6 : 2) {
+            ForEach(segments) { segment in
                 let isOn = segment.value == selection
                 Button {
                     guard !isOn else { return }
                     selection = segment.value
                     Haptics.select()
                 } label: {
-                    Text(segment.label)
-                        .type(Typography.smallStrong.sized(14))
+                    word(segment.label, isOn: isOn)
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
-                        .foregroundStyle(isOn ? Theme.onInk : Theme.ink)
-                        .padding(.horizontal, 12)
-                        .frame(minWidth: 48, maxWidth: fills ? .infinity : nil, minHeight: 48)
-                        .background(isOn ? Theme.inkFace : Theme.card)
+                        .frame(maxWidth: fills ? .infinity : nil, minHeight: Metrics.minTap)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressDimStyle())
                 .accessibilityAddTraits(isOn ? .isSelected : [])
             }
         }
+        // The first word starts at the text edge, not its padding.
+        .padding(.leading, fills ? 0 : style == .marker ? -8 : -13)
         .fixedSize(horizontal: !fills, vertical: true)
-        .inkBox(radius: Metrics.Radius.field)
         .motion(Motion.quick, value: selection)
+    }
+
+    /// One word in its style, with its mark when it is the chosen one.
+    @ViewBuilder private func word(_ label: String, isOn: Bool) -> some View {
+        switch style {
+        case .marker:
+            Text(label).type(Typography.choice).foregroundStyle(isOn ? Theme.onSun : surface.ink2)
+                .marked(isOn: isOn, outset: 6)
+                .padding(.horizontal, 8)
+        case .loop:
+            Text(label).type(Typography.bodyStrong).foregroundStyle(surface.ink)
+                .padding(.horizontal, 13)
+                .frame(height: 30)
+                .looped(isOn)
+        case .bigLoop:
+            Text(label).type(Typography.choice.sized(22).weighted(isOn ? 800 : 600)).foregroundStyle(surface.ink)
+                .padding(.horizontal, 13)
+                .frame(height: 40)
+                .looped(isOn, weight: 1)
+        }
     }
 }
 
@@ -71,6 +102,7 @@ struct SearchField: View {
     var onSubmit: () -> Void
 
     @FocusState private var isFocused: Bool
+    @Environment(\.surface) private var surface
 
     /// Creates a search box.
     init(text: Binding<String>, prompt: String = "Search", onSubmit: @escaping () -> Void = {}) {
@@ -80,15 +112,15 @@ struct SearchField: View {
     }
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 10) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 17, weight: .bold))
-                .foregroundStyle(Theme.ink)
+                .foregroundStyle(surface.fieldInk)
                 .accessibilityHidden(true)
-            TextField("", text: $text, prompt: Text(prompt).foregroundStyle(Theme.mute))
-                .type(Typography.field.sized(15))
-                .foregroundStyle(Theme.ink)
-                .tint(Theme.ink)
+            TextField("", text: $text, prompt: Text(prompt).foregroundStyle(surface.fieldInk.opacity(0.8)))
+                .type(Typography.body)
+                .foregroundStyle(surface.fieldInk)
+                .tint(Theme.pen)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .submitLabel(.search)
@@ -102,7 +134,7 @@ struct SearchField: View {
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(Theme.mute)
+                        .foregroundStyle(surface.fieldInk.opacity(0.7))
                         .frame(width: 36, height: Metrics.minTap)
                         .contentShape(Rectangle())
                 }
@@ -110,47 +142,55 @@ struct SearchField: View {
                 .accessibilityLabel("Clear search")
             }
         }
-        .padding(.leading, 12)
-        .padding(.trailing, text.isEmpty ? 12 : 2)
-        .frame(minHeight: 48)
-        .fieldBox(isFocused: isFocused)
+        .padding(.leading, 14)
+        .padding(.trailing, text.isEmpty ? 14 : 2)
+        .frame(minHeight: 46)
+        .background(surface.field)
+        .overlay { Rectangle().strokeBorder(isFocused ? Theme.pen : surface == .paper ? Theme.rule : .clear, lineWidth: isFocused ? 2 : 1) }
         .contentShape(Rectangle())
         .onTapGesture { isFocused = true }
+        .motion(Motion.quick, value: isFocused)
     }
 }
 
-extension View {
-    /// The bordered box of a field. A focused field stands on a sun shadow.
-    func fieldBox(isFocused: Bool = false, hasError: Bool = false) -> some View {
-        let shape = RoundedRectangle(cornerRadius: Metrics.Radius.field)
-        return background(Theme.card, in: shape)
-            .overlay { shape.strokeBorder(hasError ? Theme.red : isFocused ? Theme.keyLine : Theme.line, lineWidth: Metrics.Border.card) }
-            .background { shape.fill(isFocused ? Theme.sun : .clear).offset(y: 3) }
-            .motion(Motion.quick, value: isFocused)
-    }
-}
-
-/// A field with its small label above and an optional problem below.
+/// A field as a line of a paper form: its quiet italic label in front, the value after it and an optional problem below.
+/// Put fields in a `RuledStack`, which draws the line under each.
 struct FieldRow<Content: View>: View {
     var label: String
     var problem: String?
+    /// Draws the pen line under the field that is being typed in.
+    var isFocused: Bool
     @ViewBuilder var content: Content
 
     /// Creates a labelled field.
-    init(_ label: String, problem: String? = nil, @ViewBuilder content: () -> Content) {
+    init(_ label: String, problem: String? = nil, isFocused: Bool = false, @ViewBuilder content: () -> Content) {
         self.label = label
         self.problem = problem
+        self.isFocused = isFocused
         self.content = content()
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(label).type(Typography.labelSmall).foregroundStyle(Theme.mute).padding(.leading, 2).accessibilityHidden(true)
-            content
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .center, spacing: 10) {
+                Text(label).type(Typography.label).foregroundStyle(problem == nil ? Theme.ink2 : Theme.red)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
+                    .frame(width: Metrics.labelWidth - 10, alignment: .leading)
+                    .accessibilityHidden(true)
+                content.frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(minHeight: 56)
             if let problem {
-                Text(problem).type(Typography.meta).foregroundStyle(Theme.red).padding(.leading, 2)
+                Text(problem).type(Typography.meta).foregroundStyle(Theme.red)
+                    .padding(.leading, Metrics.labelWidth)
+                    .padding(.bottom, 9)
             }
         }
+        .overlay(alignment: .bottom) {
+            (isFocused ? Theme.pen : problem != nil ? Theme.red : .clear).frame(height: 2).offset(y: 1).accessibilityHidden(true)
+        }
+        .motion(Motion.quick, value: isFocused)
     }
 }
 
@@ -185,20 +225,20 @@ struct TextEntryField: View {
     }
 
     var body: some View {
-        FieldRow(label, problem: problem) {
+        FieldRow(label, problem: problem, isFocused: isFocused) {
             HStack(spacing: 4) {
                 input
                     .type(Typography.field)
                     .foregroundStyle(Theme.ink)
-                    .tint(Theme.ink)
+                    .tint(Theme.pen)
                     .focused($isFocused)
                     .accessibilityLabel(label)
                     .accessibilityIdentifier(label)
                 if isSecret {
                     Button { showsPassword.toggle() } label: {
                         Image(systemName: showsPassword ? "eye.slash" : "eye")
-                            .font(.system(size: 16, weight: .bold))
-                            .foregroundStyle(Theme.mute)
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(Theme.ink2)
                             .frame(width: Metrics.minTap, height: Metrics.minTap)
                             .contentShape(Rectangle())
                     }
@@ -206,10 +246,7 @@ struct TextEntryField: View {
                     .accessibilityLabel(showsPassword ? "Hide password" : "Show password")
                 }
             }
-            .padding(.leading, 14)
-            .padding(.trailing, isSecret ? 2 : 14)
             .frame(minHeight: 52)
-            .fieldBox(isFocused: isFocused, hasError: problem != nil)
             .contentShape(Rectangle())
             .onTapGesture { isFocused = true }
         }
@@ -219,7 +256,7 @@ struct TextEntryField: View {
 
     /// The system field for this kind. A hidden password uses the secure one, so iOS never shows or suggests it.
     @ViewBuilder private var input: some View {
-        let hint = Text(prompt).foregroundStyle(Theme.mute)
+        let hint = Text(prompt).font(Typography.body.font(.large)).foregroundStyle(Theme.ink2)
         switch kind {
         case .password, .newPassword:
             Group {
@@ -244,7 +281,7 @@ struct TextEntryField: View {
     }
 }
 
-/// The amount of an entry: big, monospaced, with the sign the entry will get.
+/// The amount of an entry as a line of a form, with the sign the entry will get. A hero uses `FigureField` instead.
 struct AmountField: View {
     var label: String
     @Binding var text: String
@@ -264,21 +301,19 @@ struct AmountField: View {
     }
 
     var body: some View {
-        FieldRow(label, problem: problem) {
+        FieldRow(label, problem: problem, isFocused: isFocused) {
             HStack(spacing: 2) {
-                Text(prefix).foregroundStyle(kind == .income ? Theme.green : Theme.ink).accessibilityHidden(true)
-                TextField("", text: $text, prompt: Text("0.00").foregroundStyle(Theme.mute))
+                Text(prefix).accessibilityHidden(true)
+                TextField("", text: $text, prompt: Text("0.00").foregroundStyle(Theme.ink2))
                     .keyboardType(.decimalPad)
-                    .foregroundStyle(kind == .income ? Theme.green : Theme.ink)
-                    .tint(Theme.ink)
+                    .tint(Theme.pen)
                     .focused($isFocused)
                     .accessibilityLabel(label)
                     .accessibilityIdentifier(label)
             }
             .type(Typography.moneyBig.sized(28))
-            .padding(.horizontal, 14)
-            .frame(minHeight: 64)
-            .fieldBox(isFocused: isFocused, hasError: problem != nil)
+            .foregroundStyle(kind == .income ? Theme.green : kind == .expense ? Theme.red : Theme.ink)
+            .frame(minHeight: 60)
             .contentShape(Rectangle())
             .onTapGesture { isFocused = true }
         }
@@ -311,18 +346,16 @@ struct NoteField: View {
     }
 
     var body: some View {
-        FieldRow(label) {
-            TextField("", text: $text, prompt: Text(prompt).foregroundStyle(Theme.mute), axis: .vertical)
-                .lineLimit(3...8)
-                .type(Typography.field.sized(15))
+        FieldRow(label, isFocused: isFocused) {
+            TextField("", text: $text, prompt: Text(prompt).font(Typography.body.font(.large)).foregroundStyle(Theme.ink2), axis: .vertical)
+                .lineLimit(1...8)
+                .type(Typography.field)
                 .foregroundStyle(Theme.ink)
-                .tint(Theme.ink)
+                .tint(Theme.pen)
                 .focused($isFocused)
                 .accessibilityLabel(label)
                 .accessibilityIdentifier(label)
-                .padding(14)
-                .frame(minHeight: 92, alignment: .topLeading)
-                .fieldBox(isFocused: isFocused)
+                .padding(.vertical, 16)
                 .contentShape(Rectangle())
                 .onTapGesture { isFocused = true }
         }
@@ -338,8 +371,8 @@ struct PickerRow: View {
     var problem: String?
     var action: () -> Void
 
-    /// Creates a picker field. A nil or empty value shows the placeholder.
-    init(_ label: String, value: String?, placeholder: String = "Choose", icon: String = "chevron.up.chevron.down",
+    /// Creates a picker field. A nil or empty value shows the placeholder, written as a link.
+    init(_ label: String, value: String?, placeholder: String = "Choose", icon: String = "chevron.right",
          problem: String? = nil, action: @escaping () -> Void) {
         self.label = label
         self.value = value
@@ -350,27 +383,24 @@ struct PickerRow: View {
     }
 
     var body: some View {
-        FieldRow(label, problem: problem) {
-            Button(action: action) {
+        Button(action: action) {
+            FieldRow(label, problem: problem) {
                 HStack(spacing: 8) {
                     let hasValue = value?.isEmpty == false
                     Text(hasValue ? value ?? "" : placeholder)
-                        .type(Typography.field)
-                        .foregroundStyle(hasValue ? Theme.ink : Theme.mute)
+                        .type(hasValue ? Typography.field : Typography.bodyStrong)
+                        .foregroundStyle(hasValue ? Theme.ink : Theme.pen)
                         .lineLimit(1)
                     Spacer(minLength: 0)
-                    Image(systemName: icon).font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.ink)
+                    Image(systemName: icon).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.ink2)
                 }
-                .padding(.horizontal, 14)
-                .frame(minHeight: 52)
-                .fieldBox(hasError: problem != nil)
-                .contentShape(Rectangle())
             }
-            .buttonStyle(PressDimStyle())
-            .accessibilityLabel(label)
-            .accessibilityValue(value ?? "")
-            .accessibilityIdentifier(label)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(PressDimStyle())
+        .accessibilityLabel(label)
+        .accessibilityValue(value ?? "")
+        .accessibilityIdentifier(label)
     }
 }
 
@@ -388,11 +418,11 @@ struct DateRow: View {
     }
 
     var body: some View {
-        PickerRow(label, value: date.formatted(.dateTime.month(.abbreviated).day().year()), icon: "calendar", action: action)
+        PickerRow(label, value: date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().year()), action: action)
     }
 }
 
-/// A switch with its label, in the look: a bordered track and a square knob that turns sun when on.
+/// A setting that is on or off, with its label: a box that gets a pen tick.
 struct ToggleRow: View {
     var label: String
     var detail: String?
@@ -411,14 +441,14 @@ struct ToggleRow: View {
             Haptics.select()
         } label: {
             HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 3) {
                     Text(label).type(Typography.bodyStrong).foregroundStyle(Theme.ink)
-                    if let detail { Text(detail).type(Typography.meta).foregroundStyle(Theme.mute) }
+                    if let detail { Text(detail).type(Typography.meta).foregroundStyle(Theme.ink2) }
                 }
                 Spacer(minLength: 8)
-                track
+                CheckMark(isOn: isOn)
             }
-            .frame(minHeight: Metrics.minTap)
+            .frame(minHeight: 52)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -427,24 +457,9 @@ struct ToggleRow: View {
         .accessibilityValue(isOn ? "On" : "Off")
         .accessibilityAddTraits(.isButton)
     }
-
-    /// The track and its knob.
-    private var track: some View {
-        RoundedRectangle(cornerRadius: 10)
-            .fill(isOn ? Theme.sun : Theme.card)
-            .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(isOn ? Theme.keyLine : Theme.line, lineWidth: Metrics.Border.card) }
-            .frame(width: 54, height: 32)
-            .overlay(alignment: isOn ? .trailing : .leading) {
-                RoundedRectangle(cornerRadius: 6)
-                    .fill(isOn ? Theme.onSun : Theme.mute)
-                    .frame(width: 20, height: 20)
-                    .padding(.horizontal, 6)
-            }
-            .motion(Motion.quick, value: isOn)
-    }
 }
 
-/// A tick box with its label. Also the mark inside multi-choice pickers.
+/// A tick box with its label.
 struct CheckboxRow: View {
     var label: String
     @Binding var isOn: Bool
@@ -473,33 +488,24 @@ struct CheckboxRow: View {
     }
 }
 
-/// The box of a tick box, or the dot of a single choice.
+/// The box of a tick box, or the ring of a single choice. The tick is made in pen and runs over the edge.
 struct CheckMark: View {
     var isOn: Bool
     /// Round for "one of these", square for "any of these".
     var isRound = false
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: isRound ? 13 : 7)
+        let shape = RoundedRectangle(cornerRadius: isRound ? 12 : 3)
         shape
-            .fill(isOn ? Theme.sun : Theme.card)
-            .overlay { shape.strokeBorder(isOn ? Theme.keyLine : Theme.line, lineWidth: Metrics.Border.card) }
-            .frame(width: 26, height: 26)
+            .strokeBorder(Theme.rule2.opacity(isOn ? 1 : 0.55), lineWidth: Metrics.Border.button)
+            .frame(width: 24, height: 24)
             .overlay {
                 if isOn {
-                    Image(systemName: "checkmark").font(.system(size: 13, weight: .black)).foregroundStyle(Theme.onSun)
-                        .transition(.scale(scale: 0.4).combined(with: .opacity))
+                    PenSign(.tick, size: 26).offset(x: 3, y: -4)
+                        .transition(.scale(scale: 0.4, anchor: .bottomLeading).combined(with: .opacity))
                 }
             }
             .motion(Motion.stamp, value: isOn)
             .accessibilityHidden(true)
-    }
-}
-
-/// Dims what is pressed. For rows and fields that act as buttons but are not keys.
-struct PressDimStyle: ButtonStyle {
-    /// Draws the label, dimmed while pressed.
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label.opacity(configuration.isPressed ? 0.6 : 1)
     }
 }

@@ -8,7 +8,7 @@
 import SwiftUI
 
 /// The paper that sheets, pickers and the date picker sit on. On a narrow window it rises from the bottom edge;
-/// on a wider one it is a card in the middle, standing on a hard shadow.
+/// on a wider one it lies in the middle.
 struct FloatingCard<Content: View>: View {
     /// How much of the screen a card takes.
     enum Height: Sendable {
@@ -33,7 +33,7 @@ struct FloatingCard<Content: View>: View {
         if layout == .compact { docked } else { centred }
     }
 
-    /// The card fixed to the bottom edge. Its paper runs on below the screen, so no bottom border shows.
+    /// The card fixed to the bottom edge. Its paper runs on below the screen.
     private var docked: some View {
         let shape = UnevenRoundedRectangle(topLeadingRadius: Metrics.Radius.sheet, topTrailingRadius: Metrics.Radius.sheet)
         return VStack(spacing: 0) {
@@ -42,11 +42,7 @@ struct FloatingCard<Content: View>: View {
                 .frame(maxWidth: .infinity, maxHeight: height == .tall ? .infinity : nil)
                 .clipShape(shape)
                 .background {
-                    shape.fill(Theme.paper)
-                        .overlay { shape.strokeBorder(Theme.line, lineWidth: Metrics.Border.key) }
-                        .padding(.bottom, -80)
-                        .padding(.horizontal, -Metrics.Border.key)
-                        .ignoresSafeArea(edges: [.bottom, .horizontal])
+                    shape.fill(Theme.paper).padding(.bottom, -80).ignoresSafeArea(edges: [.bottom, .horizontal])
                 }
         }
         .transition(.move(edge: .bottom))
@@ -59,8 +55,8 @@ struct FloatingCard<Content: View>: View {
             .frame(maxWidth: 560, maxHeight: height == .tall ? 780 : nil)
             .background(Theme.paper)
             .clipShape(shape)
-            .overlay { shape.strokeBorder(Theme.line, lineWidth: Metrics.Border.key) }
-            .background { shape.fill(Theme.keyLine).offset(y: 8) }
+            // The edge only shows in the dark, where the paper and the veil are close in tone.
+            .overlay { shape.strokeBorder(Theme.navEdge.opacity(0.35), lineWidth: 1) }
             .padding(28)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .transition(.scale(scale: 0.94).combined(with: .opacity))

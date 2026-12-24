@@ -44,9 +44,9 @@ struct BillingScreen: View {
 
     /// What went wrong, in place of the dark card.
     private func troubleCard(_ trouble: (title: String, text: String), isEnded: Bool) -> some View {
-        NoteCard {
+        Slip {
             VStack(alignment: .leading, spacing: 10) {
-                Stamp(isEnded ? "Ended" : "Payment due", .red)
+                PenWord(isEnded ? "Ended" : "Payment due", .red)
                 Text(trouble.title).type(Typography.headline).foregroundStyle(Theme.ink)
                 Text(trouble.text).type(Typography.body).foregroundStyle(Theme.ink2)
             }
@@ -67,13 +67,13 @@ struct BillingScreen: View {
                         InfoRow("Next payment") {
                             VStack(alignment: .trailing, spacing: 2) {
                                 if let price = summary.cardPrice { MoneyText(price, sign: .none, tone: .inherit).foregroundStyle(Theme.ink) }
-                                Text(MoreDate.day(date)).type(Typography.meta).foregroundStyle(Theme.mute)
+                                Text(MoreDate.day(date)).type(Typography.meta).foregroundStyle(Theme.ink2)
                             }
                             .padding(.vertical, 6)
                         }
                     }
                     Text("The card and the plan are changed on the web, not in the app.")
-                        .type(Typography.small).foregroundStyle(Theme.mute).padding(.top, 6)
+                        .type(Typography.small).foregroundStyle(Theme.ink2).padding(.top, 6)
                 }
             }
         case .apple:
@@ -89,10 +89,10 @@ struct BillingScreen: View {
 
     /// The trial and every payment. It has its own loading and error, so a slow history does not hold up the rest.
     private var historyCard: some View {
-        GroupCard("History") {
+        RowGroup("History") {
             LoadedContent(history, loading: "Loading the history…", retry: loadHistory) { rows in
                 if rows.isEmpty {
-                    Text("Nothing here yet.").type(Typography.small).foregroundStyle(Theme.mute).frame(maxWidth: .infinity, minHeight: 54)
+                    Text("Nothing here yet.").type(Typography.small).foregroundStyle(Theme.ink2).frame(maxWidth: .infinity, minHeight: 54)
                 } else {
                     VStack(spacing: 0) {
                         ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
@@ -110,7 +110,7 @@ struct BillingScreen: View {
         let method = row.paymentMethod.isEmpty ? "" : " · \(row.paymentMethod)"
         return VStack(alignment: .leading, spacing: 0) {
             ListRow(row.transaction, subtitle: MoreDate.day(row.date) + method) { EmptyView() } trailing: {
-                if row.amount == 0 { Text("Free").type(Typography.smallStrong).foregroundStyle(Theme.mute) } else {
+                if row.amount == 0 { Text("Free").type(Typography.smallStrong).foregroundStyle(Theme.ink2) } else {
                     MoneyText(row.amount, sign: .negative, tone: .inherit).foregroundStyle(Theme.ink)
                 }
             }
@@ -127,15 +127,15 @@ struct BillingScreen: View {
         switch summary.action {
         case .paywall:
             Button(summary.trouble == nil ? "Upgrade" : "See the plans") { app.router.push(.paywall) }
-                .buttonStyle(.key(.sun, size: .big))
+                .buttonStyle(.pill(.main, size: .big))
                 .accessibilityIdentifier("upgrade")
         case .manageApple:
             Button("Manage subscription") { showsAppleSheet = true }
-                .buttonStyle(.key(.sun, size: .big))
+                .buttonStyle(.pill(.main, size: .big))
                 .accessibilityIdentifier("manage-subscription")
         case .web:
             Button { openURL(AppConfig.Links.webBilling) } label: { Label("Open billing on the web", systemImage: "arrow.up.right") }
-                .buttonStyle(.key(summary.trouble == nil ? .plain : .sun, size: .big))
+                .buttonStyle(.pill(summary.trouble == nil ? .plain : .main, size: .big))
                 .accessibilityIdentifier("web-billing")
         }
     }
@@ -181,7 +181,7 @@ private struct BillingTill: View {
             Text(days == 0 ? "days left. It ends today." : days == 1 ? "day left" : "days left").type(Typography.name)
         }
         GeometryReader { bar in
-            Capsule().fill(Theme.track)
+            Capsule().fill(Theme.rule)
             Capsule().fill(Theme.sun).frame(width: max(8, bar.size.width * min(1, CGFloat(days) / CGFloat(BillingSummary.trialLength))))
         }
         .frame(height: 8)
@@ -196,7 +196,7 @@ private struct BillingTill: View {
         HStack {
             SectionLabel("Your plan")
             Spacer(minLength: 8)
-            if summary.state == .active { Stamp("Active", .green) }
+            if summary.state == .active { PenWord("Active", .green) }
         }
         Text(summary.planName).type(Typography.title).foregroundStyle(Theme.sun)
         if let price { Text(price).type(Typography.body) }

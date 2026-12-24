@@ -36,7 +36,7 @@ struct CategoriesLabelsScreen: View {
     /// One of the three groups with its Add row.
     private func group(_ group: SortingGroup, _ lists: SortingLists) -> some View {
         let items = lists.items(in: group)
-        return GroupCard(group.title, detail: "\(items.count)") {
+        return RowGroup(group.title, detail: "\(items.count)") {
             ForEach(items) { row($0) }
             AddRow("Add \(group == .labels ? "a" : "an") \(group.noun)") { await add(to: group) }
         }
@@ -54,9 +54,9 @@ struct CategoriesLabelsScreen: View {
             .accessibilityHint("Changes the name")
             .accessibilityIdentifier(item.name)
             if item.canDelete {
-                RowIcon("trash", label: "Delete \(item.name)", color: Theme.red) { await delete(item) }
+                RowAction("trash", label: "Delete \(item.name)", color: Theme.red) { await delete(item) }
             } else {
-                RowIcon("lock", label: "\(item.name) is in use", color: Theme.mute) { await explain(item) }
+                RowAction("lock", label: "\(item.name) is in use", color: Theme.ink2) { await explain(item) }
             }
         }
         .padding(.trailing, 6)

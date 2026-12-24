@@ -59,6 +59,11 @@ targets:
         # A plain paper screen in light or dark, so the first frame matches the app.
         UILaunchScreen:
           UIColorName: Paper
+        # The headline and handwriting faces in Skyclerk/Resources/Fonts.
+        UIAppFonts:
+          - Fraunces.ttf
+          - Fraunces-Italic.ttf
+          - Caveat.ttf
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft

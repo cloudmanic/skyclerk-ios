@@ -24,7 +24,7 @@ struct ActivityScreen: View {
                         .accessibilityIdentifier("activity-empty")
                 } else {
                     ForEach(ActivityDay.days(model.items)) { day in
-                        GroupCard(day.title(), detail: day.detail(), tone: day.isToday() ? .current : .past) {
+                        RowGroup(day.title(), detail: day.detail(), tone: day.isToday() ? .current : .past) {
                             ForEach(day.items) { ActivityRow(activity: $0) }
                         }
                     }
@@ -47,13 +47,13 @@ struct ActivityScreen: View {
             Text(text)
                 .type(Typography.small)
                 .fontWeight(.semibold)
-                .foregroundStyle(Theme.mute)
+                .foregroundStyle(Theme.ink2)
                 .frame(maxWidth: .infinity)
                 .padding(.top, 2)
                 .accessibilityIdentifier("activity-range")
         }
         if model.canLoadMore {
-            LoadMoreKey(isLoading: model.isLoadingMore) { Task { await model.loadMore(from: app) } }
+            LoadMoreButton(isLoading: model.isLoadingMore) { Task { await model.loadMore(from: app) } }
         }
     }
 }

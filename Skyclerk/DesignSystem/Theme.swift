@@ -8,70 +8,89 @@
 import SwiftUI
 import UIKit
 
-/// Every colour of the "Closing Time" look, each with its light and dark value. Screens never write a hex value.
+/// Every colour of the "Marked Up" look, each with its light and dark value. Screens never write a hex value.
 enum Theme {
-    /// The screen behind everything.
+    /// The page behind everything.
     static let paper = Color(light: 0xF4F3EF, dark: 0x1B2125)
-    /// The face of cards, fields and the bottom bar.
-    static let card = Color(light: 0xFFFFFF, dark: 0x272F32)
+    /// A sheet lying on the page: fields, file tiles, the open row of a table.
+    static let sheet = Color(light: 0xFFFFFF, dark: 0x272F32)
+    /// A quiet grey field, for something that is not there yet.
+    static let panel = Color(light: 0xE8E7E3, dark: 0x333E41)
     /// Main text.
     static let ink = Color(light: 0x272F32, dark: 0xF4F3EF)
-    /// Running text that is a step quieter than ink.
-    static let ink2 = Color(light: 0x333E41, dark: 0xDFE3E4)
-    /// Secondary text. Still passes 4.5:1 on paper and on cards.
-    static let mute = Color(light: 0x4B4B4B, dark: 0xC3CACC)
-    /// Borders of cards, fields and chips. Pale in the dark, where an ink line would vanish.
-    static let line = Color(light: 0x272F32, dark: 0x6B797E)
-    /// Borders and hard shadows of keys and of anything sun yellow. Darker than the background in both modes.
-    static let keyLine = Color(light: 0x272F32, dark: 0x0D1113)
+    /// Secondary text. Still passes 4.5:1 on the page and on sheets.
+    static let ink2 = Color(light: 0x4B4B4B, dark: 0xC3CBCD)
     /// The thin rule between rows.
-    static let hairline = Color(light: 0xDCDCDB, dark: 0x3D494D)
+    static let rule = Color(light: 0x272F32, dark: 0xF4F3EF).opacity(0.16)
+    /// The firm rule that opens a list, and the outline of a plain button.
+    static let rule2 = Color(light: 0x272F32, dark: 0xF4F3EF)
     /// Dashed outlines of things that are not there yet.
-    static let dashed = Color(light: 0x898989, dark: 0x6B797E)
+    static let dashed = Color(light: 0x4B4B4B, dark: 0xC3CBCD)
 
-    /// The one loud colour: the main action, the current thing, the sign.
+    /// The dark field at the top of a screen. It is slate in both modes.
+    static let hero = Color(hex: 0x272F32)
+    /// Text on the hero.
+    static let heroInk = Color.white
+    /// Quieter text on the hero.
+    static let heroInk2 = Color(hex: 0xDFE4E5)
+    /// Pen marks and notes on the hero.
+    static let heroPen = Color(hex: 0x91C2DB)
+    /// Money that came in, on the hero.
+    static let heroIn = Color(hex: 0x9BBC7F)
+    /// Money that went out, on the hero.
+    static let heroOut = Color(hex: 0xE59A90)
+    /// A field on the hero, such as the search box.
+    static let heroField = Color(light: 0xFFFFFF, dark: 0x1B2125)
+    /// Text in a field on the hero.
+    static let heroFieldInk = Color(light: 0x272F32, dark: 0xF4F3EF)
+
+    /// The blue pen: notes, loops, arrows and links.
+    static let pen = Color(light: 0x2E6EA5, dark: 0x91C2DB)
+    /// Income and things that went well.
+    static let green = Color(light: 0x527830, dark: 0x9BBC7F)
+    /// Expenses, errors and things that destroy.
+    static let red = Color(light: 0xCB0D0D, dark: 0xE59A90)
+
+    /// The highlighter. The one loud colour: the figure a screen is about, the chosen thing, the Add dot.
     static let sun = Color(hex: 0xFED24F)
-    /// Text and icons on sun yellow, in both modes.
+    /// Text and icons on the highlighter, in both modes.
     static let onSun = Color(hex: 0x272F32)
-
-    /// The dark card for the big numbers. It stays ink in both modes.
-    static let till = Color(hex: 0x272F32)
-    /// The till's own outline, which only shows in the dark.
-    static let tillEdge = Color(light: 0x272F32, dark: 0x3D494D)
-    /// Small labels on the till.
+    /// The pale blue of label tags and of the income swipes.
     static let sky = Color(hex: 0xB9D6DB)
-    /// The sunken boxes on the till, such as the counter's digits.
-    static let well = Color(hex: 0x1B2125)
-    /// The empty part of a meter on the till.
-    static let track = Color(hex: 0x4B575B)
+    /// The deeper blue of a swipe on the hero.
+    static let sky2 = Color(hex: 0x91C2DB)
 
-    /// Category bars and other quiet data marks.
-    static let slate = Color(light: 0x2F6176, dark: 0x91C2DB)
-    /// Links and the "pending" stamp.
-    static let blue = Color(light: 0x2E6EA5, dark: 0x91C2DB)
-    /// Losses, errors and the "rejected" stamp.
-    static let red = Color(light: 0xA94438, dark: 0xE9958B)
-    /// Income and the "processed" stamp.
-    static let green = Color(light: 0x46702C, dark: 0xA5D38A)
+    /// Month bars: a good month, the best one and a bad one.
+    static let barUp = Color(hex: 0x6D934D)
+    static let barBest = Color(light: 0x517C35, dark: 0x9BBC7F)
+    static let barDown = Color(light: 0xA94438, dark: 0xD4756A)
+    /// The red swipe behind a spending category.
+    static let blush = Color(light: 0xD4756A, dark: 0xA94438).opacity(0.5)
+    /// The blue swipe behind an income category.
+    static let wash = Color(light: 0x91C2DB, dark: 0x2F6176).opacity(0.75)
 
-    /// The warm face of a note card.
-    static let note = Color(light: 0xF9F7E5, dark: 0x35392D)
-    /// The header strip of a group that is not the current one.
-    static let strip = Color(light: 0xE8E7E3, dark: 0x333E41)
+    /// The face of a label tag and the text on it.
+    static let tag = Color(light: 0xB9D6DB, dark: 0x2F6176)
+    static let onTag = Color(light: 0x1B2125, dark: 0xFFFFFF)
 
-    /// The face of a plain key.
-    static let keyFace = Color(light: 0xFFFFFF, dark: 0x3A464A)
-    /// The face of an ink key, which turns pale in the dark so it still stands out.
-    static let inkFace = Color(light: 0x272F32, dark: 0xF4F3EF)
-    /// Text on an ink key.
-    static let onInk = Color(light: 0xFFFFFF, dark: 0x272F32)
-    /// The face of a key that destroys something.
-    static let danger = Color(hex: 0xA94438)
+    /// The bottom bar and the sidebar, with their lit and unlit text.
+    static let nav = Color(hex: 0x272F32)
+    static let navInk = Color.white
+    static let navDim = Color(hex: 0xC3CBCD)
+    /// The line that parts the bar from a dark page.
+    static let navEdge = Color(light: 0x272F32, dark: 0x3D494D)
 
-    /// Month bars on the till: a good month, a bad one and the line between them.
-    static let barUp = Color(hex: 0xB9D6DB)
-    static let barDown = Color(hex: 0xD4756A)
-    static let barBase = Color(hex: 0x5B686C)
+    /// A paper slip for a note, and the strip down its left side.
+    static let note = Color(light: 0xF9F7E5, dark: 0x333E41)
+    static let noteEdge = Color(light: 0xE4DFA9, dark: 0x4A585C)
+
+    /// The face of the main button, which turns pale in the dark so it still stands out, and the text on it.
+    static let button = Color(light: 0x272F32, dark: 0xF4F3EF)
+    static let onButton = Color(light: 0xFFFFFF, dark: 0x1B2125)
+
+    /// The white edge that makes an avatar a sticker, and the hairline around that edge.
+    static let avatarRing = Color(light: 0xFFFFFF, dark: 0xF4F3EF)
+    static let avatarEdge = Color(light: 0x272F32, dark: 0x000000).opacity(0.25)
 
     /// The veil behind sheets and dialogs.
     static let scrim = Color(hex: 0x0D1113).opacity(0.55)
@@ -82,6 +101,37 @@ enum Theme {
         (Color(hex: 0x00897B), .white), (Color(hex: 0xC62828), .white), (Color(hex: 0x3949AB), .white),
         (Color(hex: 0x1A237E), .white), (Color(hex: 0x7CB342), Color(hex: 0x272F32)),
     ]
+}
+
+/// What a view sits on, so text, pen marks and money can pick colours that read there.
+enum Surface: Sendable {
+    /// The page or a sheet.
+    case paper
+    /// The dark field at the top of a screen.
+    case hero
+    /// A field of highlighter yellow, as on Snap!Clerk.
+    case sun
+
+    /// Main text.
+    var ink: Color { self == .paper ? Theme.ink : self == .hero ? Theme.heroInk : Theme.onSun }
+    /// Secondary text.
+    var ink2: Color { self == .paper ? Theme.ink2 : self == .hero ? Theme.heroInk2 : Theme.onSun }
+    /// Pen marks, notes and links.
+    var pen: Color { self == .paper ? Theme.pen : self == .hero ? Theme.heroPen : Theme.onSun }
+    /// Money that came in.
+    var moneyIn: Color { self == .paper ? Theme.green : self == .hero ? Theme.heroIn : Theme.onSun }
+    /// Money that went out.
+    var moneyOut: Color { self == .paper ? Theme.red : self == .hero ? Theme.heroOut : Theme.onSun }
+    /// The thin rule between rows.
+    var rule: Color { self == .paper ? Theme.rule : self == .hero ? Color.white.opacity(0.2) : Theme.onSun.opacity(0.25) }
+    /// A field's face and the text in it.
+    var field: Color { self == .paper ? Theme.sheet : self == .hero ? Theme.heroField : Color.white }
+    var fieldInk: Color { self == .paper ? Theme.ink : self == .hero ? Theme.heroFieldInk : Theme.onSun }
+}
+
+extension EnvironmentValues {
+    /// The surface below. A hero sets its own.
+    @Entry var surface = Surface.paper
 }
 
 extension Color {

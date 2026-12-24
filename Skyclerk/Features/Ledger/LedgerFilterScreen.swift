@@ -44,11 +44,11 @@ struct LedgerFilterScreen: View {
         } bottom: {
             if choice.choiceCount > 0 {
                 Button("Clear") { change { $0.clearChoices() } }
-                    .buttonStyle(.key(.plain, size: .big, fills: false))
+                    .buttonStyle(.pill(.plain, size: .big, fills: false))
                     .accessibilityIdentifier("filter-clear")
             }
             Button("Show entries", action: apply)
-                .buttonStyle(.key(.sun, size: .big))
+                .buttonStyle(.pill(.main, size: .big))
                 .accessibilityIdentifier("filter-apply")
         }
     }
@@ -69,7 +69,7 @@ struct LedgerFilterScreen: View {
                 HStack {
                     SectionLabel(title)
                     Spacer()
-                    if let hint { Text(hint).type(Typography.meta).foregroundStyle(Theme.mute) }
+                    if let hint { Text(hint).type(Typography.meta).foregroundStyle(Theme.ink2) }
                 }
                 WrapRow(spacing: 8, lineSpacing: 5) { content() }
             }
@@ -78,7 +78,7 @@ struct LedgerFilterScreen: View {
 
     /// The categories, of which one can be chosen. A second tap takes the choice back.
     private func categories(_ options: [LedgerSummary.Option]) -> some View {
-        GroupCard("Categories") {
+        RowGroup("Categories") {
             Text("Pick one").type(Typography.meta)
         } content: {
             ForEach(options) { option in
@@ -88,7 +88,7 @@ struct LedgerFilterScreen: View {
                     change { $0.category = isOn ? nil : .init(option) }
                 } label: {
                     ListRow(option.name) { CheckMark(isOn: isOn, isRound: true) } trailing: {
-                        Text(String(option.count)).type(Typography.moneySmall).foregroundStyle(Theme.mute)
+                        Text(String(option.count)).type(Typography.moneySmall).foregroundStyle(Theme.ink2)
                     }
                 }
                 .buttonStyle(RowButtonStyle())
@@ -139,7 +139,7 @@ private struct ChoiceKey: View {
                 Text(String(count)).type(Typography.moneySmall).opacity(0.75)
             }
         }
-        .buttonStyle(.key(isOn ? .ink : .plain, size: .small))
+        .buttonStyle(.pill(isOn ? .main : .plain, size: .small))
         .accessibilityLabel("\(text), \(EntryWords.count(count))")
         .accessibilityAddTraits(isOn ? .isSelected : [])
         .accessibilityIdentifier("filter-\(text)")

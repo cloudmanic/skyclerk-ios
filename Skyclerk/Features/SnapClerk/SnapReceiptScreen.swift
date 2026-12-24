@@ -60,20 +60,20 @@ struct SnapReceiptScreen: View {
                     .strokeBorder(Theme.dashed, style: StrokeStyle(lineWidth: Metrics.Border.card, dash: [6, 5]))
             }
             .padding(.bottom, 8)
-            choice("Take a photo", icon: "camera", source: .camera, variant: .sun)
+            choice("Take a photo", icon: "camera", source: .camera, variant: .main)
             choice("Choose from photos", icon: "photo.on.rectangle", source: .library)
             choice("Choose a file", icon: "doc", source: .file)
             Text("Photos, images and PDFs up to 50 MB.")
                 .type(Typography.small)
-                .foregroundStyle(Theme.mute)
+                .foregroundStyle(Theme.ink2)
                 .frame(maxWidth: .infinity)
         }
     }
 
     /// One of the three keys.
-    private func choice(_ title: String, icon: String, source: ReceiptSource, variant: KeyButtonStyle.Variant = .plain) -> some View {
+    private func choice(_ title: String, icon: String, source: ReceiptSource, variant: PillButtonStyle.Variant = .plain) -> some View {
         Button { open(source) } label: { Label(title, systemImage: icon) }
-            .buttonStyle(.key(variant, size: .big))
+            .buttonStyle(.pill(variant, size: .big))
             .accessibilityIdentifier("receipt-from-\(source)")
     }
 
@@ -122,7 +122,7 @@ struct SnapReceiptScreen: View {
                 VStack(alignment: .leading, spacing: 14) {
                     Text("All optional. It helps us file the receipt your way.")
                         .type(Typography.small)
-                        .foregroundStyle(Theme.mute)
+                        .foregroundStyle(Theme.ink2)
                     PickerRow("Category", value: form.category, placeholder: "Let us pick one") { Task { await pickCategory() } }
                     PickerRow("Labels", value: form.labelText, placeholder: "None") { Task { await pickLabels() } }
                     NoteField(text: $form.note, prompt: "What was it for?")
@@ -130,7 +130,7 @@ struct SnapReceiptScreen: View {
             }
         } bottom: {
             Button(action: send) { Label("Send", systemImage: "paperplane") }
-                .buttonStyle(.key(.sun, size: .big))
+                .buttonStyle(.pill(.main, size: .big))
                 .accessibilityIdentifier("receipt-send")
         }
     }
@@ -153,14 +153,14 @@ struct SnapReceiptScreen: View {
                 .accessibilityIdentifier("receipt-preview")
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Got it.").type(Typography.cardTitle).foregroundStyle(Theme.ink)
-                    Text(summary(document)).type(Typography.small).foregroundStyle(Theme.mute).lineLimit(2)
+                    Text(summary(document)).type(Typography.small).foregroundStyle(Theme.ink2).lineLimit(2)
                     if lastSource == .camera {
                         Button { open(.camera) } label: { Label("Retake", systemImage: "camera") }
-                            .buttonStyle(.key(size: .small))
+                            .buttonStyle(.pill(size: .small))
                             .padding(.top, 4)
                     }
                     Button { isChanging = true } label: { Label("Change", systemImage: "arrow.triangle.2.circlepath") }
-                        .buttonStyle(.key(size: .small))
+                        .buttonStyle(.pill(size: .small))
                         .accessibilityIdentifier("receipt-change")
                 }
                 Spacer(minLength: 0)

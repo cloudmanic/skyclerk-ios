@@ -44,7 +44,7 @@ struct ReceiptScreen: View {
             VStack(alignment: .leading, spacing: 10) {
                 ReceiptFacts(receipt: receipt)
                 if receipt.state == .rejected {
-                    Button("Add the expense by hand") { app.addEntry(.expense) }.buttonStyle(.link).textInset()
+                    Button("Add the expense by hand") { app.addEntry(.expense) }.buttonStyle(.link)
                 }
             }
         }

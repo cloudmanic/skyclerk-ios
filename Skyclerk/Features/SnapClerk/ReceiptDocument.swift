@@ -60,16 +60,16 @@ struct ReceiptViewer: View {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 HStack(spacing: 10) {
                     Button { dismiss() } label: { Label("Close", systemImage: "xmark") }
-                        .buttonStyle(.key(.plain, size: .big, fills: false))
+                        .buttonStyle(.pill(.plain, size: .big, fills: false))
                         .accessibilityIdentifier("viewer-close")
                     Spacer()
-                    IconKey("minus.magnifyingglass", label: "Zoom out", size: .big) { zoom.step(by: 1 / 1.5) }
-                    IconKey("plus.magnifyingglass", label: "Zoom in", size: .big) { zoom.step(by: 1.5) }
+                    IconButton("minus.magnifyingglass", label: "Zoom out", size: .big) { zoom.step(by: 1 / 1.5) }
+                    IconButton("plus.magnifyingglass", label: "Zoom in", size: .big) { zoom.step(by: 1.5) }
                 }
                 .padding(.horizontal, Metrics.gutter)
                 .padding(.vertical, 10)
             }
-            .background(Theme.well.ignoresSafeArea())
+            .background(Theme.hero.ignoresSafeArea())
             .accessibilityAction(.escape) { dismiss() }
     }
 }

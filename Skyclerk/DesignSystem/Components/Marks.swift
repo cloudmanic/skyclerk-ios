@@ -7,42 +7,41 @@
 
 import SwiftUI
 
-/// The small wide uppercase line above a section, e.g. "WHERE IT WENT".
+/// The heading above a section, e.g. "Where it went".
 struct SectionLabel: View {
     var text: String
     @Environment(\.surface) private var surface
 
-    /// Creates a label.
+    /// Creates a heading.
     init(_ text: String) { self.text = text }
 
     var body: some View {
         Text(text)
-            .type(Typography.label)
-            .foregroundStyle(surface == .till ? Theme.sky : Theme.ink)
+            .type(Typography.cardTitle)
+            .foregroundStyle(surface.ink)
             .accessibilityAddTraits(.isHeader)
     }
 }
 
-/// A rubber stamp: a word in a thin border, turned a little.
-struct Stamp: View {
-    /// The ink of a stamp.
+/// A status written in pen, turned a little: "Pending", "Processed", "Rejected".
+struct PenWord: View {
+    /// The ink of the word.
     enum Tone: Sendable {
         case red
         case green
         case blue
-
-        var color: Color { self == .red ? Theme.red : self == .green ? Theme.green : Theme.blue }
     }
 
     var text: String
     var tone: Tone
-    /// Makes the stamp land when it appears, for a status that just changed.
+    /// Makes the word land when it appears, for a status that just changed.
     var lands: Bool
 
     @State private var hasLanded = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.surface) private var surface
 
-    /// Creates a stamp.
+    /// Creates a word.
     init(_ text: String, _ tone: Tone, lands: Bool = false) {
         self.text = text
         self.tone = tone
@@ -52,13 +51,9 @@ struct Stamp: View {
     var body: some View {
         let isDown = hasLanded || !lands || reduceMotion
         Text(text)
-            .type(Typography.stamp)
+            .type(Typography.handSmall)
             .lineLimit(1)
-            .padding(.horizontal, 6)
-            .padding(.top, 4)
-            .padding(.bottom, 3)
-            .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(lineWidth: Metrics.Border.stamp) }
-            .foregroundStyle(tone.color)
+            .foregroundStyle(tone == .red ? surface.moneyOut : tone == .green ? surface.moneyIn : surface.pen)
             .rotationEffect(.degrees(-3))
             .scaleEffect(isDown ? 1 : 1.9)
             .opacity(isDown ? 1 : 0)
@@ -69,7 +64,22 @@ struct Stamp: View {
     }
 }
 
-/// A label on an entry: a small white pill with a thin border.
+/// A leaning box, like one short pass of a wide marker.
+struct Slant: Shape {
+    /// Draws the box in the frame it is given, its sides leaning to the left.
+    func path(in rect: CGRect) -> Path {
+        let lean = rect.height * 0.16
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX + lean, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX + lean / 2, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX - lean, y: rect.maxY))
+        path.addLine(to: CGPoint(x: rect.minX - lean / 2, y: rect.maxY))
+        path.closeSubpath()
+        return path
+    }
+}
+
+/// A label on an entry: a word on a short pass of pale blue marker.
 struct LabelChip: View {
     var text: String
 
@@ -80,14 +90,14 @@ struct LabelChip: View {
         Text(text)
             .type(Typography.chip)
             .lineLimit(1)
-            .foregroundStyle(Theme.ink)
+            .foregroundStyle(Theme.onTag)
             .padding(.horizontal, 6)
-            .padding(.vertical, 3)
-            .inkBox(radius: Metrics.Radius.chip, width: Metrics.Border.chip)
+            .padding(.vertical, 2)
+            .background { Slant().fill(Theme.tag).rotationEffect(.degrees(-0.8)) }
     }
 }
 
-/// A solid dark tag with a sun word, for one short status in a header strip.
+/// One short status beside a heading, marked with the highlighter, e.g. "3 new".
 struct Tag: View {
     var text: String
 
@@ -96,28 +106,29 @@ struct Tag: View {
 
     var body: some View {
         Text(text)
-            .type(Typography.labelSmall)
+            .type(Typography.chip)
             .lineLimit(1)
-            .foregroundStyle(Theme.sun)
-            .padding(.horizontal, 7)
-            .padding(.top, 4)
-            .padding(.bottom, 3)
-            .background(Theme.till, in: RoundedRectangle(cornerRadius: Metrics.Radius.chip))
+            .foregroundStyle(Theme.onSun)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background { Slant().fill(Theme.sun).rotationEffect(.degrees(-0.8)) }
     }
 }
 
-/// A contact's picture as a rounded square. Shows the initials on a colour picked from the name
-/// while the picture loads or when there is none.
+/// A contact's picture as a sticker: a rounded square with a white edge. Shows the initials on a colour picked
+/// from the name while the picture loads or when there is none.
 struct Avatar: View {
     /// The sizes an avatar comes in.
     enum Size: Sendable {
         case small
         case row
+        /// The one beside the name on a detail screen. It is stuck on at a slight angle.
         case large
 
-        var side: CGFloat { self == .small ? 28 : self == .row ? 38 : 52 }
-        var radius: CGFloat { self == .small ? 7 : self == .row ? Metrics.Radius.avatar : 12 }
-        var font: CGFloat { self == .small ? 11 : self == .row ? 14 : 19 }
+        var side: CGFloat { self == .small ? 28 : self == .row ? 34 : 72 }
+        var radius: CGFloat { self == .small ? 8 : self == .row ? Metrics.Radius.avatar : 19 }
+        var font: CGFloat { self == .small ? 10.5 : self == .row ? 12.5 : 27 }
+        var ring: CGFloat { self == .large ? 4 : 2 }
     }
 
     var name: String
@@ -143,6 +154,10 @@ struct Avatar: View {
         }
         .frame(width: size.side, height: size.side)
         .clipShape(RoundedRectangle(cornerRadius: size.radius))
+        .padding(size.ring)
+        .background(Theme.avatarRing, in: RoundedRectangle(cornerRadius: size.radius + size.ring))
+        .overlay { RoundedRectangle(cornerRadius: size.radius + size.ring).strokeBorder(Theme.avatarEdge, lineWidth: 1).padding(-1) }
+        .rotationEffect(.degrees(size == .large ? -5 : 0))
         .accessibilityHidden(true)
     }
 
@@ -152,7 +167,7 @@ struct Avatar: View {
         return colors.face.overlay {
             Text(Self.initials(of: name))
                 .font(.system(size: size.font, weight: .bold))
-                .tracking(size.font * 0.02)
+                .tracking(size.font * 0.03)
                 .foregroundStyle(colors.text)
         }
     }
@@ -170,7 +185,7 @@ struct Avatar: View {
     }
 }
 
-/// An amount of money: monospaced, with a plus on income and a true minus sign on expenses.
+/// An amount of money, with a plus on income and a true minus sign on expenses.
 struct MoneyText: View {
     /// Which sign an amount shows.
     enum Sign: Sendable {
@@ -184,10 +199,8 @@ struct MoneyText: View {
 
     /// Which colour an amount gets.
     enum Tone: Sendable {
-        /// Green for gains, ink for the rest.
+        /// Green for gains, red for losses.
         case ledger
-        /// Green for gains, red for losses, as in profit and loss.
-        case result
         /// The colour of the text around it.
         case inherit
     }
@@ -206,6 +219,7 @@ struct MoneyText: View {
     }
 
     @Environment(\.moneyAccount) private var account
+    @Environment(\.surface) private var surface
 
     var body: some View {
         let text = Text(Self.text(amount, sign: sign, in: account)).type(style).lineLimit(1)
@@ -216,8 +230,7 @@ struct MoneyText: View {
     /// The colour for the amount, or nil to take the surrounding one.
     private var color: Color? {
         switch tone {
-        case .ledger: amount > 0 ? Theme.green : Theme.ink
-        case .result: amount > 0 ? Theme.green : amount < 0 ? Theme.red : Theme.ink
+        case .ledger: amount > 0 ? surface.moneyIn : amount < 0 ? surface.moneyOut : surface.ink
         case .inherit: nil
         }
     }

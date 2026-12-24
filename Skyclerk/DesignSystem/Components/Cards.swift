@@ -7,87 +7,35 @@
 
 import SwiftUI
 
-/// What a view sits on, so labels and links can pick colours that read there.
-enum Surface: Sendable {
-    case paper
-    case till
-}
-
-extension EnvironmentValues {
-    /// The surface below. A `TillCard` sets `.till`.
-    @Entry var surface = Surface.paper
-}
-
 extension View {
-    /// Fills a rounded shape and draws the look's border on its inside edge. Content is clipped to the shape.
-    func inkBox(_ fill: Color = Theme.card, radius: CGFloat = Metrics.Radius.card, line: Color = Theme.line,
-                width: CGFloat = Metrics.Border.card) -> some View {
-        let shape = RoundedRectangle(cornerRadius: radius)
-        return background(fill).clipShape(shape).overlay { shape.strokeBorder(line, lineWidth: width) }
+    /// Lays the view on a square sheet with a thin edge, such as a file tile or a field. Content is clipped to it.
+    func sheetBox(_ fill: Color = Theme.sheet, line: Color = Theme.rule, width: CGFloat = Metrics.Border.rule) -> some View {
+        background(fill).clipShape(Rectangle()).overlay { Rectangle().strokeBorder(line, lineWidth: width) }
     }
 }
 
-/// The white card with an ink border that holds most content.
-struct PaperCard<Content: View>: View {
-    var padding: CGFloat
+/// A paper slip for a note, a hint or something that needs a second look: warm paper with a strip down its left side.
+struct Slip<Content: View>: View {
     @ViewBuilder var content: Content
 
-    /// Creates a card. Pass `padding: 0` when the content draws to the edges.
-    init(padding: CGFloat = Metrics.Space.l, @ViewBuilder content: () -> Content) {
-        self.padding = padding
-        self.content = content()
-    }
-
-    var body: some View {
-        content
-            .padding(padding)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .inkBox()
-    }
-}
-
-/// The one dark card, for the big numbers and the chart. Its content is drawn as in dark mode,
-/// so text is pale, section labels are sky and links are sun.
-struct TillCard<Content: View>: View {
-    var padding: CGFloat
-    @ViewBuilder var content: Content
-
-    /// Creates the dark card.
-    init(padding: CGFloat = Metrics.Space.l, @ViewBuilder content: () -> Content) {
-        self.padding = padding
-        self.content = content()
-    }
-
-    var body: some View {
-        content
-            .padding(padding)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .foregroundStyle(.white)
-            .environment(\.colorScheme, .dark)
-            .environment(\.surface, .till)
-            .inkBox(Theme.till, line: Theme.tillEdge)
-    }
-}
-
-/// A warm card for a note, a hint or something that needs a second look.
-struct NoteCard<Content: View>: View {
-    @ViewBuilder var content: Content
-
-    /// Creates a note card.
+    /// Creates a slip.
     init(@ViewBuilder content: () -> Content) { self.content = content() }
 
     var body: some View {
         content
-            .padding(Metrics.Space.l)
+            .padding(.leading, 14)
+            .padding(.trailing, 14)
+            .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .inkBox(Theme.note, radius: Metrics.Radius.group)
+            .background(Theme.note)
+            .overlay(alignment: .leading) { Theme.noteEdge.frame(width: 3) }
     }
 }
 
-/// A card of rows under an optional header strip. Rules are drawn between the rows.
-/// The current group's strip is sun yellow, earlier ones grey.
-struct GroupCard<Trailing: View, Content: View>: View {
-    /// Which strip a group gets.
+/// Rows under an optional heading. A firm rule opens the list and thin rules part the rows.
+/// The current group's heading is marked with the highlighter.
+struct RowGroup<Trailing: View, Content: View>: View {
+    /// Whether a group is the one that matters now.
     enum Tone: Sendable {
         case current
         case past
@@ -99,7 +47,7 @@ struct GroupCard<Trailing: View, Content: View>: View {
     @ViewBuilder var trailing: Trailing
     @ViewBuilder var content: Content
 
-    /// Creates a group with something at the end of its strip, such as a `Tag`.
+    /// Creates a group with something at the end of its heading, such as a link.
     init(_ title: String? = nil, detail: String? = nil, tone: Tone = .past,
          @ViewBuilder trailing: () -> Trailing, @ViewBuilder content: () -> Content) {
         self.title = title
@@ -112,41 +60,38 @@ struct GroupCard<Trailing: View, Content: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             if let title { header(title) }
+            Theme.rule2.frame(height: Metrics.Border.rule2).accessibilityHidden(true)
             Group(subviews: content) { rows in
-                ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                    if index > 0 { RowRule() }
+                ForEach(rows) { row in
                     row
+                    RowRule()
                 }
             }
         }
         .frame(maxWidth: .infinity)
-        .inkBox(radius: Metrics.Radius.group)
     }
 
-    /// The strip with the group's name.
+    /// The heading with the group's name.
     private func header(_ title: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(title).type(Typography.groupTitle)
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(title).type(Typography.cardTitle).foregroundStyle(tone == .current ? Theme.onSun : Theme.ink)
+                .marked(isOn: tone == .current)
             if let detail {
-                Text(detail).type(Typography.groupTitle.sized(14)).fontWeight(.semibold).opacity(0.85)
+                Text(detail).type(Typography.label).foregroundStyle(Theme.ink2)
             }
             Spacer(minLength: 8)
             trailing
         }
         .lineLimit(1)
-        .foregroundStyle(tone == .current ? Theme.onSun : Theme.ink)
-        .padding(.leading, 14)
-        .padding(.trailing, 12)
-        .frame(minHeight: 38)
-        .background(tone == .current ? Theme.sun : Theme.strip)
-        .overlay(alignment: .bottom) { Theme.line.frame(height: Metrics.Border.card) }
+        .frame(minHeight: 40, alignment: .bottom)
+        .padding(.bottom, 9)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }
 }
 
-extension GroupCard where Trailing == EmptyView {
-    /// Creates a group. Leave the title out for rows without a strip.
+extension RowGroup where Trailing == EmptyView {
+    /// Creates a group. Leave the title out for rows without a heading.
     init(_ title: String? = nil, detail: String? = nil, tone: Tone = .past, @ViewBuilder content: () -> Content) {
         self.init(title, detail: detail, tone: tone, trailing: { EmptyView() }, content: content)
     }
@@ -154,7 +99,29 @@ extension GroupCard where Trailing == EmptyView {
 
 /// The thin rule between two rows.
 struct RowRule: View {
+    @Environment(\.surface) private var surface
+
     var body: some View {
-        Theme.hairline.frame(height: Metrics.Border.hairline).accessibilityHidden(true)
+        surface.rule.frame(height: Metrics.Border.rule).accessibilityHidden(true)
+    }
+}
+
+/// Fields or facts under each other, each closed by a thin rule. Use it for a form or for the facts of a detail screen.
+struct RuledStack<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    /// Creates the stack.
+    init(@ViewBuilder content: () -> Content) { self.content = content() }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Group(subviews: content) { rows in
+                ForEach(rows) { row in
+                    row
+                    RowRule()
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
     }
 }

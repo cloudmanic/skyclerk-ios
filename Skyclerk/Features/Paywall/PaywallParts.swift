@@ -36,7 +36,7 @@ struct PlanCard: View {
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 1) {
                     Text(price).type(Typography.moneyBig.sized(22)).foregroundStyle(Theme.ink)
-                    Text(plan.period).type(Typography.meta).foregroundStyle(Theme.mute)
+                    Text(plan.period).type(Typography.meta).foregroundStyle(Theme.ink2)
                 }
                 .lineLimit(1)
                 .fixedSize()
@@ -44,8 +44,8 @@ struct PlanCard: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
             .frame(minHeight: 72)
-            .inkBox(isOn ? Theme.note : Theme.card, line: isOn ? Theme.keyLine : Theme.line, width: isOn ? Metrics.Border.key : Metrics.Border.card)
-            .background { shape.fill(isOn ? Theme.keyLine : .clear).offset(y: 4) }
+            .inkBox(isOn ? Theme.note : Theme.sheet, line: isOn ? Theme.rule2 : Theme.rule2, width: isOn ? Metrics.Border.key : Metrics.Border.card)
+            .background { shape.fill(isOn ? Theme.rule2 : .clear).offset(y: 4) }
             .contentShape(shape)
         }
         .buttonStyle(PressDimStyle())
@@ -90,11 +90,11 @@ struct PaywallQuestions: View {
     ]
 
     var body: some View {
-        GroupCard("Good to know") {
+        RowGroup("Good to know") {
             ForEach(Self.questions, id: \.ask) { question in
                 VStack(alignment: .leading, spacing: 4) {
                     Text(question.ask).type(Typography.bodyStrong).foregroundStyle(Theme.ink)
-                    Text(question.answer).type(Typography.small).foregroundStyle(Theme.mute).fixedSize(horizontal: false, vertical: true)
+                    Text(question.answer).type(Typography.small).foregroundStyle(Theme.ink2).fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 14)

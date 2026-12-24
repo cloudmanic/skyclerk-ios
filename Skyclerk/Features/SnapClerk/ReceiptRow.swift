@@ -24,13 +24,13 @@ struct ReceiptRow: View {
                 .accessibilityIdentifier("receipt-\(receipt.id)")
             if receipt.state == .rejected, let snapAgain {
                 Button("Snap again", action: snapAgain)
-                    .buttonStyle(.key(size: .small))
+                    .buttonStyle(.pill(size: .small))
                     .fixedSize()
                     .padding(.trailing, 12)
                     .accessibilityIdentifier("snap-again-\(receipt.id)")
             }
         }
-        .background(isSelected ? Theme.strip : receipt.state == .rejected ? Theme.note : .clear)
+        .background(isSelected ? Theme.panel : receipt.state == .rejected ? Theme.note : .clear)
         .overlay(alignment: .leading) { if isSelected { Theme.sun.frame(width: 6) } }
     }
 
@@ -42,7 +42,7 @@ struct ReceiptRow: View {
             ReceiptPicture(receipt: receipt)
             VStack(alignment: .leading, spacing: 4) {
                 Text(receipt.title).type(Typography.bodyStrong).foregroundStyle(Theme.ink).lineLimit(1)
-                Text(receipt.meta()).type(Typography.meta).foregroundStyle(Theme.mute).lineLimit(2)
+                Text(receipt.meta()).type(Typography.meta).foregroundStyle(Theme.ink2).lineLimit(2)
                 if stampsInline { stamp.padding(.top, 1) }
                 if !receipt.labels.isEmpty {
                     FittingRow { ForEach(receipt.labels, id: \.self) { LabelChip($0) } }
@@ -52,7 +52,7 @@ struct ReceiptRow: View {
             if !stampsInline {
                 VStack(alignment: .trailing, spacing: 6) {
                     if receipt.amount != 0 { MoneyText(receipt.amount) }
-                    if receipt.isUploading { KeySpinner(size: 8) } else { stamp }
+                    if receipt.isUploading { ButtonSpinner(size: 8) } else { stamp }
                 }
                 .fixedSize()
             }
@@ -65,5 +65,5 @@ struct ReceiptRow: View {
         .accessibilityElement(children: .combine)
     }
 
-    private var stamp: some View { Stamp(receipt.stamp.text, receipt.stamp.tone) }
+    private var stamp: some View { PenWord(receipt.stamp.text, receipt.stamp.tone) }
 }

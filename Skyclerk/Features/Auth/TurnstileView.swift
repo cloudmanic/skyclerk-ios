@@ -24,7 +24,7 @@ struct TurnstileView: View {
                     .id(challenge.attempt)
                     .frame(height: Self.height)
             } else if challenge.phase == .loading {
-                KeySpinner().frame(maxWidth: .infinity).frame(height: Self.height)
+                ButtonSpinner().frame(maxWidth: .infinity).frame(height: Self.height)
             }
         }
         .accessibilityIdentifier("security-check")

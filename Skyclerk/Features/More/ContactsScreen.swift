@@ -32,7 +32,7 @@ struct ContactsScreen: View {
             }
         } bottom: {
             Button { app.router.push(.newContact) } label: { Label("New contact", systemImage: "plus") }
-                .buttonStyle(.key(.sun, size: .big))
+                .buttonStyle(.pill(.main, size: .big))
                 .accessibilityIdentifier("new-contact")
         }
         .task(id: app.booksVersion) { await load() }
@@ -52,14 +52,14 @@ struct ContactsScreen: View {
                 ForEach(Array(columns.enumerated()), id: \.offset) { _, sections in
                     LazyVStack(spacing: 14) {
                         ForEach(sections) { section in
-                            GroupCard(section.letter) { ForEach(section.contacts) { row($0) } }
+                            RowGroup(section.letter) { ForEach(section.contacts) { row($0) } }
                         }
                     }
                 }
             } else {
                 let columns = ContactBook.columns(found, count: found.count > 3 ? layout.columns : 1)
                 ForEach(Array(columns.enumerated()), id: \.offset) { _, contacts in
-                    GroupCard { ForEach(contacts) { row($0) } }
+                    RowGroup { ForEach(contacts) { row($0) } }
                 }
             }
         }

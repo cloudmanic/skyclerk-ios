@@ -68,9 +68,9 @@ struct PlaceholderNote: View {
     init(_ text: String = "This screen is on its way.") { self.text = text }
 
     var body: some View {
-        NoteCard {
+        Slip {
             VStack(alignment: .leading, spacing: 10) {
-                Stamp("Coming soon", .blue)
+                PenWord("Coming soon", .blue)
                 Text(text).type(Typography.body).foregroundStyle(Theme.ink)
             }
         }

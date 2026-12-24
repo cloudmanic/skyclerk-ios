@@ -17,8 +17,8 @@ struct ReceiptStatusTests {
     }
 
     /// Every status has its stamp, and one the app does not know counts as pending.
-    @Test(arguments: [("Pending", "Pending", Stamp.Tone.blue), ("Processed", "Processed", .green), ("Rejected", "Rejected", .red), ("Odd", "Pending", .blue)])
-    func stamps(status: String, text: String, tone: Stamp.Tone) {
+    @Test(arguments: [("Pending", "Pending", PenWord.Tone.blue), ("Processed", "Processed", .green), ("Rejected", "Rejected", .red), ("Odd", "Pending", .blue)])
+    func stamps(status: String, text: String, tone: PenWord.Tone) {
         let stamp = receipt(status).stamp
         #expect(stamp.text == text && stamp.tone == tone)
     }

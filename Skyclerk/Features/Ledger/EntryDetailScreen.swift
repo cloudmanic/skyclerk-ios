@@ -46,10 +46,10 @@ struct EntryDetailScreen: View {
                     }
                 } bottom: {
                     Button { Task { await delete() } } label: { Label("Delete", systemImage: "trash") }
-                        .buttonStyle(.key(.danger, size: .big, fills: false))
+                        .buttonStyle(.pill(.danger, size: .big, fills: false))
                         .accessibilityIdentifier("entry-delete")
                     Button { app.editEntry(id: entryID) } label: { Label("Edit", systemImage: "pencil") }
-                        .buttonStyle(.key(.sun, size: .big))
+                        .buttonStyle(.pill(.main, size: .big))
                         .accessibilityIdentifier("entry-edit")
                 }
             } else {
@@ -65,7 +65,7 @@ struct EntryDetailScreen: View {
 
     /// The note, on the paper that means "note" everywhere.
     private func note(_ text: String) -> some View {
-        NoteCard {
+        Slip {
             VStack(alignment: .leading, spacing: 8) {
                 SectionLabel("Note")
                 Text(text).type(Typography.body).foregroundStyle(Theme.ink).textSelection(.enabled).accessibilityIdentifier("entry-note")
@@ -162,7 +162,7 @@ private struct EntryCard: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(entry.contact.displayName).type(Typography.cardTitle).foregroundStyle(Theme.ink).lineLimit(3)
                             .accessibilityIdentifier("entry-contact")
-                        Text(EntryWords.sentence(entry)).type(Typography.small).foregroundStyle(Theme.mute)
+                        Text(EntryWords.sentence(entry)).type(Typography.small).foregroundStyle(Theme.ink2)
                             .accessibilityIdentifier("entry-date")
                     }
                     .frame(minHeight: Avatar.Size.large.side)
@@ -172,7 +172,7 @@ private struct EntryCard: View {
                     .minimumScaleFactor(0.35)
                     .padding(.top, 14)
                     .accessibilityIdentifier("entry-amount")
-                Stamp(entry.isExpense ? "Expense" : "Income", entry.isExpense ? .red : .green)
+                PenWord(entry.isExpense ? "Expense" : "Income", entry.isExpense ? .red : .green)
                     .padding(.top, 2)
                     .padding(.bottom, 16)
                 if let person { InfoRow("Contact", person) }
@@ -221,7 +221,7 @@ private struct FilesCard: View {
                         Button { onOpen(file) } label: {
                             VStack(alignment: .leading, spacing: 5) {
                                 FileThumb(url: file.thumbnailURL, isPDF: file.isPDF)
-                                Text(file.name).type(Typography.meta).foregroundStyle(Theme.mute).lineLimit(1).truncationMode(.middle)
+                                Text(file.name).type(Typography.meta).foregroundStyle(Theme.ink2).lineLimit(1).truncationMode(.middle)
                             }
                             .contentShape(Rectangle())
                         }
@@ -243,13 +243,13 @@ struct FileThumb: View {
     var isPDF: Bool
 
     var body: some View {
-        Theme.strip
+        Theme.panel
             .aspectRatio(1, contentMode: .fit)
             .overlay {
                 if let image { Image(uiImage: image).resizable().scaledToFill() } else {
                     AsyncImage(url: url) { phase in
                         if let picture = phase.image { picture.resizable().scaledToFill() } else {
-                            Image(systemName: isPDF ? "doc.text" : "photo").font(.system(size: 24, weight: .bold)).foregroundStyle(Theme.mute)
+                            Image(systemName: isPDF ? "doc.text" : "photo").font(.system(size: 24, weight: .bold)).foregroundStyle(Theme.ink2)
                         }
                     }
                 }
@@ -271,17 +271,17 @@ private struct PlaceCard: View {
             // It does not move, or a scroll that starts on it would get stuck.
             Map(initialPosition: .region(MKCoordinateRegion(center: center, latitudinalMeters: 1200, longitudinalMeters: 1200)),
                 interactionModes: []) {
-                Marker(name, coordinate: center).tint(Theme.danger)
+                Marker(name, coordinate: center).tint(Theme.red)
             }
             .frame(height: 170)
             .accessibilityLabel("Map of where this entry was made")
             .accessibilityIdentifier("entry-map")
-            Theme.line.frame(height: Metrics.Border.card)
+            Theme.rule2.frame(height: Metrics.Border.card)
             HStack {
                 SectionLabel("Added here")
                 Spacer(minLength: 8)
                 Button("Open in Maps") { openURL(Self.link(to: place, name: name)) }
-                    .buttonStyle(.key(size: .small))
+                    .buttonStyle(.pill(size: .small))
                     .accessibilityIdentifier("entry-open-maps")
             }
             .padding(.leading, Metrics.Space.l)
@@ -305,14 +305,14 @@ private struct HistoryCard: View {
     var history: [Activity]?
 
     var body: some View {
-        GroupCard("History") {
+        RowGroup("History") {
             if let history, !history.isEmpty {
                 ForEach(history) { line in
                     HStack(alignment: .top, spacing: 11) {
-                        IconTile(line.change == .created ? "plus" : line.change == .updated ? "pencil" : "clock")
+                        RowIcon(line.change == .created ? "plus" : line.change == .updated ? "pencil" : "clock")
                         VStack(alignment: .leading, spacing: 3) {
                             Text(line.message).type(Typography.small).foregroundStyle(Theme.ink)
-                            Text(EntryWords.moment(line.createdAt)).type(Typography.meta).foregroundStyle(Theme.mute)
+                            Text(EntryWords.moment(line.createdAt)).type(Typography.meta).foregroundStyle(Theme.ink2)
                         }
                         Spacer(minLength: 0)
                     }
@@ -322,7 +322,7 @@ private struct HistoryCard: View {
             } else {
                 Text(history == nil ? "Loading…" : "Nothing recorded for this entry.")
                     .type(Typography.small)
-                    .foregroundStyle(Theme.mute)
+                    .foregroundStyle(Theme.ink2)
                     .frame(maxWidth: .infinity, minHeight: 54)
             }
         }

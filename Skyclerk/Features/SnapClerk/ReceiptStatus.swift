@@ -13,7 +13,7 @@ extension Receipt {
     var isUploading: Bool { id < 0 }
 
     /// The word and ink of the status stamp.
-    var stamp: (text: String, tone: Stamp.Tone) {
+    var stamp: (text: String, tone: PenWord.Tone) {
         switch state {
         case .pending: ("Pending", .blue)
         case .processed: ("Processed", .green)

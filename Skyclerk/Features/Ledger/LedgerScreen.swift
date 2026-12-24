@@ -23,7 +23,7 @@ struct LedgerScreen: View {
             LedgerList(chosenID: isSplit ? shownID : nil, onOpen: open)
                 .frame(maxWidth: isSplit ? Self.listWidth : .infinity)
             if isSplit, let shownID {
-                Theme.line.frame(width: Metrics.Border.card).ignoresSafeArea()
+                Theme.rule2.frame(width: Metrics.Border.card).ignoresSafeArea()
                 EntryDetailScreen(entryID: shownID)
                     .environment(\.screenContext, .embedded)
                     // The pane is as narrow as a phone, so the entry lays itself out as on one.
@@ -138,7 +138,7 @@ private struct LedgerList: View {
     /// All, income or expenses.
     private func kindKeys(fills: Bool) -> some View {
         let kind = Binding { ledger.filter.kind } set: { new in apply { $0.switchKind(to: new) } }
-        return SegmentedKeys(selection: kind, segments: [Segment(nil, "All"), Segment(.income, "Income"), Segment(.expense, "Expenses")],
+        return WordTabs(selection: kind, segments: [Segment(nil, "All"), Segment(.income, "Income"), Segment(.expense, "Expenses")],
                              fills: fills)
     }
 
@@ -147,7 +147,7 @@ private struct LedgerList: View {
         return Button { app.router.present(.ledgerFilter) } label: {
             Label(count == 0 ? "Filter" : "Filter · \(count)", systemImage: "line.3.horizontal.decrease")
         }
-        .buttonStyle(.key(count == 0 ? .plain : .ink))
+        .buttonStyle(.pill(count == 0 ? .plain : .main))
         .fixedSize()
         .accessibilityLabel(count == 0 ? "Filter" : "Filter, \(count) chosen")
         .accessibilityIdentifier("ledger-filter")
@@ -155,7 +155,7 @@ private struct LedgerList: View {
 
     private var selectKey: some View {
         Button("Select") { selection = EntrySelection() }
-            .buttonStyle(.key())
+            .buttonStyle(.pill())
             .fixedSize()
             .disabled(ledger.entries.isEmpty)
             .accessibilityIdentifier("ledger-select")
@@ -181,17 +181,16 @@ private struct LedgerList: View {
                 }
             }
         }
-        .textInset()
     }
 
     /// The keys at the bottom while selecting.
     @ViewBuilder private var deleteKeys: some View {
         let count = selection?.count ?? 0
         Button("Cancel", action: endSelecting)
-            .buttonStyle(.key(.plain, size: .big, fills: false))
+            .buttonStyle(.pill(.plain, size: .big, fills: false))
             .accessibilityIdentifier("ledger-select-cancel")
         Button { Task { await deleteSelected() } } label: { Label(count == 0 ? "Delete" : "Delete \(count)", systemImage: "trash") }
-            .buttonStyle(.key(.danger, size: .big))
+            .buttonStyle(.pill(.danger, size: .big))
             .disabled(count == 0)
             .accessibilityIdentifier("ledger-delete")
     }
@@ -226,7 +225,7 @@ private struct LedgerList: View {
     private var footer: some View {
         VStack(spacing: 10) {
             if ledger.canLoadMore {
-                LoadMoreKey(isLoading: isLoadingMore) {
+                LoadMoreButton(isLoading: isLoadingMore) {
                     Task {
                         isLoadingMore = true
                         await ledger.loadMore()
@@ -237,7 +236,7 @@ private struct LedgerList: View {
             if let total = ledger.totalCount, total >= ledger.entries.count {
                 Text("Viewing 1–\(ledger.entries.count) of \(total)")
                     .type(Typography.small)
-                    .foregroundStyle(Theme.mute)
+                    .foregroundStyle(Theme.ink2)
                     .accessibilityIdentifier("ledger-viewing")
             }
         }
@@ -308,7 +307,7 @@ private struct MonthCard: View {
     var onTap: (LedgerEntry) -> Void
 
     var body: some View {
-        GroupCard(month.name, detail: month.year, tone: month.isCurrent ? .current : .past) {
+        RowGroup(month.name, detail: month.year, tone: month.isCurrent ? .current : .past) {
             if let net = month.net { MoneyText(net, tone: .inherit, style: Typography.moneySmall) }
         } content: {
             ForEach(month.entries) { row($0) }
@@ -345,16 +344,15 @@ private struct SelectionStrip: View {
         HStack {
             VStack(alignment: .leading, spacing: 1) {
                 Text(selection.isEmpty ? "Tap the entries to delete" : "\(selection.count) of \(entries.count) selected").type(Typography.name)
-                if hasMore { Text("Load more to pick older ones.").type(Typography.meta).foregroundStyle(Theme.mute) }
+                if hasMore { Text("Load more to pick older ones.").type(Typography.meta).foregroundStyle(Theme.ink2) }
             }
             .foregroundStyle(Theme.ink)
             Spacer(minLength: 8)
             Button(selection.hasAll(of: entries) ? "Select none" : "Select all") { selection.toggleAll(of: entries) }
-                .buttonStyle(.key())
+                .buttonStyle(.pill())
                 .fixedSize()
                 .accessibilityIdentifier("ledger-select-all")
         }
-        .textInset()
         .frame(minHeight: 52)
     }
 }
@@ -401,18 +399,17 @@ private struct FirstEntryScreen: View {
                     .type(Typography.body)
                     .foregroundStyle(Theme.ink2)
             }
-            .textInset()
             .padding(.bottom, 4)
-            GroupCard(Date().formatted(Date.FormatStyle(locale: Locale(identifier: "en_US")).month(.wide)), tone: .current) {
+            RowGroup(Date().formatted(Date.FormatStyle(locale: Locale(identifier: "en_US")).month(.wide)), tone: .current) {
                 ForEach([(130, 74), (96, 58), (150, 66)], id: \.0) { name, amount in blankRow(name: CGFloat(name), amount: CGFloat(amount)) }
             }
             .accessibilityHidden(true)
         } bottom: {
             Button { app.addEntry(.income) } label: { Label("Add income", systemImage: "plus") }
-                .buttonStyle(.key(.sun, size: .big))
+                .buttonStyle(.pill(.main, size: .big))
                 .accessibilityIdentifier("first-income")
             Button { app.addEntry(.expense) } label: { Label("Add expense", systemImage: "minus") }
-                .buttonStyle(.key(.plain, size: .big))
+                .buttonStyle(.pill(.plain, size: .big))
                 .accessibilityIdentifier("first-expense")
         }
         .refreshable { await app.reloadLists() }
@@ -425,11 +422,11 @@ private struct FirstEntryScreen: View {
                 .strokeBorder(Theme.dashed, style: StrokeStyle(lineWidth: Metrics.Border.chip, dash: [4, 4]))
                 .frame(width: 38, height: 38)
             VStack(alignment: .leading, spacing: 8) {
-                Capsule().fill(Theme.hairline).frame(width: name, height: 9)
-                Capsule().fill(Theme.hairline).frame(width: name * 0.6, height: 7)
+                Capsule().fill(Theme.rule).frame(width: name, height: 9)
+                Capsule().fill(Theme.rule).frame(width: name * 0.6, height: 7)
             }
             Spacer(minLength: 8)
-            Capsule().fill(Theme.hairline).frame(width: amount, height: 9)
+            Capsule().fill(Theme.rule).frame(width: amount, height: 9)
         }
         .padding(.horizontal, 12)
         .frame(minHeight: 58)

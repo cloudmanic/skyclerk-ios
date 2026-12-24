@@ -83,6 +83,6 @@ struct ReportChart: View {
             }
         }
         .frame(height: height, alignment: .top)
-        .background(alignment: .top) { Theme.barBase.frame(height: 2).offset(y: line - 1) }
+        .background(alignment: .top) { Theme.rule2.frame(height: 2).offset(y: line - 1) }
     }
 }

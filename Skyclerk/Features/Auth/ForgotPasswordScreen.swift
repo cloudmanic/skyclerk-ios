@@ -18,22 +18,18 @@ struct ForgotPasswordScreen: View {
 
     var body: some View {
         AuthLayout("Forgot password") {
-            // With room for two columns the sign already hangs in the shop front.
-            if layout == .compact {
-                WelcomeSign(width: 216).frame(maxWidth: .infinity).padding(.bottom, 4)
-            }
             if let sentTo { confirmation(sentTo) } else { question }
         } bottom: {
             if sentTo == nil {
                 Button { Task { await submit() } } label: {
-                    if isBusy { KeySpinner(size: 8) } else { Text("Email me a link") }
+                    if isBusy { ButtonSpinner(size: 8) } else { Text("Email me a link") }
                 }
-                .buttonStyle(.key(.sun, size: .big))
+                .buttonStyle(.pill(.main, size: .big))
                 .disabled(isBusy)
                 .accessibilityIdentifier("forgot-submit")
             } else {
                 Button("Back to sign in", action: signIn)
-                    .buttonStyle(.key(.sun, size: .big))
+                    .buttonStyle(.pill(.main, size: .big))
                     .accessibilityIdentifier("forgot-done")
             }
         }
@@ -44,7 +40,6 @@ struct ForgotPasswordScreen: View {
         Text("It happens. Tell us your email address and we will send you a link to set a new one.")
             .type(Typography.body)
             .foregroundStyle(Theme.ink2)
-            .textInset()
         PaperCard {
             TextEntryField("Email address", text: $email, kind: .email)
                 .submitLabel(.send)
@@ -54,9 +49,9 @@ struct ForgotPasswordScreen: View {
 
     /// Says where to look next.
     private func confirmation(_ address: String) -> some View {
-        NoteCard {
+        Slip {
             VStack(alignment: .leading, spacing: 12) {
-                Stamp("Sent", .green, lands: true)
+                PenWord("Sent", .green, lands: true)
                 Text("Please check your email for further instructions.")
                     .type(Typography.cardTitle)
                     .foregroundStyle(Theme.ink)

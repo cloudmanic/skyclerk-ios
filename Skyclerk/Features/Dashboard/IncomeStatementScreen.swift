@@ -70,7 +70,7 @@ struct IncomeStatementScreen: View {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(app.activeAccount?.name ?? "").type(Typography.cardTitle).foregroundStyle(Theme.ink)
-                    Text(statement.range.text()).type(Typography.small).fontWeight(.semibold).foregroundStyle(Theme.mute)
+                    Text(statement.range.text()).type(Typography.small).fontWeight(.semibold).foregroundStyle(Theme.ink2)
                 }
                 .padding(.horizontal, Metrics.Space.l)
                 .padding(.top, Metrics.Space.l)
@@ -78,13 +78,13 @@ struct IncomeStatementScreen: View {
                 section("Income", statement.income, total: "Total income", statement.totalIncome)
                 section("Expenses", statement.expenses, total: "Total expenses", statement.totalExpenses)
                 VStack(spacing: 3) {
-                    Theme.line.frame(height: Metrics.Border.card)
-                    Theme.line.frame(height: Metrics.Border.card)
+                    Theme.rule2.frame(height: Metrics.Border.card)
+                    Theme.rule2.frame(height: Metrics.Border.card)
                 }
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     Text(statement.profit < 0 ? "Loss" : "Profit").type(Typography.label).foregroundStyle(Theme.ink)
                     Spacer(minLength: 8)
-                    MoneyText(statement.profit, sign: .negative, tone: .result, style: Typography.moneyBig.sized(26))
+                    MoneyText(statement.profit, sign: .negative, tone: .ledger, style: Typography.moneyBig.sized(26))
                         .minimumScaleFactor(0.6)
                 }
                 .padding(.horizontal, Metrics.Space.l)
@@ -106,9 +106,9 @@ struct IncomeStatementScreen: View {
             }
             .padding(.horizontal, Metrics.Space.l)
             .frame(minHeight: 34)
-            .background(Theme.strip)
-            .overlay(alignment: .top) { Theme.line.frame(height: Metrics.Border.card) }
-            .overlay(alignment: .bottom) { Theme.line.frame(height: Metrics.Border.card) }
+            .background(Theme.panel)
+            .overlay(alignment: .top) { Theme.rule2.frame(height: Metrics.Border.card) }
+            .overlay(alignment: .bottom) { Theme.rule2.frame(height: Metrics.Border.card) }
             if rows.isEmpty {
                 line("None", 0, isQuiet: true)
             }
@@ -116,7 +116,7 @@ struct IncomeStatementScreen: View {
                 if index > 0 { RowRule().padding(.leading, Metrics.Space.l) }
                 line(row.name.isEmpty ? "No name" : row.name, row.amount)
             }
-            Theme.line.frame(height: Metrics.Border.hairline).padding(.leading, Metrics.Space.l)
+            Theme.rule2.frame(height: Metrics.Border.hairline).padding(.leading, Metrics.Space.l)
             HStack(spacing: 12) {
                 Text(total).type(Typography.bodyStrong).foregroundStyle(Theme.ink)
                 Spacer(minLength: 8)
@@ -132,9 +132,9 @@ struct IncomeStatementScreen: View {
     /// One category with its figure in the right-hand column.
     private func line(_ name: String, _ amount: Decimal, isQuiet: Bool = false) -> some View {
         HStack(spacing: 12) {
-            Text(name).type(Typography.body).foregroundStyle(isQuiet ? Theme.mute : Theme.ink2).lineLimit(2)
+            Text(name).type(Typography.body).foregroundStyle(isQuiet ? Theme.ink2 : Theme.ink2).lineLimit(2)
             Spacer(minLength: 8)
-            MoneyText(amount, sign: .negative, tone: .inherit).foregroundStyle(isQuiet ? Theme.mute : Theme.ink)
+            MoneyText(amount, sign: .negative, tone: .inherit).foregroundStyle(isQuiet ? Theme.ink2 : Theme.ink)
         }
         .padding(.horizontal, Metrics.Space.l)
         .frame(minHeight: 40)
@@ -148,7 +148,7 @@ struct IncomeStatementScreen: View {
         ShareLink(item: statement?.text(business: app.activeAccount?.name ?? "", account: app.activeAccount) ?? "") {
             Label("Text", systemImage: "square.and.arrow.up")
         }
-        .buttonStyle(.key(.plain, size: .big))
+        .buttonStyle(.pill(.plain, size: .big))
         .disabled(isOff)
         .accessibilityLabel("Share as text")
         .accessibilityIdentifier("statement-share-text")
@@ -156,7 +156,7 @@ struct IncomeStatementScreen: View {
                   preview: SharePreview("skyclerk-income-statement.csv")) {
             Label("CSV", systemImage: "square.and.arrow.up")
         }
-        .buttonStyle(.key(.sun, size: .big))
+        .buttonStyle(.pill(.main, size: .big))
         .disabled(isOff)
         .accessibilityLabel("Share as CSV")
         .accessibilityIdentifier("statement-share-csv")

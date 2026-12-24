@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-/// The basic row: something in front, two lines of text, something at the end. Put rows in a `GroupCard`.
+/// The basic row: something in front, two lines of text, something at the end. Put rows in a `RowGroup`.
 struct ListRow<Leading: View, Trailing: View>: View {
     var title: String
     var subtitle: String?
@@ -25,18 +25,17 @@ struct ListRow<Leading: View, Trailing: View>: View {
     var body: some View {
         HStack(spacing: 11) {
             leading
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).type(Typography.bodyStrong).foregroundStyle(Theme.ink).lineLimit(1)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).type(Typography.name).foregroundStyle(Theme.ink).lineLimit(1)
                 if let subtitle {
-                    Text(subtitle).type(Typography.meta).foregroundStyle(Theme.mute).lineLimit(2)
+                    Text(subtitle).type(Typography.meta).foregroundStyle(Theme.ink2).lineLimit(2)
                 }
             }
             Spacer(minLength: 8)
             trailing
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .frame(minHeight: 54)
+        .padding(.vertical, 9)
+        .frame(minHeight: 58)
         .contentShape(Rectangle())
     }
 }
@@ -55,7 +54,7 @@ extension ListRow where Leading == EmptyView, Trailing == EmptyView {
     }
 }
 
-/// A row that leads somewhere: an icon tile, a title, an optional value and an arrow.
+/// A row that leads somewhere: an optional icon, a title, an optional value and an arrow.
 struct NavRow: View {
     var title: String
     var subtitle: String?
@@ -74,45 +73,60 @@ struct NavRow: View {
 
     var body: some View {
         Button(action: action) {
-            ListRow(title, subtitle: subtitle) {
-                if let icon { IconTile(icon) }
-            } trailing: {
-                if let value { Text(value).type(Typography.small).foregroundStyle(Theme.mute).lineLimit(1) }
-                Image(systemName: "chevron.right").font(.system(size: 13, weight: .heavy)).foregroundStyle(Theme.ink)
-                    .accessibilityHidden(true)
+            HStack(spacing: 12) {
+                if let icon { RowIcon(icon) }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title).type(Typography.bodyStrong).foregroundStyle(Theme.ink).lineLimit(1)
+                    if let subtitle {
+                        Text(subtitle).type(Typography.meta).foregroundStyle(Theme.ink2).lineLimit(2)
+                    }
+                }
+                Spacer(minLength: 8)
+                if let value { Text(value).type(Typography.label).foregroundStyle(Theme.ink2).lineLimit(1) }
+                Chevron()
             }
+            .padding(.vertical, 8)
+            .frame(minHeight: subtitle == nil ? 48 : 58)
+            .contentShape(Rectangle())
         }
         .buttonStyle(RowButtonStyle())
         .accessibilityIdentifier(title)
     }
 }
 
-/// An icon in a small bordered square, as the front of a row.
-struct IconTile: View {
+/// The small arrow at the end of a row that opens something.
+struct Chevron: View {
+    var body: some View {
+        Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.ink2)
+            .accessibilityHidden(true)
+    }
+}
+
+/// A plain icon at the front of a row.
+struct RowIcon: View {
     var systemName: String
 
-    /// Creates a tile.
+    /// Creates the icon.
     init(_ systemName: String) { self.systemName = systemName }
 
     var body: some View {
         Image(systemName: systemName)
-            .font(.system(size: 16, weight: .bold))
+            .font(.system(size: 17, weight: .semibold))
             .foregroundStyle(Theme.ink)
-            .frame(width: 38, height: 38)
-            .inkBox(Theme.paper, radius: Metrics.Radius.avatar)
+            .frame(width: 26, height: 26)
             .accessibilityHidden(true)
     }
 }
 
 /// Tints a row while it is pressed.
 struct RowButtonStyle: ButtonStyle {
-    /// Draws the row with a pressed tint.
+    /// Draws the row with a pressed tint that runs a little past its text on both sides.
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.background(configuration.isPressed ? Theme.hairline.opacity(0.6) : .clear)
+        configuration.label.background { (configuration.isPressed ? Theme.rule : .clear).padding(.horizontal, -8) }
     }
 }
 
-/// A label on the left and its value on the right, as on a detail card.
+/// A quiet italic label and its value, as on a detail screen. Put these in a `RuledStack`.
 struct InfoRow<Value: View>: View {
     var label: String
     @ViewBuilder var value: Value
@@ -124,19 +138,20 @@ struct InfoRow<Value: View>: View {
     }
 
     var body: some View {
-        HStack(spacing: 12) {
-            Text(label).type(Typography.body.sized(14.5)).foregroundStyle(Theme.mute)
-            Spacer(minLength: 8)
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(label).type(Typography.label).foregroundStyle(Theme.ink2)
+                .frame(minWidth: Metrics.labelWidth - 12, alignment: .leading)
             value
+            Spacer(minLength: 0)
         }
+        .padding(.vertical, 8)
         .frame(minHeight: 48)
-        .overlay(alignment: .top) { RowRule() }
         .accessibilityElement(children: .combine)
     }
 }
 
 extension InfoRow where Value == InfoValue {
-    /// Creates a row with a text value. Nil or empty shows the placeholder in a quieter weight.
+    /// Creates a row with a text value. Nil or empty shows the placeholder in a quieter voice.
     init(_ label: String, _ text: String?, placeholder: String = "None") {
         self.init(label) { InfoValue(text: text, placeholder: placeholder) }
     }
@@ -150,63 +165,94 @@ struct InfoValue: View {
     var body: some View {
         let hasText = text?.isEmpty == false
         Text(hasText ? text ?? "" : placeholder)
-            .type(Typography.bodyStrong.sized(14.5))
-            .fontWeight(hasText ? .bold : .semibold)
-            .foregroundStyle(hasText ? Theme.ink : Theme.mute)
-            .multilineTextAlignment(.trailing)
+            .type(hasText ? Typography.field : Typography.label)
+            .foregroundStyle(hasText ? Theme.ink : Theme.ink2)
+            .multilineTextAlignment(.leading)
     }
 }
 
-/// One ledger entry in a list: avatar, who, amount, then date and category, labels and the attachment count.
+/// One ledger entry in a list: the day, the avatar, who, the amount, then category, labels and the attachment count.
 struct LedgerRow: View {
     var name: String
     var avatarURL: URL?
     var amount: Decimal
+    /// The entry's day. Leave it out where the rows are not a calendar, and the day column goes away.
+    var date: Date?
     var meta: String
     var labels: [String]
     var attachments: Int
+    /// Marks the name with the highlighter, for the row whose entry is open beside the list.
+    var isOpen: Bool
 
-    /// Creates a ledger row. `meta` is the quiet second line, e.g. "Wed 23 · Consulting".
-    init(name: String, avatarURL: URL? = nil, amount: Decimal, meta: String, labels: [String] = [], attachments: Int = 0) {
+    /// Creates a ledger row. `meta` is the quiet second line, usually the category.
+    init(name: String, avatarURL: URL? = nil, amount: Decimal, date: Date? = nil, meta: String, labels: [String] = [],
+         attachments: Int = 0, isOpen: Bool = false) {
         self.name = name
         self.avatarURL = avatarURL
         self.amount = amount
+        self.date = date
         self.meta = meta
         self.labels = labels
         self.attachments = attachments
+        self.isOpen = isOpen
     }
 
     var body: some View {
-        HStack(spacing: 11) {
+        HStack(spacing: 10) {
+            if let date { DayMark(date: date) }
             Avatar(name: name, url: avatarURL)
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 5) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(name).type(Typography.bodyStrong).foregroundStyle(Theme.ink).lineLimit(1)
+                    Text(name).type(Typography.name).foregroundStyle(isOpen ? Theme.onSun : Theme.ink).lineLimit(1)
+                        .marked(isOn: isOpen, outset: 5)
                     Spacer(minLength: 0)
                     MoneyText(amount).layoutPriority(1)
                 }
-                HStack(spacing: 5) {
-                    Text(meta).type(Typography.meta).foregroundStyle(Theme.mute).lineLimit(1).layoutPriority(1)
-                    FittingRow(spacing: 5) {
+                HStack(spacing: 9) {
+                    Text(meta).type(Typography.meta).foregroundStyle(Theme.ink2).lineLimit(1).layoutPriority(1)
+                    FittingRow(spacing: 8) {
                         ForEach(labels, id: \.self) { LabelChip($0) }
                     }
                     if attachments > 0 {
                         HStack(spacing: 2) {
-                            Image(systemName: "paperclip").font(.system(size: 11, weight: .bold))
-                            Text("\(attachments)").type(Typography.meta).fontWeight(.bold)
+                            Image(systemName: "paperclip").font(.system(size: 12, weight: .semibold))
+                            Text("\(attachments)").type(Typography.chip)
                         }
-                        .foregroundStyle(Theme.mute)
+                        .foregroundStyle(Theme.ink2)
                         .accessibilityLabel("\(attachments) attached")
                     }
                 }
                 .frame(minHeight: 18)
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .frame(minHeight: 54)
+        .padding(.vertical, 9)
+        .frame(minHeight: 66)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// The day at the front of a ledger row: a big number over the weekday. Today is circled in pen.
+struct DayMark: View {
+    var date: Date
+
+    var body: some View {
+        let isToday = Calendar.current.isDateInToday(date)
+        VStack(spacing: 3) {
+            Text(date.formatted(.dateTime.day()))
+                .type(Typography.day)
+                .foregroundStyle(Theme.ink)
+                .looped(isToday, outset: 4)
+            if isToday {
+                HandNote("today", style: Typography.handSmall, turn: -5).padding(.top, -3)
+            } else {
+                Text(date.formatted(.dateTime.weekday(.abbreviated))).type(Typography.weekday).foregroundStyle(Theme.ink2)
+            }
+        }
+        .lineLimit(1)
+        .frame(width: 42)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(date.formatted(.dateTime.weekday(.wide).month(.wide).day()))
     }
 }
 
@@ -238,104 +284,96 @@ struct FittingRow: Layout {
     }
 }
 
-/// The little drawn receipt at the front of a Snap!Clerk row.
+/// The square at the front of a Snap!Clerk row that has no contact yet.
 struct ReceiptThumb: View {
     /// How the receipt is doing.
     enum Mode: Sendable {
         case plain
-        /// Being read: a blue line crosses the paper.
+        /// Being read: an empty dashed square.
         case reading
-        /// Could not be read: the paper is dark.
+        /// Could not be read: the square is dark.
         case unreadable
     }
 
     var mode: Mode
 
-    /// Creates the picture.
+    /// Creates the square.
     init(_ mode: Mode = .plain) { self.mode = mode }
 
     var body: some View {
-        Canvas { context, size in
-            let paper = Self.paper(in: CGRect(x: 3, y: 2, width: size.width - 6, height: size.height - 4))
-            context.fill(paper, with: .color(mode == .unreadable ? Color(hex: 0x333E41) : .white))
-            context.stroke(paper, with: .color(Color(hex: 0x272F32)), style: StrokeStyle(lineWidth: 1.8, lineJoin: .round))
-            let ink = mode == .unreadable ? Color(hex: 0x56646A) : Color(hex: 0x898989)
-            for (index, width) in [0.55, 0.7, 0.7, 0.4].enumerated() {
-                let line = CGRect(x: 9, y: 9 + CGFloat(index) * 6, width: (size.width - 18) * width, height: 2.4)
-                context.fill(Path(roundedRect: line, cornerRadius: 1.2), with: .color(ink))
-            }
-            if mode == .reading {
-                let scan = CGRect(x: 0, y: size.height * 0.42, width: size.width, height: 2.6)
-                context.fill(Path(roundedRect: scan, cornerRadius: 1.3), with: .color(Color(hex: 0x2E6EA5)))
+        let shape = RoundedRectangle(cornerRadius: Metrics.Radius.avatar)
+        Group {
+            switch mode {
+            case .plain:
+                shape.fill(Theme.sheet).overlay { shape.strokeBorder(Theme.rule2.opacity(0.5), lineWidth: 1) }
+                    .overlay { Image(systemName: "text.alignleft").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.ink2) }
+            case .reading:
+                shape.strokeBorder(Theme.dashed, style: StrokeStyle(lineWidth: Metrics.Border.button, dash: [4, 3]))
+            case .unreadable:
+                shape.fill(Theme.panel).overlay { shape.fill(Theme.ink.opacity(0.75)) }
             }
         }
-        .frame(width: 38, height: 44)
+        .frame(width: 34, height: 34)
+        .padding(2)
         .accessibilityHidden(true)
-    }
-
-    /// A sheet of paper with a torn bottom edge.
-    private static func paper(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.maxY - 3))
-        path.addLine(to: CGPoint(x: rect.minX, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - 3))
-        let teeth = 5
-        let step = rect.width / CGFloat(teeth)
-        for tooth in 0..<teeth {
-            let right = rect.maxX - CGFloat(tooth) * step
-            path.addLine(to: CGPoint(x: right - step / 2, y: rect.maxY))
-            path.addLine(to: CGPoint(x: right - step, y: rect.maxY - 3))
-        }
-        path.closeSubpath()
-        return path
     }
 }
 
-/// The strip of totals above a list, e.g. income, expense and profit. One cell can be sun yellow.
+/// Totals side by side, each a figure over a quiet italic word, e.g. what came in, what went out and how many entries.
 struct TotalsStrip: View {
     /// One total.
     struct Item: Identifiable {
         var label: String
+        var text: String?
         var amount: Decimal
         var sign = MoneyText.Sign.negative
+        /// Colours the figure green or red by its sign.
         var isHighlighted = false
+
         var id: String { label }
 
-        /// Creates a total.
+        /// Creates a total of money.
         init(_ label: String, _ amount: Decimal, sign: MoneyText.Sign = .negative, isHighlighted: Bool = false) {
             self.label = label
             self.amount = amount
             self.sign = sign
             self.isHighlighted = isHighlighted
         }
+
+        /// Creates a total that is not money, such as a count.
+        init(_ label: String, text: String) {
+            self.label = label
+            self.text = text
+            self.amount = 0
+        }
     }
 
     var items: [Item]
+    @Environment(\.surface) private var surface
 
     /// Creates the strip.
     init(_ items: [Item]) { self.items = items }
 
     var body: some View {
-        HStack(spacing: 0) {
-            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                if index > 0 { Theme.line.frame(width: Metrics.Border.card) }
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(item.label).type(Typography.labelSmall).foregroundStyle(item.isHighlighted ? Theme.onSun : Theme.mute)
-                    MoneyText(item.amount, sign: item.sign, tone: .inherit, style: Typography.money.sized(15))
-                        .foregroundStyle(item.isHighlighted ? Theme.onSun : Theme.ink)
+        HStack(alignment: .top, spacing: 24) {
+            ForEach(items) { item in
+                VStack(alignment: .leading, spacing: 5) {
+                    Group {
+                        if let text = item.text {
+                            Text(text).type(Typography.moneyBig).foregroundStyle(surface.ink)
+                        } else if item.isHighlighted {
+                            MoneyText(item.amount, sign: item.sign, tone: .ledger, style: Typography.moneyBig)
+                        } else {
+                            MoneyText(item.amount, sign: item.sign, tone: .inherit, style: Typography.moneyBig).foregroundStyle(surface.ink)
+                        }
+                    }
+                    Text(item.label).type(Typography.label).foregroundStyle(surface.ink)
                 }
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .padding(.leading, 12)
-                .padding(.trailing, 6)
-                .padding(.vertical, 9)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(item.isHighlighted ? Theme.sun : Theme.card)
+                .minimumScaleFactor(0.6)
                 .accessibilityElement(children: .combine)
             }
         }
-        .fixedSize(horizontal: false, vertical: true)
-        .inkBox(radius: Metrics.Radius.group)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

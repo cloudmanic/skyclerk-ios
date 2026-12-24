@@ -130,11 +130,11 @@ private struct EntryForm: View {
             } bottom: {
                 if isTyping {
                     Button("Done", action: hideKeyboard)
-                        .buttonStyle(.key(.plain, size: .big, fills: false))
+                        .buttonStyle(.pill(.plain, size: .big, fills: false))
                         .accessibilityIdentifier("keyboard-done")
                 }
                 Button(saveTitle) { Task { await save(page) } }
-                    .buttonStyle(.key(.sun, size: .big))
+                    .buttonStyle(.pill(.main, size: .big))
                     .accessibilityIdentifier("entry-save")
             }
         }
@@ -163,7 +163,7 @@ private struct EntryForm: View {
         return Button(action: pickDate) {
             HStack(spacing: 8) {
                 Text(isToday ? "Today" : draft.date.formatted(.dateTime.weekday(.wide))).foregroundStyle(Theme.ink)
-                Text(day).foregroundStyle(Theme.mute)
+                Text(day).foregroundStyle(Theme.ink2)
                 Spacer(minLength: 0)
                 Image(systemName: "calendar").font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.ink)
             }
@@ -287,12 +287,12 @@ private struct ContactField: View {
                         Text(contact.displayName).type(Typography.bodyStrong).foregroundStyle(Theme.ink).lineLimit(2)
                             .accessibilityIdentifier("contact-name")
                         if !contact.name.isEmpty, !contact.personName.isEmpty {
-                            Text(contact.personName).type(Typography.meta).foregroundStyle(Theme.mute).lineLimit(1)
+                            Text(contact.personName).type(Typography.meta).foregroundStyle(Theme.ink2).lineLimit(1)
                         }
                     }
                     Spacer(minLength: 8)
                     Button("Change", action: action)
-                        .buttonStyle(.key(size: .small))
+                        .buttonStyle(.pill(size: .small))
                         .fixedSize()
                         .accessibilityLabel("Change contact")
                         .accessibilityIdentifier("contact-change")

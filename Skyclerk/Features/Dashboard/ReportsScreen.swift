@@ -69,7 +69,7 @@ struct ReportsScreen: View {
 
     /// The table: a name and its amount per row, and the sum where the rows add up to something.
     private func rows(_ table: ReportTable) -> some View {
-        GroupCard(table.kind.nameTitle, detail: String(table.rows.count)) {
+        RowGroup(table.kind.nameTitle, detail: String(table.rows.count)) {
             Text("Amount").type(Typography.labelSmall)
         } content: {
             ForEach(table.rows) { row in
@@ -86,12 +86,12 @@ struct ReportsScreen: View {
                 HStack(spacing: 12) {
                     Text(title).type(Typography.label).foregroundStyle(Theme.ink)
                     Spacer(minLength: 8)
-                    MoneyText(total, sign: .negative, tone: .result, style: Typography.money.sized(16))
+                    MoneyText(total, sign: .negative, tone: .ledger, style: Typography.money.sized(16))
                 }
                 .padding(.horizontal, 14)
                 .frame(minHeight: 50)
-                .background(Theme.strip)
-                .overlay(alignment: .top) { Theme.line.frame(height: Metrics.Border.card) }
+                .background(Theme.panel)
+                .overlay(alignment: .top) { Theme.rule2.frame(height: Metrics.Border.card) }
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("report-total")
             }
@@ -102,7 +102,7 @@ struct ReportsScreen: View {
 
     /// The way to the statement, which is the same books as one page.
     private var statementLink: some View {
-        GroupCard {
+        RowGroup {
             NavRow("Income Statement", subtitle: "Income, expenses and profit on one page", icon: "list.bullet.rectangle") {
                 app.router.push(.incomeStatement)
             }
@@ -115,7 +115,7 @@ struct ReportsScreen: View {
         ShareLink(item: table?.file ?? ReportFile(name: model.kind.fileName, text: ""), preview: SharePreview(model.kind.fileName)) {
             Label("Export", systemImage: "square.and.arrow.up")
         }
-        .buttonStyle(.key(.sun, size: .big))
+        .buttonStyle(.pill(.main, size: .big))
         .disabled(table?.isEmpty != false)
         .accessibilityIdentifier("report-export")
     }

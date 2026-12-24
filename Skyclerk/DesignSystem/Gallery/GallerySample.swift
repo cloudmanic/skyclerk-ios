@@ -17,7 +17,7 @@ struct GallerySample: View {
         .map { MonthBars.Month($0, $1) }
 
     var body: some View {
-        Screen("Juniper Studio", trailing: "Wed, Dec 23", width: .wide, smallTitle: true) {
+        Screen("Juniper Studio", trailing: "Wed, Dec 23", width: .wide, hidesHeadline: true) {
             if layout == .compact {
                 sign.frame(maxWidth: .infinity)
                 greeting
@@ -41,8 +41,7 @@ struct GallerySample: View {
     }
 
     private var sign: some View {
-        HangingSign(top: "2026 profit & loss", big: "$2,176", bottom: "In $12,851 · Out $10,675")
-            .padding(.top, -10)
+        Figure("$2,176.12")
     }
 
     private var greeting: some View {
@@ -51,7 +50,6 @@ struct GallerySample: View {
             Text("3 entries and 1 receipt came in this week.").type(Typography.body).foregroundStyle(Theme.ink2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .textInset()
         .padding(.top, 8)
     }
 
@@ -107,7 +105,7 @@ struct GallerySample: View {
     }
 
     private var recent: some View {
-        GroupCard("December", detail: "2026", tone: .current) {
+        RowGroup("December", detail: "2026", tone: .current) {
             Tag("3 new")
         } content: {
             LedgerRow(name: "Acme Design", amount: 123.45, meta: "Wed 23 · Consulting")
@@ -117,7 +115,7 @@ struct GallerySample: View {
             ListRow("Being read right now", subtitle: "Snapped today") {
                 ReceiptThumb(.reading)
             } trailing: {
-                Stamp("Pending", .blue)
+                PenWord("Pending", .blue)
             }
         }
     }

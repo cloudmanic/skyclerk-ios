@@ -40,12 +40,12 @@ struct ReceiptPaper: View {
                 .resizable()
                 .scaledToFit()
                 .frame(maxWidth: .infinity, maxHeight: 420)
-                .background(Theme.strip)
+                .background(Theme.panel)
             RowRule()
             HStack {
                 Label("View full size", systemImage: "arrow.up.left.and.arrow.down.right")
                 Spacer()
-                if document.pageCount > 1 { Text("\(document.pageCount) pages").foregroundStyle(Theme.mute) }
+                if document.pageCount > 1 { Text("\(document.pageCount) pages").foregroundStyle(Theme.ink2) }
             }
             .type(Typography.smallStrong)
             .foregroundStyle(Theme.ink)
@@ -81,7 +81,7 @@ struct ReceiptFacts: View {
                 HStack(alignment: .top, spacing: 12) {
                     Text(receipt.title).type(Typography.cardTitle).foregroundStyle(Theme.ink)
                     Spacer(minLength: 0)
-                    Stamp(receipt.stamp.text, receipt.stamp.tone, lands: true).fixedSize().padding(.top, 3)
+                    PenWord(receipt.stamp.text, receipt.stamp.tone, lands: true).fixedSize().padding(.top, 3)
                 }
                 if receipt.amount != 0 {
                     MoneyText(receipt.amount, style: Typography.moneyHuge.sized(42)).minimumScaleFactor(0.5).padding(.top, 6)
@@ -120,11 +120,11 @@ struct ReceiptNextKey: View {
     var body: some View {
         if receipt.state == .rejected {
             Button { app.snapReceipt() } label: { Label("Snap it again", systemImage: "camera") }
-                .buttonStyle(.key(.sun, size: .big))
+                .buttonStyle(.pill(.main, size: .big))
                 .accessibilityIdentifier("receipt-snap-again")
         } else if receipt.state == .processed, let entry = receipt.ledgerID {
             Button { app.router.push(.entry(id: entry)) } label: { Label("Open the entry", systemImage: "book") }
-                .buttonStyle(.key(.sun, size: .big))
+                .buttonStyle(.pill(.main, size: .big))
                 .accessibilityIdentifier("receipt-open-entry")
         }
     }

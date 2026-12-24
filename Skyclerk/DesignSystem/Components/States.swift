@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-/// What a list shows when there is nothing in it: a dashed box, a few words and an optional key.
+/// What a list shows when there is nothing in it: a few words and an optional button.
 struct EmptyState: View {
     var icon: String
     var title: String
@@ -25,24 +25,19 @@ struct EmptyState: View {
     }
 
     var body: some View {
-        VStack(spacing: 8) {
-            Image(systemName: icon).font(.system(size: 26, weight: .bold)).foregroundStyle(Theme.ink).accessibilityHidden(true)
-            Text(title).type(Typography.name).foregroundStyle(Theme.ink)
+        VStack(alignment: .leading, spacing: 8) {
+            Image(systemName: icon).font(.system(size: 22, weight: .semibold)).foregroundStyle(Theme.ink2).accessibilityHidden(true)
+                .padding(.bottom, 2)
+            Text(title).type(Typography.headline).foregroundStyle(Theme.ink)
             if let message {
-                Text(message).type(Typography.small).foregroundStyle(Theme.mute)
+                Text(message).type(Typography.body).foregroundStyle(Theme.ink2)
             }
             if let actionTitle {
-                Button(actionTitle, action: action).buttonStyle(.key(.sun)).padding(.top, 8)
+                Button(actionTitle, action: action).buttonStyle(.pill(.main)).padding(.top, 10)
             }
         }
-        .multilineTextAlignment(.center)
-        .padding(.horizontal, 20)
-        .padding(.vertical, 28)
-        .frame(maxWidth: .infinity)
-        .overlay {
-            RoundedRectangle(cornerRadius: Metrics.Radius.group)
-                .strokeBorder(Theme.dashed, style: StrokeStyle(lineWidth: Metrics.Border.card, dash: [6, 5]))
-        }
+        .padding(.vertical, 18)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -55,8 +50,8 @@ struct LoadingState: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            KeySpinner()
-            Text(text).type(Typography.small).foregroundStyle(Theme.mute)
+            ButtonSpinner()
+            Text(text).type(Typography.label).foregroundStyle(Theme.ink2)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 36)
@@ -76,23 +71,23 @@ struct ErrorState: View {
     }
 
     var body: some View {
-        NoteCard {
+        Slip {
             VStack(alignment: .leading, spacing: 10) {
-                Stamp("Did not load", .red)
+                PenWord("Did not load", .red)
                 Text(message).type(Typography.body).foregroundStyle(Theme.ink)
                 Button { retry() } label: { Label("Try again", systemImage: "arrow.clockwise") }
-                    .buttonStyle(.key(.plain))
+                    .buttonStyle(.pill(.plain))
             }
         }
     }
 }
 
-/// The key under a list that fetches the next page.
-struct LoadMoreKey: View {
+/// The button under a list that fetches the next page.
+struct LoadMoreButton: View {
     var isLoading: Bool
     var action: () -> Void
 
-    /// Creates the key. While loading it shows the spinner and ignores taps.
+    /// Creates the button. While loading it shows the spinner and ignores taps.
     init(isLoading: Bool = false, action: @escaping () -> Void) {
         self.isLoading = isLoading
         self.action = action
@@ -100,35 +95,33 @@ struct LoadMoreKey: View {
 
     var body: some View {
         Button(action: action) {
-            if isLoading { KeySpinner(size: 7) } else { Text("Load more") }
+            if isLoading { ButtonSpinner(size: 7) } else { Text("Load more") }
         }
-        .buttonStyle(.key(.plain, fills: true))
+        .buttonStyle(.pill(.plain, fills: true))
         .disabled(isLoading)
         .accessibilityIdentifier("load-more")
     }
 }
 
-/// Three small keys pressed one after the other. Stands still when Reduce Motion is on.
-struct KeySpinner: View {
+/// Three dots that light up one after the other. Stands still when Reduce Motion is on.
+struct ButtonSpinner: View {
     var size: CGFloat = 10
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.surface) private var surface
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { timeline in
             let beat = reduceMotion ? 0 : Int(timeline.date.timeIntervalSinceReferenceDate / 0.22) % 3
             HStack(spacing: size * 0.6) {
                 ForEach(0..<3, id: \.self) { index in
-                    let isDown = !reduceMotion && index == beat
-                    RoundedRectangle(cornerRadius: size * 0.3)
-                        .fill(Theme.sun)
-                        .overlay { RoundedRectangle(cornerRadius: size * 0.3).strokeBorder(Theme.keyLine, lineWidth: 1.5) }
+                    let isLit = !reduceMotion && index == beat
+                    Blob()
+                        .fill(isLit ? Theme.sun : surface.ink2.opacity(0.45))
                         .frame(width: size, height: size)
-                        .offset(y: isDown ? 2 : 0)
-                        .background { RoundedRectangle(cornerRadius: size * 0.3).fill(Theme.keyLine).offset(y: 2) }
+                        .scaleEffect(isLit ? 1.25 : 1)
                 }
             }
-            .padding(.bottom, 2)
         }
         .accessibilityLabel("Loading")
     }

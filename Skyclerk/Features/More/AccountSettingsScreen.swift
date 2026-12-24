@@ -66,7 +66,7 @@ private struct AccountSettingsForm: View {
                         TextEntryField("Business name", text: $form.name, kind: .name, problem: showsProblems ? AccountName.problem(form.name) : nil)
                         PickerRow("Currency", value: form.currencyName) { Task { await pickCurrency() } }
                         HStack(spacing: 10) {
-                            Text("Amounts look like").type(Typography.small).foregroundStyle(Theme.mute)
+                            Text("Amounts look like").type(Typography.small).foregroundStyle(Theme.ink2)
                             Spacer(minLength: 4)
                             MoneyText(Decimal(string: "1234.56")!, sign: .none, tone: .inherit).foregroundStyle(Theme.ink)
                                 .environment(\.moneyAccount, form.applied(to: account))
@@ -77,7 +77,7 @@ private struct AccountSettingsForm: View {
                 }
                 VStack(spacing: 14) {
                     owner
-                    GroupCard("Another business?") {
+                    RowGroup("Another business?") {
                         AddRow("Add account") { await app.addAccount() }
                     }
                     danger
@@ -92,13 +92,13 @@ private struct AccountSettingsForm: View {
 
     /// Who owns the account, with the key to hand it over.
     private var owner: some View {
-        GroupCard("Owner") {
+        RowGroup("Owner") {
             LoadedContent(people, loading: "Loading the owner…", retry: loadPeople) { people in
                 let person = people.first { $0.id == account.ownerID } ?? app.user
                 ListRow(person?.listName ?? "You", subtitle: person?.email) {
                     Avatar(name: person?.listName ?? "")
                 } trailing: {
-                    Button("Hand over") { Task { await app.handOver(among: people) } }.buttonStyle(.key(.plain, size: .small))
+                    Button("Hand over") { Task { await app.handOver(among: people) } }.buttonStyle(.pill(.plain, size: .small))
                 }
             }
         }
@@ -106,7 +106,7 @@ private struct AccountSettingsForm: View {
 
     /// What cannot be taken back, set apart at the end.
     private var danger: some View {
-        GroupCard("Danger zone") {
+        RowGroup("Danger zone") {
             Glyph("exclamationmark.triangle.fill", size: 14).foregroundStyle(Theme.red)
         } content: {
             NavRow("Clear account", subtitle: "Deletes the books and keeps the account", icon: "eraser", action: onClear)
@@ -143,9 +143,9 @@ private struct ClearAccountStep: View {
 
     var body: some View {
         Screen("Clear account", width: .form) {
-            NoteCard {
+            Slip {
                 VStack(alignment: .leading, spacing: 10) {
-                    Stamp("No way back", .red)
+                    PenWord("No way back", .red)
                     Text("This empties \(app.activeAccount?.name ?? "the account"): every entry, receipt, contact, category and label. You start over with the standard categories.")
                         .type(Typography.body).foregroundStyle(Theme.ink)
                 }
@@ -173,10 +173,10 @@ private struct CloseAccountStep: View {
 
     var body: some View {
         Screen("Close account", width: .form) {
-            Text("We are sorry to see you go.").type(Typography.headline).foregroundStyle(Theme.ink).textInset()
-            NoteCard {
+            Text("We are sorry to see you go.").type(Typography.headline).foregroundStyle(Theme.ink)
+            Slip {
                 VStack(alignment: .leading, spacing: 10) {
-                    Stamp("No way back", .red)
+                    PenWord("No way back", .red)
                     Text("This deletes \(app.activeAccount?.name ?? "the account") with everything in it, for everyone who uses it.")
                         .type(Typography.body).foregroundStyle(Theme.ink)
                     if let payment {

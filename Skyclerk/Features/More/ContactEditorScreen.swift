@@ -43,7 +43,7 @@ struct ContactEditorScreen: View {
                         more
                     } else {
                         Button { Motion.animate(Motion.quick) { showsDetails = true } } label: { Label("More details", systemImage: "chevron.down") }
-                            .buttonStyle(.key(.plain, fills: true))
+                            .buttonStyle(.pill(.plain, fills: true))
                             .accessibilityIdentifier("more-details")
                     }
                     delete
@@ -82,7 +82,7 @@ struct ContactEditorScreen: View {
                     HStack(spacing: 10) {
                         ForEach(links, id: \.title) { link in
                             Button { openURL(link.url) } label: { Label(link.title, systemImage: link.icon) }
-                                .buttonStyle(.key(.plain, size: .small, fills: layout == .compact))
+                                .buttonStyle(.pill(.plain, size: .small, fills: layout == .compact))
                         }
                     }
                 }
@@ -104,7 +104,7 @@ struct ContactEditorScreen: View {
                 TextEntryField("Last name", text: $form.contact.lastName, kind: .name, problem: text(for: .lastName))
                 if contactID == nil {
                     Text("A company, or a first and last name. The rest can wait.")
-                        .type(Typography.small).foregroundStyle(Theme.mute).frame(maxWidth: .infinity, alignment: .leading)
+                        .type(Typography.small).foregroundStyle(Theme.ink2).frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
         }
@@ -141,7 +141,7 @@ struct ContactEditorScreen: View {
                     InfoRow("Account number", form.contact.accountNumber)
                     InfoRow("Fax", form.contact.fax)
                     Text("These two are set when a contact is added and stay as they are.")
-                        .type(Typography.meta).foregroundStyle(Theme.mute)
+                        .type(Typography.meta).foregroundStyle(Theme.ink2)
                 }
             }
             TextEntryField("Twitter", text: $form.contact.twitter, kind: .email)
@@ -154,7 +154,7 @@ struct ContactEditorScreen: View {
     @ViewBuilder private var delete: some View {
         if let saved, onSaved == nil {
             Button { Task { await delete(saved) } } label: { Label("Delete contact", systemImage: "trash") }
-                .buttonStyle(.key(.danger, fills: true))
+                .buttonStyle(.pill(.danger, fills: true))
                 .padding(.top, 6)
                 .accessibilityIdentifier("delete-contact")
         }

@@ -39,14 +39,14 @@ struct MoreScreen: View {
     }
 
     private var you: some View {
-        GroupCard("You") {
+        RowGroup("You") {
             NavRow("Profile", subtitle: "Your name and email", icon: "person") { app.router.push(.profile) }
             NavRow("Password", icon: "lock") { app.router.push(.password) }
         }
     }
 
     private var business: some View {
-        GroupCard("Your business") {
+        RowGroup("Your business") {
             if app.isAccountOwner {
                 NavRow("Account settings", subtitle: "Name, currency and owner", icon: "building.2") { app.router.push(.accountSettings) }
             }
@@ -59,14 +59,14 @@ struct MoreScreen: View {
     }
 
     private var books: some View {
-        GroupCard("Your books") {
+        RowGroup("Your books") {
             NavRow("Contacts", subtitle: "Everyone you pay or bill", icon: "person.crop.square") { app.router.push(.contacts) }
             NavRow("Categories & labels", subtitle: "How your entries are sorted", icon: "tag") { app.router.push(.categoriesAndLabels) }
         }
     }
 
     private var help: some View {
-        GroupCard("Help") {
+        RowGroup("Help") {
             NavRow("Help & support", subtitle: "Write to us, or read the guides", icon: "bubble.left") { app.router.push(.support) }
             NavRow("Terms of service", icon: "doc.text") { openURL(AppConfig.Links.termsOfService) }
             NavRow("Privacy policy", icon: "hand.raised") { openURL(AppConfig.Links.privacyPolicy) }
@@ -77,9 +77,9 @@ struct MoreScreen: View {
     private var foot: some View {
         VStack(spacing: 10) {
             Button { app.logOut() } label: { Label("Log out", systemImage: "rectangle.portrait.and.arrow.right") }
-                .buttonStyle(.key(.plain, fills: true))
+                .buttonStyle(.pill(.plain, fills: true))
                 .accessibilityIdentifier("logout")
-            Text("Skyclerk \(AppConfig.version)").type(Typography.meta).foregroundStyle(Theme.mute)
+            Text("Skyclerk \(AppConfig.version)").type(Typography.meta).foregroundStyle(Theme.ink2)
         }
         .padding(.top, 6)
     }
@@ -119,7 +119,7 @@ private struct MorePersonCard: View {
                             Text(account.name).type(Typography.name).lineLimit(2)
                         }
                         Spacer(minLength: 8)
-                        if app.isAccountOwner { Stamp("Owner", .green) }
+                        if app.isAccountOwner { PenWord("Owner", .green) }
                     }
                     .padding(.top, 12)
                     .overlay(alignment: .top) { RowRule() }
@@ -139,14 +139,14 @@ private struct MoreAccountsCard: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        GroupCard("Your accounts", tone: .current) {
+        RowGroup("Your accounts", tone: .current) {
             ForEach(app.accounts) { account in
                 let isOpen = account.id == openID
                 Button { Task { await open(account) } } label: {
                     ListRow(account.name, subtitle: isOpen ? "Open now" : nil) {
                         CheckMark(isOn: isOpen, isRound: true).frame(width: 38)
                     } trailing: {
-                        if account.ownerID == app.user?.id { Stamp("Owner", .green) }
+                        if account.ownerID == app.user?.id { PenWord("Owner", .green) }
                     }
                 }
                 .buttonStyle(RowButtonStyle())

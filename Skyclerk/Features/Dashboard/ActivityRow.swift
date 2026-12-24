@@ -28,7 +28,7 @@ struct ActivityLine: Equatable, Sendable {
     /// What was done and by whom, such as "Added by Jane".
     var detail: String
     var stamp: String
-    var stampTone: Stamp.Tone
+    var stampTone: PenWord.Tone
     /// The entry's amount, or nil when the line is not about money.
     var amount: Decimal?
     /// Whether the entry is gone, which strikes its amount out.
@@ -100,7 +100,7 @@ struct ActivityLine: Equatable, Sendable {
     }
 }
 
-/// A line of the log in a list. Put it in a `GroupCard`. A row that leads somewhere is a button.
+/// A line of the log in a list. Put it in a `RowGroup`. A row that leads somewhere is a button.
 struct ActivityRow: View {
     var activity: Activity
     /// Whether the time leads with the day, for a list that is not grouped by day.
@@ -137,7 +137,7 @@ struct ActivityRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .trailing, spacing: 5) {
                 if let amount = line.amount { amountText(amount, isDeleted: line.isDeleted) }
-                Stamp(line.stamp, line.stampTone)
+                PenWord(line.stamp, line.stampTone)
             }
             .fixedSize()
         }
@@ -152,7 +152,7 @@ struct ActivityRow: View {
         let time = ActivityLine.time(activity.createdAt, day: showsDay)
         return Text(line.detail.isEmpty ? time : "\(line.detail) · \(time)")
             .type(Typography.meta)
-            .foregroundStyle(Theme.mute)
+            .foregroundStyle(Theme.ink2)
             .lineLimit(2)
             .multilineTextAlignment(.leading)
     }
@@ -160,7 +160,7 @@ struct ActivityRow: View {
     /// The amount as in the ledger, or struck out when the entry is gone.
     @ViewBuilder private func amountText(_ amount: Decimal, isDeleted: Bool) -> some View {
         if isDeleted {
-            MoneyText(amount, tone: .inherit).foregroundStyle(Theme.mute).strikethrough()
+            MoneyText(amount, tone: .inherit).foregroundStyle(Theme.ink2).strikethrough()
         } else {
             MoneyText(amount)
         }
@@ -171,7 +171,7 @@ struct ActivityRow: View {
         switch front {
         case let .contact(name): Avatar(name: name)
         case let .receipt(isRejected): ReceiptThumb(isRejected ? .unreadable : .plain).frame(width: 38)
-        case let .icon(name): IconTile(name)
+        case let .icon(name): RowIcon(name)
         }
     }
 

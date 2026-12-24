@@ -7,33 +7,32 @@
 
 import SwiftUI
 
-/// What the Add key opens: three big keys low on the screen.
+/// What the Add dot opens: the three ways to add, low on the screen.
 struct AddChooser: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.leaveScreen) private var leave
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Add").type(Typography.title).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader)
-                Spacer()
-                Text("What happened?").type(Typography.small).fontWeight(.semibold).foregroundStyle(Theme.mute)
-            }
-            .textInset()
-            .padding(.bottom, 6)
+        VStack(alignment: .leading, spacing: 12) {
+            Text("What happened?").type(Typography.titleSmall).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader)
+                .padding(.bottom, 6)
             Button { app.addEntry(.income) } label: { Label("Add income", systemImage: "plus") }
-                .buttonStyle(.key(.plain, size: .big))
+                .buttonStyle(.pill(.plain, size: .big))
                 .accessibilityIdentifier("add-income")
             Button { app.addEntry(.expense) } label: { Label("Add expense", systemImage: "minus") }
-                .buttonStyle(.key(.plain, size: .big))
+                .buttonStyle(.pill(.plain, size: .big))
                 .accessibilityIdentifier("add-expense")
-            Button { app.snapReceipt() } label: { Label("Snap a receipt", systemImage: "camera") }
-                .buttonStyle(.key(.sun, size: .big))
+            Button { app.snapReceipt() } label: { Label("Snap a receipt", systemImage: "camera.fill") }
+                .buttonStyle(.pill(.main, size: .big))
                 .accessibilityIdentifier("snap-receipt")
-            LeaveKey(isAlone: true).padding(.top, 4)
+            Button("Cancel") { leave() }
+                .buttonStyle(.link)
+                .frame(maxWidth: .infinity)
+                .accessibilityIdentifier("close")
         }
         .padding(.horizontal, Metrics.gutter)
-        .padding(.top, 22)
-        .padding(.bottom, 12)
+        .padding(.top, 26)
+        .padding(.bottom, 8)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("add-chooser")
     }

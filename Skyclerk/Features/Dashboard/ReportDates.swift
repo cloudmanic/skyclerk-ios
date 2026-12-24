@@ -101,7 +101,7 @@ struct ReportRangeCard<Top: View>: View {
                     ForEach(ReportPreset.allCases) { preset in
                         let isOn = preset.range() == range
                         Button(preset.label()) { range = preset.range() }
-                            .buttonStyle(.key(isOn ? .ink : .plain, size: .small, fills: true))
+                            .buttonStyle(.pill(isOn ? .main : .plain, size: .small, fills: true))
                             .accessibilityLabel(preset.title)
                             .accessibilityAddTraits(isOn ? .isSelected : [])
                             .accessibilityIdentifier("range-\(preset.rawValue)")
