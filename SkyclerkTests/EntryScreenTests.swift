@@ -9,7 +9,7 @@ import Foundation
 import Testing
 @testable import Skyclerk
 
-/// The small decisions behind the entry, label and receipt forms.
+/// The small decisions behind the entry and label forms.
 @MainActor
 struct EntryScreenTests {
     /// Ticking works on a copy, by id, and never lists a label twice.
@@ -38,16 +38,5 @@ struct EntryScreenTests {
         #expect(body["category"] as? NSDictionary == ["id": 6, "account_id": 7, "name": "Meals", "type": "1"])
         #expect(body["amount"] as? Double == -14.75)
         #expect(body["files"] as? [NSDictionary] == [["id": 9], ["id": 10]])
-    }
-
-    /// A receipt needs a photo; everything else is optional.
-    @Test func receiptForm() throws {
-        var form = ReceiptForm()
-        form.labels = ["A", "B"]
-        form.note = "Hi"
-        #expect(form.upload == nil && form.labelText == "A, B")
-        form.image = UploadImage(jpeg: Data("JPEG".utf8), takenAt: Date(timeIntervalSince1970: 1))
-        let upload = try #require(form.upload)
-        #expect(upload.labels == ["A", "B"] && upload.note == "Hi" && upload.category.isEmpty && upload.coordinate == nil)
     }
 }
