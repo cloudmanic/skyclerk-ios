@@ -24,12 +24,16 @@ struct APIClient: Sendable {
         try await perform(endpoint).0
     }
 
-    /// Sends a list call and reads the paging header next to it.
+    /// Sends a list call and reads the paging headers next to it.
     func sendPage<Element>(_ endpoint: Endpoint<[Element]>) async throws -> Page<Element> {
         let (items, response) = try await perform(endpoint)
         // The server says "false" when there is nothing to page through at all.
         let isLast = response.value(forHTTPHeaderField: "X-Last-Page") == "true" || items.isEmpty
-        return Page(items: items, isLastPage: isLast)
+        let offset = response.value(forHTTPHeaderField: "X-Offset").flatMap(Int.init) ?? 0
+        var total = response.value(forHTTPHeaderField: "X-No-Limit-Count").flatMap(Int.init)
+        // A contact search without results still reports the count of all contacts.
+        if items.isEmpty, offset == 0, total != nil { total = 0 }
+        return Page(items: items, isLastPage: isLast, offset: offset, total: total)
     }
 
     /// Builds the URLRequest for an endpoint.

@@ -22,6 +22,8 @@ enum LaunchOptions {
     static var startsSignedOut: Bool { value("SKYCLERK_SIGNED_OUT") == "1" }
     /// With sample data: the subscription's status and processor, e.g. "Expired/None".
     static var demoBilling: String? { value("SKYCLERK_DEMO_BILLING") }
+    /// With sample data: how many of the two accounts the user has, e.g. 1 to see the app without an account switcher.
+    static var demoAccounts: Int? { value("SKYCLERK_DEMO_ACCOUNTS").flatMap(Int.init) }
     /// With sample data: a request that is answered only after ten seconds, e.g. "GET /oauth/me", to see what shows meanwhile.
     static var demoHold: String? { value("SKYCLERK_DEMO_HOLD") }
     /// Shows the component gallery instead of the app.

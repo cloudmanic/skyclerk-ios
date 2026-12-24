@@ -41,10 +41,14 @@ struct EmptyResponse: Decodable, Sendable, Equatable {
     init(from decoder: Decoder) throws {}
 }
 
-/// A list response plus the paging header that came with it.
+/// A list response plus the paging headers that came with it.
 struct Page<Element: Sendable>: Sendable {
     var items: [Element]
     var isLastPage: Bool
+    /// How many items come before this page.
+    var offset = 0
+    /// How many items there are on all pages, or nil when the server does not say.
+    var total: Int?
 }
 
 extension Page: Equatable where Element: Equatable {}

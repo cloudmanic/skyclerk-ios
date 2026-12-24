@@ -16,6 +16,10 @@ final class ReceiptStore {
     private(set) var receipts: [Receipt] = []
     private(set) var isLastPage = false
     private(set) var hasLoaded = false
+    /// How many receipts were sent this month, or nil while that is not known.
+    private(set) var usage: Int?
+    /// Why the last reload failed, or nil when it worked.
+    private(set) var errorMessage: String?
 
     /// Whether to show the "Load More..." button.
     var canLoadMore: Bool { !isLastPage && !receipts.isEmpty }
@@ -31,15 +35,25 @@ final class ReceiptStore {
     /// Creates an empty store.
     init(api: SkyclerkAPI) { self.api = api }
 
-    /// Loads the first page again.
+    /// Loads the first page and the usage again. Failures keep what is on screen.
     func reload() async {
         generation += 1
         let current = generation
-        guard let first = try? await api.receipts(page: 1), current == generation else { return }
-        receipts = uploading + first.items
-        isLastPage = first.isLastPage
-        page = 1
-        hasLoaded = true
+        async let count = try? api.receiptUsage()
+        do {
+            let first = try await api.receipts(page: 1)
+            let newUsage = await count
+            guard current == generation else { return }
+            receipts = uploading + first.items
+            isLastPage = first.isLastPage
+            page = 1
+            hasLoaded = true
+            errorMessage = nil
+            if let newUsage { usage = newUsage.count }
+        } catch {
+            guard current == generation, !(error is CancellationError) else { return }
+            errorMessage = error.userMessage
+        }
     }
 
     /// Appends the next page. Ignores taps while one is loading.
@@ -59,7 +73,7 @@ final class ReceiptStore {
     /// Asks iOS for extra time so leaving the app does not cut the upload off.
     func submit(_ upload: ReceiptUpload) async throws {
         let row = Receipt(id: nextLocalID, createdAt: Date(), status: "Pending", contact: "Uploading...",
-                          category: upload.category, localImage: upload.image.jpeg)
+                          category: upload.category, localImage: upload.file.isPDF ? nil : upload.file.data)
         nextLocalID -= 1
         uploading.insert(row, at: 0)
         receipts.insert(row, at: 0)
@@ -85,6 +99,8 @@ final class ReceiptStore {
         uploading = []
         isLastPage = false
         hasLoaded = false
+        usage = nil
+        errorMessage = nil
         page = 1
     }
 }

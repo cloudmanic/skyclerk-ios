@@ -10,7 +10,24 @@ import Foundation
 extension SkyclerkAPI {
     /// Loads one page of the ledger. LedgerStore is the usual way in.
     func ledger(page: Int, kind: EntryKind?, search: String) async throws -> Page<LedgerEntry> {
-        try await client.sendPage(.ledger(page: page, kind: kind, search: search, accountID: accountID()))
+        try await ledger(page: page, filter: LedgerFilter(kind: kind, search: search))
+    }
+
+    /// Loads one page of the entries that match a filter. LedgerStore is the usual way in.
+    func ledger(page: Int, filter: LedgerFilter) async throws -> Page<LedgerEntry> {
+        let answer = try await client.sendPage(.ledger(page: page, filter: filter, accountID: accountID()))
+        return filter.wasIgnored(in: answer.items) ? Page(items: [], isLastPage: true, total: 0) : answer
+    }
+
+    /// Adds up the entries that match a filter. When none do, a search or label can give the totals of the whole ledger,
+    /// so trust this only next to a page with entries, as LedgerStore does.
+    func ledgerTotals(filter: LedgerFilter) async throws -> LedgerTotals {
+        try await client.send(.ledgerTotals(filter: filter, accountID: accountID()))
+    }
+
+    /// Loads the years, labels and categories in use, with counts, for the filter lists.
+    func ledgerSummary(kind: EntryKind?) async throws -> LedgerSummary {
+        try await client.send(.ledgerSummary(kind: kind, accountID: accountID()))
     }
 
     /// Loads one entry with working file links.
@@ -26,6 +43,26 @@ extension SkyclerkAPI {
         return entry
     }
 
+    /// Saves changes to an entry; start from `LedgerEntryRequest(editing:accountID:)`. Load the entry again afterwards,
+    /// because the answer has no working file links.
+    @discardableResult
+    func updateLedgerEntry(_ request: LedgerEntryRequest) async throws -> LedgerEntry {
+        let entry = try await client.send(.updateLedgerEntry(request, accountID: accountID()))
+        track(.ledgerUpdate)
+        return entry
+    }
+
+    /// Loads what happened to an entry, latest first.
+    func ledgerHistory(id: Int) async throws -> [Activity] {
+        try await client.send(.activities(ledgerID: id, accountID: accountID()))
+    }
+
+    /// Deletes several entries one by one, as the server has no call for more. Stops at the first failure, so reload
+    /// the list either way.
+    func deleteLedgerEntries(ids: [Int]) async throws {
+        for id in ids { try await deleteLedgerEntry(id: id) }
+    }
+
     /// Deletes an entry. Call `AppModel.ledgerEntryDeleted()` afterwards.
     func deleteLedgerEntry(id: Int) async throws {
         _ = try await client.send(.deleteLedgerEntry(id: id, accountID: accountID()))
@@ -37,29 +74,21 @@ extension SkyclerkAPI {
         try await client.send(.profitAndLoss(accountID: accountID()))
     }
 
-    /// Loads all contacts for the picker.
-    func contacts() async throws -> [Contact] {
-        try await client.send(.contacts(accountID: accountID()))
-    }
-
-    /// Loads the categories of one kind for the picker.
-    func categories(_ kind: EntryKind) async throws -> [Category] {
-        try await client.send(.categories(accountID: accountID())).filter { $0.kind == kind }
-    }
-
-    /// Loads all labels.
-    func labels() async throws -> [LedgerLabel] {
-        try await client.send(.labels(accountID: accountID()))
-    }
-
-    /// Creates a label.
-    func createLabel(name: String) async throws -> LedgerLabel {
-        try await client.send(.createLabel(name: name, accountID: accountID()))
-    }
-
     /// Uploads a picture for a ledger entry.
     func uploadFile(_ image: UploadImage) async throws -> Attachment {
         try await client.send(.uploadFile(image, accountID: accountID()))
+    }
+
+    /// Uploads a file the user chose for a ledger entry. Send several one after the other.
+    func uploadFile(_ file: UploadFile) async throws -> Attachment {
+        let attachment = try await client.send(.uploadFile(file, accountID: accountID()))
+        track(.fileUpload)
+        return attachment
+    }
+
+    /// Counts the receipts sent this month. ReceiptStore keeps it too.
+    func receiptUsage() async throws -> ReceiptUsage {
+        try await client.send(.receiptUsage(accountID: accountID()))
     }
 
     /// Loads one page of receipts. ReceiptStore is the usual way in.
