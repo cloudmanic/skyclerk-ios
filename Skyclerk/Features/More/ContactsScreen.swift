@@ -16,12 +16,17 @@ struct ContactsScreen: View {
 
     var body: some View {
         Screen("Contacts", trailing: count, width: layout == .compact ? .regular : .wide) {
+            if contacts.value?.isEmpty == false {
+                SearchField(text: $search, prompt: "Search contacts")
+                    .frame(maxWidth: layout == .compact ? .infinity : 420)
+                    .padding(.top, 16)
+            }
+        } content: {
             LoadedContent(contacts, loading: "Loading your contacts…", retry: load) { all in
                 if all.isEmpty {
                     EmptyState(icon: "person.crop.square", title: "No contacts yet",
                                message: "Everyone you pay or bill ends up here. Adding an entry adds its contact too.")
                 } else {
-                    SearchField(text: $search, prompt: "Search contacts")
                     let found = ContactBook.matching(search, in: all)
                     if found.isEmpty {
                         EmptyState(icon: "magnifyingglass", title: "Nobody by that name", message: "Try a shorter word, or add them.")
@@ -46,11 +51,11 @@ struct ContactsScreen: View {
 
     /// The contacts in one or two columns, under letters when there are many.
     private func book(_ found: [Contact]) -> some View {
-        HStack(alignment: .top, spacing: 14) {
+        HStack(alignment: .top, spacing: 40) {
             if found.count >= ContactBook.lettersFrom {
                 let columns = ContactBook.columns(ContactBook.sections(found), count: layout.columns) { $0.contacts.count + 1 }
                 ForEach(Array(columns.enumerated()), id: \.offset) { _, sections in
-                    LazyVStack(spacing: 14) {
+                    LazyVStack(spacing: Metrics.sectionGap) {
                         ForEach(sections) { section in
                             RowGroup(section.letter) { ForEach(section.contacts) { row($0) } }
                         }
@@ -68,14 +73,14 @@ struct ContactsScreen: View {
     /// One contact, which opens the editor.
     private func row(_ contact: Contact) -> some View {
         Button {
-            // A search field that still has the focus gets its keyboard back on return, on top of the keys at the bottom.
+            // A search field that still has the focus gets its keyboard back on return, on top of the button at the bottom.
             UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
             app.router.push(.contact(id: contact.id))
         } label: {
             ListRow(contact.displayName, subtitle: ContactBook.detail(of: contact)) {
                 Avatar(name: contact.displayName, url: contact.avatarURL)
             } trailing: {
-                Glyph("chevron.right", size: 13, weight: .heavy).foregroundStyle(Theme.ink)
+                Chevron()
             }
         }
         .buttonStyle(RowButtonStyle())

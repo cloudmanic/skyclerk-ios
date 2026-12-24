@@ -19,26 +19,15 @@ struct ProfileScreen: View {
     var body: some View {
         Screen("Profile", width: .form) {
             if let form {
-                TillCard {
-                    HStack(spacing: 14) {
-                        Avatar(name: "\(form.firstName) \(form.lastName)", size: .large)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("\(form.firstName) \(form.lastName)".trimmed).type(Typography.cardTitle)
-                            Text(form.email).type(Typography.small).foregroundStyle(Theme.sky)
-                        }
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                    }
+                HeroPerson("\(form.firstName) \(form.lastName)".trimmed, detail: form.email).accessibilityHidden(true)
+            }
+        } content: {
+            if form != nil {
+                FormSection(hint: "You sign in with this email address.") {
+                    TextEntryField("First name", text: binding(\.firstName), kind: .name, problem: problem(.firstName))
+                    TextEntryField("Last name", text: binding(\.lastName), kind: .name, problem: problem(.lastName))
+                    TextEntryField("Email", text: binding(\.email), kind: .email, problem: problem(.email))
                 }
-                .accessibilityHidden(true)
-                PaperCard {
-                    VStack(spacing: 14) {
-                        TextEntryField("First name", text: binding(\.firstName), kind: .name, problem: problem(.firstName))
-                        TextEntryField("Last name", text: binding(\.lastName), kind: .name, problem: problem(.lastName))
-                        TextEntryField("Email", text: binding(\.email), kind: .email, problem: problem(.email))
-                    }
-                }
-                LooseText("You sign in with this email address.")
             } else if didFail {
                 ErrorState("We could not load your profile. Please check your connection and try again.") { Task { await load() } }
             } else {

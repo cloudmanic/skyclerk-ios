@@ -17,19 +17,16 @@ struct BillingScreen: View {
     @State private var showsAppleSheet = false
 
     var body: some View {
-        Screen("Billing", trailing: app.activeAccount?.name, width: .wide) {
+        let summary = app.isAccountOwner ? billing.value.map { BillingSummary($0) } : nil
+        Screen("Billing", headline: summary?.sentence, trailing: app.activeAccount?.name) {
+            if let summary { BillingStatus(summary: summary) }
+        } content: {
             if app.user != nil, !app.isAccountOwner {
                 EmptyState(icon: "lock", title: "For the owner only", message: "The owner of this account looks after the subscription.")
             } else {
                 LoadedContent(billing, loading: "Loading your subscription…", retry: load) { billing in
-                    let summary = BillingSummary(billing)
-                    Columns {
-                        VStack(spacing: 14) {
-                            if let trouble = summary.trouble { troubleCard(trouble, isEnded: summary.state == .ended) } else { BillingTill(summary: summary) }
-                            payment(summary)
-                        }
-                        historyCard
-                    }
+                    payment(BillingSummary(billing))
+                    invoices
                 }
             }
         } bottom: {
@@ -42,38 +39,21 @@ struct BillingScreen: View {
         .onChange(of: showsAppleSheet) { _, isOpen in if !isOpen { Task { await load() } } }
     }
 
-    /// What went wrong, in place of the dark card.
-    private func troubleCard(_ trouble: (title: String, text: String), isEnded: Bool) -> some View {
-        Slip {
-            VStack(alignment: .leading, spacing: 10) {
-                PenWord(isEnded ? "Ended" : "Payment due", .red)
-                Text(trouble.title).type(Typography.headline).foregroundStyle(Theme.ink)
-                Text(trouble.text).type(Typography.body).foregroundStyle(Theme.ink2)
-            }
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("billing-trouble")
-    }
-
     /// The card, the next payment, and where they are changed.
     @ViewBuilder private func payment(_ summary: BillingSummary) -> some View {
         switch summary.billing.processor {
         case .stripe:
-            PaperCard {
-                VStack(alignment: .leading, spacing: 0) {
-                    SectionLabel("Payment").padding(.bottom, 12)
-                    InfoRow("Card", summary.card, placeholder: "Not known")
-                    if summary.state == .active, let date = summary.billing.periodEnds {
-                        InfoRow("Next payment") {
-                            VStack(alignment: .trailing, spacing: 2) {
-                                if let price = summary.cardPrice { MoneyText(price, sign: .none, tone: .inherit).foregroundStyle(Theme.ink) }
-                                Text(MoreDate.day(date)).type(Typography.meta).foregroundStyle(Theme.ink2)
+            FormSection("Payment", hint: "The card and the plan are changed on the web, not in the app.") {
+                InfoRow("Card", summary.card, placeholder: "Not known")
+                if summary.state == .active, let date = summary.billing.periodEnds {
+                    InfoRow("Next payment") {
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                            if let price = summary.cardPrice {
+                                MoneyText(price, sign: .none, tone: .inherit, style: Typography.field).foregroundStyle(Theme.ink)
                             }
-                            .padding(.vertical, 6)
+                            Text(MoreDate.day(date)).type(Typography.label).foregroundStyle(Theme.ink2)
                         }
                     }
-                    Text("The card and the plan are changed on the web, not in the app.")
-                        .type(Typography.small).foregroundStyle(Theme.ink2).padding(.top, 6)
                 }
             }
         case .apple:
@@ -88,18 +68,13 @@ struct BillingScreen: View {
     }
 
     /// The trial and every payment. It has its own loading and error, so a slow history does not hold up the rest.
-    private var historyCard: some View {
+    private var invoices: some View {
         RowGroup("History") {
             LoadedContent(history, loading: "Loading the history…", retry: loadHistory) { rows in
                 if rows.isEmpty {
-                    Text("Nothing here yet.").type(Typography.small).foregroundStyle(Theme.ink2).frame(maxWidth: .infinity, minHeight: 54)
+                    LooseText("Nothing here yet.").frame(minHeight: 54)
                 } else {
-                    VStack(spacing: 0) {
-                        ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
-                            if index > 0 { RowRule() }
-                            invoice(row)
-                        }
-                    }
+                    ForEach(Array(rows.enumerated()), id: \.offset) { _, row in invoice(row) }
                 }
             }
         }
@@ -117,7 +92,6 @@ struct BillingScreen: View {
             if let url = row.invoiceURL {
                 Button { openURL(url) } label: { Label("Open the invoice", systemImage: "arrow.up.right") }
                     .buttonStyle(.link)
-                    .padding(.leading, 12)
             }
         }
     }
@@ -155,62 +129,72 @@ struct BillingScreen: View {
     }
 }
 
-/// The dark card with the days left in the trial, or the plan and its price.
-private struct BillingTill: View {
+/// The figure under the sentence in the hero: the days left in the trial or the price, or what is wrong, in red pen.
+private struct BillingStatus: View {
     var summary: BillingSummary
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        TillCard {
-            VStack(alignment: .leading, spacing: 10) {
-                switch summary.state {
-                case let .trial(days): trial(days)
-                default: plan
+        VStack(alignment: .leading, spacing: 12) {
+            if let trouble = summary.trouble {
+                PenWord(summary.state == .ended ? "Ended" : "Payment due", .red)
+                Text(trouble.text).type(Typography.body).foregroundStyle(Theme.heroInk2)
+            } else if case let .trial(days) = summary.state {
+                if days > 0 { figure("\(days)", days == 1 ? "day left" : "days left") }
+                if let trialEnd { Text(trialEnd).type(Typography.body).foregroundStyle(Theme.heroInk2) }
+            } else {
+                if let price { figure(price.amount, price.period) }
+                if summary.state == .active {
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        PenWord("Active", .green)
+                        if summary.billing.processor == .apple {
+                            Text("Managed by Apple").type(Typography.body).foregroundStyle(Theme.heroInk2)
+                        }
+                    }
                 }
             }
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("billing-status")
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 14)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
+        .accessibilityIdentifier(summary.trouble == nil ? "billing-status" : "billing-trouble")
     }
 
-    /// The days left, big, over a meter that empties.
-    @ViewBuilder private func trial(_ days: Int) -> some View {
-        SectionLabel("Free trial")
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text("\(days)").type(Typography.moneyHuge).foregroundStyle(Theme.sun)
-            Text(days == 0 ? "days left. It ends today." : days == 1 ? "day left" : "days left").type(Typography.name)
-        }
-        GeometryReader { bar in
-            Capsule().fill(Theme.rule)
-            Capsule().fill(Theme.sun).frame(width: max(8, bar.size.width * min(1, CGFloat(days) / CGFloat(BillingSummary.trialLength))))
-        }
-        .frame(height: 8)
-        .accessibilityHidden(true)
-        if let end = summary.billing.trialExpires {
-            Text("Your trial runs until \(MoreDate.day(end)).").type(Typography.small).foregroundStyle(Theme.sky)
+    /// The one figure of the screen on the highlighter, with its unit after it.
+    private func figure(_ text: String, _ unit: String) -> some View {
+        HStack(alignment: .bottom, spacing: 10) {
+            Figure(text, style: Typography.moneyHuge.sized(62))
+            Text(unit).type(Typography.verb).foregroundStyle(Theme.heroInk).lineLimit(1).fixedSize().padding(.bottom, 10)
         }
     }
 
-    /// The plan with its price.
-    @ViewBuilder private var plan: some View {
-        HStack {
-            SectionLabel("Your plan")
-            Spacer(minLength: 8)
-            if summary.state == .active { PenWord("Active", .green) }
-        }
-        Text(summary.planName).type(Typography.title).foregroundStyle(Theme.sun)
-        if let price { Text(price).type(Typography.body) }
-        if summary.billing.processor == .apple { Text("Managed by Apple").type(Typography.small).foregroundStyle(Theme.sky) }
-    }
+    /// The last day of the trial in words.
+    private var trialEnd: String? { summary.billing.trialExpires.map { "Your trial runs until \(MoreDate.day($0))." } }
 
-    /// "$6.00 a month", in the App Store's price for those who pay there.
-    private var price: String? {
+    /// "$6.00" and "a month", in the App Store's price for those who pay there.
+    private var price: (amount: String, period: String)? {
         guard let plan = summary.plan else { return nil }
         let amount: String? = switch summary.billing.processor {
         case .apple: app.purchases.prices[plan]
         case .stripe: summary.cardPrice.map(Money.cents)
         default: nil
         }
-        return amount.map { "\($0) \(plan == .monthly ? "a month" : "a year")" }
+        return amount.map { ($0, plan == .monthly ? "a month" : "a year") }
+    }
+
+    /// All of it for VoiceOver, which reads the headline as the plain name of the screen.
+    private var spoken: String {
+        var parts = [summary.sentence]
+        if let trouble = summary.trouble {
+            parts.append(trouble.text)
+        } else if case let .trial(days) = summary.state {
+            if days > 0 { parts.append("\(days) \(days == 1 ? "day" : "days") left.") }
+            if let trialEnd { parts.append(trialEnd) }
+        } else {
+            if let price { parts.append("\(price.amount) \(price.period).") }
+            if summary.state == .active, summary.billing.processor == .apple { parts.append("Managed by Apple.") }
+        }
+        return parts.joined(separator: " ")
     }
 }

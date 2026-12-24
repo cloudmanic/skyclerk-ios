@@ -27,13 +27,14 @@ struct ContactEditorScreen: View {
     private var isReady: Bool { contactID == nil || saved != nil }
 
     var body: some View {
-        Screen(contactID == nil ? "New contact" : "Contact", width: isWide ? .wide : .form) {
+        Screen(contactID == nil ? "New contact" : "Contact", width: isWide ? .wide : .form, hidesHeadline: saved != nil) {
+            if let saved { header(saved) }
+        } content: {
             if isReady {
-                if let saved { header(saved) }
                 if isWide {
                     Columns {
-                        VStack(spacing: 14) { names; reach }
-                        VStack(spacing: 14) { place; more; delete }
+                        VStack(spacing: Metrics.sectionGap) { names; reach }
+                        VStack(spacing: Metrics.sectionGap) { place; more; delete }
                     }
                 } else {
                     names
@@ -64,26 +65,17 @@ struct ContactEditorScreen: View {
     /// A sheet is no wider than a phone, whatever the window is, so only the full screen gets two columns.
     private var isWide: Bool { layout != .compact && onSaved == nil }
 
-    /// Who this is, with the ways to reach them.
+    /// Who this is, with the ways to reach them. The name stands in for the headline.
     private func header(_ contact: Contact) -> some View {
-        TillCard {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(spacing: 14) {
-                    Avatar(name: contact.displayName, url: contact.avatarURL, size: .large)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(contact.displayName).type(Typography.cardTitle).lineLimit(2).minimumScaleFactor(0.8)
-                        if !contact.name.isEmpty, !contact.personName.isEmpty {
-                            Text(contact.personName).type(Typography.small).foregroundStyle(Theme.sky).lineLimit(1)
-                        }
-                    }
-                }
-                let links = reachLinks(contact)
-                if !links.isEmpty {
-                    HStack(spacing: 10) {
-                        ForEach(links, id: \.title) { link in
-                            Button { openURL(link.url) } label: { Label(link.title, systemImage: link.icon) }
-                                .buttonStyle(.pill(.plain, size: .small, fills: layout == .compact))
-                        }
+        VStack(alignment: .leading, spacing: 18) {
+            HeroPerson(contact.displayName, detail: contact.name.isEmpty ? "" : contact.personName, url: contact.avatarURL,
+                       style: Typography.titleSmall)
+            let links = reachLinks(contact)
+            if !links.isEmpty {
+                HStack(spacing: 10) {
+                    ForEach(links, id: \.title) { link in
+                        Button { openURL(link.url) } label: { Label(link.title, systemImage: link.icon) }
+                            .buttonStyle(.pill(.plain, size: .small, fills: layout == .compact))
                     }
                 }
             }
@@ -97,21 +89,15 @@ struct ContactEditorScreen: View {
     }
 
     private var names: some View {
-        PaperCard {
-            VStack(spacing: 14) {
-                TextEntryField("Company", text: $form.contact.name, kind: .name, problem: text(for: .company))
-                TextEntryField("First name", text: $form.contact.firstName, kind: .name)
-                TextEntryField("Last name", text: $form.contact.lastName, kind: .name, problem: text(for: .lastName))
-                if contactID == nil {
-                    Text("A company, or a first and last name. The rest can wait.")
-                        .type(Typography.small).foregroundStyle(Theme.ink2).frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
+        FormSection("Who they are", hint: contactID == nil ? "A company, or a first and last name. The rest can wait." : nil) {
+            TextEntryField("Company", text: $form.contact.name, kind: .name, problem: text(for: .company))
+            TextEntryField("First name", text: $form.contact.firstName, kind: .name)
+            TextEntryField("Last name", text: $form.contact.lastName, kind: .name, problem: text(for: .lastName))
         }
     }
 
     private var reach: some View {
-        section("How to reach them") {
+        FormSection("How to reach them") {
             TextEntryField("Email", text: $form.contact.email, kind: .email)
             TextEntryField("Phone", text: $form.contact.phone)
             if contactID == nil { TextEntryField("Fax", text: $form.contact.fax) }
@@ -120,53 +106,36 @@ struct ContactEditorScreen: View {
     }
 
     private var place: some View {
-        section("Where they are") {
+        FormSection("Where they are") {
             TextEntryField("Address", text: $form.contact.address, kind: .name)
             TextEntryField("City", text: $form.contact.city, kind: .name)
-            HStack(alignment: .top, spacing: 10) {
-                TextEntryField("State", text: $form.contact.state, kind: .name)
-                TextEntryField("Zip", text: $form.contact.zip)
-            }
+            TextEntryField("State", text: $form.contact.state, kind: .name)
+            TextEntryField("Zip", text: $form.contact.zip)
             TextEntryField("Country", text: $form.contact.country, kind: .name)
         }
     }
 
     private var more: some View {
-        section("Anything else") {
-            if contactID == nil {
-                TextEntryField("Account number", text: $form.contact.accountNumber)
-            } else {
-                // The server keeps these two as they were when the contact was added.
-                VStack(alignment: .leading, spacing: 0) {
-                    InfoRow("Account number", form.contact.accountNumber)
-                    InfoRow("Fax", form.contact.fax)
-                    Text("These two are set when a contact is added and stay as they are.")
-                        .type(Typography.meta).foregroundStyle(Theme.ink2)
-                }
-            }
+        // The server keeps the account number and the fax as they were when the contact was added.
+        FormSection("Anything else", hint: contactID == nil ? nil : "Account number and fax are set when a contact is added and stay as they are.") {
             TextEntryField("Twitter", text: $form.contact.twitter, kind: .email)
             TextEntryField("Facebook", text: $form.contact.facebook, kind: .email)
             TextEntryField("LinkedIn", text: $form.contact.linkedin, kind: .email)
+            if contactID == nil {
+                TextEntryField("Account number", text: $form.contact.accountNumber)
+            } else {
+                InfoRow("Account number", form.contact.accountNumber)
+                InfoRow("Fax", form.contact.fax)
+            }
         }
     }
 
-    /// The key that deletes a contact that exists.
+    /// The button that deletes a contact that exists.
     @ViewBuilder private var delete: some View {
         if let saved, onSaved == nil {
             Button { Task { await delete(saved) } } label: { Label("Delete contact", systemImage: "trash") }
                 .buttonStyle(.pill(.danger, fills: true))
-                .padding(.top, 6)
                 .accessibilityIdentifier("delete-contact")
-        }
-    }
-
-    /// A card of fields under a heading.
-    private func section(_ title: String, @ViewBuilder fields: () -> some View) -> some View {
-        PaperCard {
-            VStack(alignment: .leading, spacing: 14) {
-                Text(title).type(Typography.name).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader)
-                fields()
-            }
         }
     }
 

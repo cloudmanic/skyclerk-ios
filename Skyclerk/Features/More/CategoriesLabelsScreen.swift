@@ -18,12 +18,12 @@ struct CategoriesLabelsScreen: View {
             LooseText("Every entry has one category, and as many labels as you like. Tap a name to change it.")
             LoadedContent(lists, loading: "Loading your lists…", retry: load) { lists in
                 Columns {
-                    VStack(spacing: 14) {
+                    VStack(spacing: Metrics.sectionGap) {
                         group(.income, lists)
                         // In two columns the labels fill the room under the short income list.
                         if layout != .compact { group(.labels, lists) }
                     }
-                    VStack(spacing: 14) {
+                    VStack(spacing: Metrics.sectionGap) {
                         group(.expense, lists)
                         if layout == .compact { group(.labels, lists) }
                     }
@@ -47,7 +47,7 @@ struct CategoriesLabelsScreen: View {
         HStack(spacing: 0) {
             Button { Task { await rename(item) } } label: {
                 ListRow(item.name, subtitle: item.detail) { EmptyView() } trailing: {
-                    Glyph("pencil").foregroundStyle(Theme.ink)
+                    Glyph("pencil").foregroundStyle(Theme.ink2)
                 }
             }
             .buttonStyle(RowButtonStyle())
@@ -59,7 +59,6 @@ struct CategoriesLabelsScreen: View {
                 RowAction("lock", label: "\(item.name) is in use", color: Theme.ink2) { await explain(item) }
             }
         }
-        .padding(.trailing, 6)
     }
 
     /// Loads the lists.

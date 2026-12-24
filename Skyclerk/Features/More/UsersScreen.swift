@@ -65,7 +65,7 @@ struct UsersScreen: View {
             if isOwner { PenWord("Owner", .green) }
             if AccountPeople.canRemove(user, me: app.user?.id, owner: app.activeAccount?.ownerID) {
                 Button("Remove") { Task { await remove(user) } }
-                    .buttonStyle(.pill(.plain, size: .small))
+                    .buttonStyle(.pill(.danger, size: .small))
                     .accessibilityLabel("Remove \(user.listName)")
                     .accessibilityIdentifier("remove-user-\(user.id)")
             }
@@ -82,7 +82,7 @@ struct UsersScreen: View {
             VStack(alignment: .trailing, spacing: 4) {
                 PenWord("Pending", .blue)
                 Button("Remove") { Task { await remove(invite, name: name) } }
-                    .buttonStyle(.pill(.plain, size: .small))
+                    .buttonStyle(.pill(.danger, size: .small))
                     .accessibilityLabel("Remove the invite for \(name)")
                     .accessibilityIdentifier("remove-invite-\(invite.id)")
             }
@@ -123,13 +123,11 @@ private struct InviteStep: View {
     var body: some View {
         Screen("Invite someone", width: .form) {
             LooseText("We send them an email with a link to join. They can see and change every entry of \(app.activeAccount?.name ?? "this account").")
-            PaperCard {
-                VStack(spacing: 14) {
-                    TextEntryField("First name", text: $form.firstName, kind: .name, problem: problem(.firstName))
-                    TextEntryField("Last name", text: $form.lastName, kind: .name, problem: problem(.lastName))
-                    TextEntryField("Email", text: $form.email, kind: .email, problem: problem(.email))
-                    NoteField("Message", text: $form.message, prompt: "A few words, if you like")
-                }
+            FormSection {
+                TextEntryField("First name", text: $form.firstName, kind: .name, problem: problem(.firstName))
+                TextEntryField("Last name", text: $form.lastName, kind: .name, problem: problem(.lastName))
+                TextEntryField("Email", text: $form.email, kind: .email, problem: problem(.email))
+                NoteField("Message", text: $form.message, prompt: "A few words, if you like")
             }
         } bottom: {
             SubmitKey("Send invite") { await send() }

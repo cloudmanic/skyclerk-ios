@@ -16,16 +16,11 @@ struct PasswordScreen: View {
 
     var body: some View {
         Screen("Password", width: .form) {
-            PaperCard {
+            FormSection(hint: "At least \(PasswordForm.minimumLength) characters. You stay signed in on this device.") {
                 TextEntryField("Current password", text: $form.current, kind: .password, problem: problem(.current))
+                TextEntryField("New password", text: $form.new, kind: .newPassword, problem: problem(.new))
+                TextEntryField("New password again", text: $form.confirm, kind: .newPassword, problem: problem(.confirm))
             }
-            PaperCard {
-                VStack(spacing: 14) {
-                    TextEntryField("New password", text: $form.new, kind: .newPassword, problem: problem(.new))
-                    TextEntryField("New password again", text: $form.confirm, kind: .newPassword, problem: problem(.confirm))
-                }
-            }
-            LooseText("At least \(PasswordForm.minimumLength) characters. You stay signed in on this device.")
         } bottom: {
             SubmitKey("Change password") { await save() }
         }

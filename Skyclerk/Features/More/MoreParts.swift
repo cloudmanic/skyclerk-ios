@@ -89,15 +89,17 @@ struct LoadedContent<Value, Content: View>: View {
     }
 }
 
-/// The main key of a form. It shows the spinner and ignores taps while its work runs.
+/// The main button of a form. It shows the spinner and ignores taps while its work runs.
 struct SubmitKey: View {
     var title: String
     var variant: PillButtonStyle.Variant
     var action: () async -> Void
 
     @State private var isBusy = false
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.surface) private var surface
 
-    /// Creates the key.
+    /// Creates the button.
     init(_ title: String, variant: PillButtonStyle.Variant = .main, action: @escaping () async -> Void) {
         self.title = title
         self.variant = variant
@@ -113,11 +115,21 @@ struct SubmitKey: View {
                 isBusy = false
             }
         } label: {
-            if isBusy { ButtonSpinner(size: 8) } else { Text(title) }
+            if isBusy {
+                ButtonSpinner(size: 8).environment(\.surface, spinnerSurface)
+            } else {
+                Text(title)
+            }
         }
         .buttonStyle(.pill(variant, size: .big))
         .accessibilityLabel(title)
         .accessibilityIdentifier(title)
+    }
+
+    /// The main button is dark on a light page and pale on a dark one, so its dots need colours the page's would not give.
+    private var spinnerSurface: Surface {
+        guard variant == .main else { return surface }
+        return scheme == .dark ? .sun : .hero
     }
 }
 
@@ -158,7 +170,7 @@ struct RowAction: View {
         Button { Task { await action() } } label: {
             Glyph(systemName, size: 16)
                 .foregroundStyle(color)
-                .frame(width: Metrics.minTap, height: Metrics.minTap)
+                .frame(width: Metrics.minTap, height: Metrics.minTap, alignment: .trailing)
                 .contentShape(Rectangle())
         }
         .buttonStyle(PressDimStyle())
@@ -167,7 +179,7 @@ struct RowAction: View {
     }
 }
 
-/// The last row of a group: a small sun key face with a plus, and what it adds.
+/// The last row of a group: the yellow dot that means Add everywhere, and what it adds.
 struct AddRow: View {
     var title: String
     var action: () async -> Void
@@ -181,10 +193,7 @@ struct AddRow: View {
     var body: some View {
         Button { Task { await action() } } label: {
             ListRow(title) {
-                Glyph("plus", weight: .black)
-                    .foregroundStyle(Theme.onSun)
-                    .frame(width: 38, height: 38)
-                    .inkBox(Theme.sun, radius: Metrics.Radius.avatar, line: Theme.rule2)
+                AddDot(size: 30)
             }
         }
         .buttonStyle(RowButtonStyle())
@@ -192,7 +201,82 @@ struct AddRow: View {
     }
 }
 
-/// A line of running text that lines up with the text inside cards.
+/// Lines of a paper form under a serif heading, with an optional hint below them.
+struct FormSection<Fields: View>: View {
+    var title: String?
+    var hint: String?
+    @ViewBuilder var fields: Fields
+
+    /// Creates the section. Leave the title out where the headline of the screen already says what the fields are.
+    init(_ title: String? = nil, hint: String? = nil, @ViewBuilder fields: () -> Fields) {
+        self.title = title
+        self.hint = hint
+        self.fields = fields()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            // As high as the heading of a `RowGroup`, so the two line up side by side.
+            if let title { SectionLabel(title).frame(minHeight: 40, alignment: .bottom).padding(.bottom, 2) }
+            RuledStack { fields }
+            if let hint { LooseText(hint).padding(.top, 12) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// A person in a hero: their picture as a sticker, their name and a quiet line under it.
+struct HeroPerson: View {
+    var name: String
+    var detail: String
+    var url: URL?
+    /// Larger where the name is the headline of the screen.
+    var style: TypeStyle
+
+    /// Creates the person. An empty detail leaves its line out.
+    init(_ name: String, detail: String, url: URL? = nil, style: TypeStyle = Typography.headline) {
+        self.style = style
+        self.name = name
+        self.detail = detail
+        self.url = url
+    }
+
+    var body: some View {
+        HStack(spacing: 18) {
+            Avatar(name: name, url: url, size: .large)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(name).type(style).lineSpacing(-4).foregroundStyle(Theme.heroInk).lineLimit(3)
+                if !detail.isEmpty {
+                    Text(detail).type(Typography.body).foregroundStyle(Theme.heroInk2).lineLimit(2)
+                }
+            }
+            .minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.leading, 4)
+        .padding(.top, 16)
+    }
+}
+
+/// A dashed pill for something the app does not have yet. It is no button, so nobody waits for a tap to do something.
+struct LaterChip: View {
+    var text: String
+
+    /// Creates the chip.
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text)
+            .type(Typography.smallStrong)
+            .foregroundStyle(Theme.ink2)
+            .lineLimit(1)
+            .padding(.horizontal, 15)
+            .padding(.vertical, 7)
+            .overlay { Capsule().strokeBorder(Theme.dashed, style: StrokeStyle(lineWidth: Metrics.Border.button, dash: [4, 3])) }
+    }
+}
+
+/// A line of quiet running text beside a form or a list.
 struct LooseText: View {
     var text: String
 
