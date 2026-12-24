@@ -106,6 +106,17 @@ extension SkyclerkUITestCase {
         XCTAssertTrue(app.staticTexts[title].waitForNonExistence(timeout: 5), "\(title) did not close", file: file, line: line)
     }
 
+    /// Taps something until what it should open is there. A sheet slides when the simulator puts its keyboard
+    /// away, and a tap aimed at where a button was then misses it.
+    func tap(_ target: XCUIElement, toOpen result: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        waitFor(target, file: file, line: line)
+        for _ in 0..<3 where !result.exists {
+            target.tap()
+            if result.waitForExistence(timeout: 3) { break }
+        }
+        waitFor(result, file: file, line: line)
+    }
+
     /// Takes a picture once animations are over.
     func settleAndShoot(_ name: String) {
         Thread.sleep(forTimeInterval: 0.6)
