@@ -9,65 +9,70 @@ import SwiftUI
 
 /// What Snap!Clerk does, for an account that has not sent a receipt yet.
 struct SnapClerkWelcome: View {
+    @Environment(\.layoutClass) private var layout
+
     var body: some View {
-        Columns {
-            VStack(alignment: .leading, spacing: 14) {
-                picture
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Receipts in, bookkeeping done.").type(Typography.headline).foregroundStyle(Theme.ink)
-                    Text("Skip the typing. You snap, we file.").type(Typography.body).foregroundStyle(Theme.ink2)
-                }
-            }
-            RowGroup {
-                step(1, "Snap the receipt", "A photo or a PDF. Crumpled is fine.")
-                step(2, "We read it", "Who, when, how much and what for.")
-                step(3, "It lands in your ledger", "With the receipt attached, ready for tax time.")
+        Group {
+            // Only a wide window has the whole page to itself. On a medium one the hero already takes a column.
+            if layout.usesSidebar {
+                Columns { promise; steps }
+            } else {
+                VStack(alignment: .leading, spacing: Metrics.sectionGap) { promise; steps }
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("snapclerk-welcome")
     }
 
+    /// The picture and what it means.
+    private var promise: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            picture
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Receipts in, bookkeeping done.").type(Typography.headline).foregroundStyle(Theme.ink)
+                Text("Skip the typing. You snap, we file.").type(Typography.body).foregroundStyle(Theme.ink2)
+            }
+        }
+    }
+
+    /// The three steps from paper to ledger.
+    private var steps: some View {
+        RowGroup {
+            step(1, "Snap the receipt", "A photo or a PDF. Crumpled is fine.")
+            step(2, "We read it", "Who, when, how much and what for.")
+            step(3, "It lands in your ledger", "With the receipt attached, ready for tax time.")
+        }
+    }
+
     /// One step with its number.
     private func step(_ number: Int, _ title: String, _ detail: String) -> some View {
         ListRow(title, subtitle: detail) {
-            Text("\(number)")
-                .type(Typography.moneyBig.sized(20))
-                .foregroundStyle(Theme.onSun)
-                .frame(width: 38, height: 38)
-                .inkBox(Theme.sun, radius: Metrics.Radius.avatar, line: Theme.rule2)
+            Text("\(number)").type(Typography.day).foregroundStyle(Theme.ink).frame(minWidth: 28, alignment: .leading)
         }
-        .padding(.vertical, 4)
     }
 
     /// A paper receipt turning into a ledger entry.
     private var picture: some View {
-        TillCard(padding: 20) {
-            HStack(spacing: 14) {
-                DrawnReceipt()
-                Image(systemName: "arrow.right").type(Typography.headline).foregroundStyle(Theme.sun)
-                VStack(alignment: .leading, spacing: 8) {
-                    Avatar(name: "Bluebird Coffee")
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Bluebird Coffee").type(Typography.bodyStrong).foregroundStyle(Theme.ink)
-                        Text("Meals").type(Typography.meta).foregroundStyle(Theme.ink2)
-                    }
-                    MoneyText(Decimal(string: "-14.75") ?? 0)
-                }
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .padding(12)
-                .inkBox(radius: Metrics.Radius.field)
-                .environment(\.colorScheme, .light)
+        HStack(spacing: 10) {
+            DrawnReceipt()
+            PenArrow(from: UnitPoint(x: 0.05, y: 0.75), bend: UnitPoint(x: 0.45, y: 0.1), to: UnitPoint(x: 0.92, y: 0.6))
+                .frame(width: 46, height: 34)
+            VStack(alignment: .leading, spacing: 7) {
+                Avatar(name: "Bluebird Coffee")
+                Text("Bluebird Coffee").type(Typography.name).foregroundStyle(Theme.ink)
+                Text("Meals").type(Typography.meta).foregroundStyle(Theme.ink2)
+                MoneyText(Decimal(string: "-14.75") ?? 0)
             }
-            .frame(maxWidth: .infinity)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            Spacer(minLength: 0)
         }
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .accessibilityHidden(true)
     }
 }
 
-/// A paper receipt being read, big enough to be a picture of its own.
+/// A paper receipt, big enough to be a picture of its own.
 struct DrawnReceipt: View {
     var scale: CGFloat = 1
 
@@ -77,8 +82,8 @@ struct DrawnReceipt: View {
             line("Latte", "4.50")
             line("Scone", "3.75")
             line("Sandwich", "6.50")
-            Theme.ink2.frame(height: 1)
-            line("Total", "14.75").fontWeight(.heavy)
+            Theme.ink2.frame(height: Metrics.Border.rule)
+            line("Total", "14.75").fontWeight(.heavy).marked(outset: 4)
         }
         .type(Typography.money.sized(9.5 * scale))
         .foregroundStyle(Theme.onSun)
@@ -86,9 +91,8 @@ struct DrawnReceipt: View {
         .padding(.top, 12 * scale)
         .padding(.bottom, 18 * scale)
         .frame(width: 112 * scale)
-        .background(Color.white, in: TornPaper())
-        .overlay { TornPaper().stroke(Theme.onSun, lineWidth: Metrics.Border.card) }
-        .overlay { Theme.pen.frame(height: 3).padding(.horizontal, -6).offset(y: 1) }
+        .background(Theme.sheet, in: TornPaper())
+        .overlay { TornPaper().stroke(Theme.ink2, lineWidth: Metrics.Border.rule) }
         .environment(\.colorScheme, .light)
         .accessibilityHidden(true)
     }

@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-/// The receipt itself on a card. A tap opens it over the whole screen, where it can be zoomed.
+/// The receipt itself on a sheet with a thin edge. A tap opens it over the whole screen, where it can be zoomed.
 struct ReceiptPaper: View {
     var receipt: Receipt
     @Environment(AppModel.self) private var app
@@ -27,7 +27,7 @@ struct ReceiptPaper: View {
             } else if hasFailed {
                 ErrorState("We could not load the picture of this receipt.") { Task { await load() } }
             } else {
-                PaperCard { LoadingState("Getting your receipt…").frame(minHeight: 220) }
+                LoadingState("Getting your receipt…").frame(minHeight: 220).sheetBox()
             }
         }
         .task(id: receipt.id) { await load() }
@@ -52,7 +52,7 @@ struct ReceiptPaper: View {
             .padding(.horizontal, 14)
             .frame(minHeight: Metrics.minTap)
         }
-        .inkBox()
+        .sheetBox()
         .contentShape(Rectangle())
     }
 
@@ -71,33 +71,67 @@ struct ReceiptPaper: View {
     }
 }
 
-/// What is known about a receipt, and what its status means.
+/// Whose receipt it is, how it is doing, the amount once it is known, and what the status means.
+/// It opens the receipt's own screen in the hero, and the pane beside the list on paper, where it speaks a size smaller.
+struct ReceiptHead: View {
+    var receipt: Receipt
+    @Environment(\.surface) private var surface
+    @Environment(\.moneyAccount) private var account
+
+    var body: some View {
+        let isPane = surface == .paper
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 14) {
+                Text(receipt.title)
+                    .type(isPane ? Typography.headline : Typography.titleSmall)
+                    .foregroundStyle(surface.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                PenWord(receipt.stamp.text, receipt.stamp.tone, lands: true).fixedSize()
+            }
+            if receipt.amount != 0 {
+                Figure(MoneyText.text(receipt.amount, in: account), style: Typography.moneyHuge.sized(isPane ? 46 : 62))
+                    .padding(.vertical, 2)
+            }
+            Text(receipt.explanation)
+                .type(Typography.body)
+                .foregroundStyle(surface.ink2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// What is known about a receipt, line by line, and the note that was sent with it.
 struct ReceiptFacts: View {
     var receipt: Receipt
 
     var body: some View {
-        PaperCard {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .top, spacing: 12) {
-                    Text(receipt.title).type(Typography.cardTitle).foregroundStyle(Theme.ink)
-                    Spacer(minLength: 0)
-                    PenWord(receipt.stamp.text, receipt.stamp.tone, lands: true).fixedSize().padding(.top, 3)
-                }
-                if receipt.amount != 0 {
-                    MoneyText(receipt.amount, style: Typography.moneyHuge.sized(42)).minimumScaleFactor(0.5).padding(.top, 6)
-                }
-                Text(receipt.explanation)
-                    .type(Typography.body)
-                    .foregroundStyle(Theme.ink2)
-                    .padding(.top, 8)
-                    .padding(.bottom, 14)
+        VStack(alignment: .leading, spacing: 16) {
+            RuledStack {
                 InfoRow("Sent", Self.moment(receipt.createdAt))
                 if let done = receipt.processedAt { InfoRow("Processed", Self.moment(done)) }
                 InfoRow("Category", receipt.category)
-                InfoRow("Labels", receipt.labels.joined(separator: ", "))
+                if receipt.labels.isEmpty { InfoRow("Labels", nil) } else { InfoRow("Labels") { labels } }
                 if receipt.coordinate != nil { InfoRow("Location", "Saved with the receipt") }
-                if !receipt.note.isEmpty { InfoRow("Note", receipt.note) }
             }
+            if !receipt.note.isEmpty {
+                Slip {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Note").type(Typography.labelSmall).foregroundStyle(Theme.ink2)
+                        Text(receipt.note).type(Typography.slip).foregroundStyle(Theme.ink)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
+    }
+
+    /// The labels as tags, or in words when they do not fit on one line, so none is ever left out.
+    private var labels: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 9) { ForEach(receipt.labels, id: \.self) { LabelChip($0) } }
+            InfoValue(text: receipt.labels.joined(separator: ", "), placeholder: "None")
         }
     }
 
@@ -119,11 +153,11 @@ struct ReceiptNextKey: View {
 
     var body: some View {
         if receipt.state == .rejected {
-            Button { app.snapReceipt() } label: { Label("Snap it again", systemImage: "camera") }
+            Button { app.snapReceipt() } label: { Label("Snap it again", systemImage: "camera.fill") }
                 .buttonStyle(.pill(.main, size: .big))
                 .accessibilityIdentifier("receipt-snap-again")
         } else if receipt.state == .processed, let entry = receipt.ledgerID {
-            Button { app.router.push(.entry(id: entry)) } label: { Label("Open the entry", systemImage: "book") }
+            Button { app.router.push(.entry(id: entry)) } label: { Label("Open the entry", systemImage: "book.fill") }
                 .buttonStyle(.pill(.main, size: .big))
                 .accessibilityIdentifier("receipt-open-entry")
         }

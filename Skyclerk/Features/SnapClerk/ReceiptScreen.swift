@@ -19,20 +19,18 @@ struct ReceiptScreen: View {
     private var receipt: Receipt? { app.receipts.receipts.first { $0.id == receiptID } ?? loaded }
 
     var body: some View {
-        Group {
-            if let receipt, ReceiptNextKey.exists(for: receipt) {
-                Screen("Receipt", width: .wide) { content(receipt) } bottom: { ReceiptNextKey(receipt: receipt) }
+        Screen("Receipt", width: .wide, hidesHeadline: receipt != nil, showsKeys: receipt.map(ReceiptNextKey.exists) ?? false) {
+            if let receipt { ReceiptHead(receipt: receipt).padding(.top, 10) }
+        } content: {
+            if let receipt {
+                content(receipt)
+            } else if let problem {
+                ErrorState(problem) { Task { await load() } }
             } else {
-                Screen("Receipt", width: .wide) {
-                    if let receipt {
-                        content(receipt)
-                    } else if let problem {
-                        ErrorState(problem) { Task { await load() } }
-                    } else {
-                        LoadingState("Getting your receipt…")
-                    }
-                }
+                LoadingState("Getting your receipt…")
             }
+        } bottom: {
+            if let receipt { ReceiptNextKey(receipt: receipt) }
         }
         .task { await load() }
     }
@@ -44,7 +42,8 @@ struct ReceiptScreen: View {
             VStack(alignment: .leading, spacing: 10) {
                 ReceiptFacts(receipt: receipt)
                 if receipt.state == .rejected {
-                    Button("Add the expense by hand") { app.addEntry(.expense) }.buttonStyle(.link)
+                    Button { app.addEntry(.expense) } label: { Label("Add the expense by hand", systemImage: "arrow.right") }
+                        .buttonStyle(.link)
                 }
             }
         }

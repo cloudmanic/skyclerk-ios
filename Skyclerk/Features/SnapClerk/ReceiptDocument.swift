@@ -70,6 +70,8 @@ struct ReceiptViewer: View {
                 .padding(.vertical, 10)
             }
             .background(Theme.hero.ignoresSafeArea())
+            // The buttons stand on the dark field, so they need its light ink.
+            .environment(\.surface, .hero)
             .accessibilityAction(.escape) { dismiss() }
     }
 }

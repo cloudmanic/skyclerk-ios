@@ -59,6 +59,8 @@ struct Figure: View {
             ForEach(Array(text.enumerated()), id: \.offset) { _, character in
                 Text(String(character))
                     .font(style.sized(size).font(.large))
+                    // A zero is a little wider than its cell, and would lose its edge if it had to fit in it.
+                    .fixedSize()
                     .frame(width: character.isNumber ? size * 0.62 : nil)
             }
         }
