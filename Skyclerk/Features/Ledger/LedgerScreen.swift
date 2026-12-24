@@ -77,14 +77,13 @@ private struct LedgerList: View {
         if isFirstRun, pending == 0 {
             FirstEntryScreen()
         } else {
-            Screen("Ledger", trailing: ledger.totalCount.map(EntryWords.count), width: .regular) {
+            Screen("Ledger", trailing: ledger.totalCount.map(EntryWords.count), width: .regular, showsKeys: selection != nil) {
                 if ledger.hasLoaded { controls }
                 results
+            } bottom: {
+                deleteKeys
             }
             .refreshable { await app.reloadLists() }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                if let selection { DeleteBar(selection: selection, onCancel: endSelecting) { Task { await deleteSelected() } } }
-            }
             .motion(Motion.quick, value: selection == nil)
             .task(id: search) {
                 // A short pause in typing counts as asking.
@@ -110,7 +109,8 @@ private struct LedgerList: View {
                 .opacity(pending > 0 ? 0.5 : 1)
         }
         if selection != nil {
-            SelectionStrip(selection: Binding { selection ?? EntrySelection() } set: { selection = $0 }, entries: ledger.entries)
+            SelectionStrip(selection: Binding { selection ?? EntrySelection() } set: { selection = $0 }, entries: ledger.entries,
+                           hasMore: ledger.canLoadMore)
         } else if layout == .medium {
             HStack(spacing: 10) {
                 searchField
@@ -182,6 +182,18 @@ private struct LedgerList: View {
             }
         }
         .textInset()
+    }
+
+    /// The keys at the bottom while selecting.
+    @ViewBuilder private var deleteKeys: some View {
+        let count = selection?.count ?? 0
+        Button("Cancel", action: endSelecting)
+            .buttonStyle(.key(.plain, size: .big, fills: false))
+            .accessibilityIdentifier("ledger-select-cancel")
+        Button { Task { await deleteSelected() } } label: { Label(count == 0 ? "Delete" : "Delete \(count)", systemImage: "trash") }
+            .buttonStyle(.key(.danger, size: .big))
+            .disabled(count == 0)
+            .accessibilityIdentifier("ledger-delete")
     }
 
     // MARK: Rows
@@ -325,12 +337,14 @@ private struct MonthCard: View {
 private struct SelectionStrip: View {
     @Binding var selection: EntrySelection
     var entries: [LedgerEntry]
+    /// Whether older entries are not loaded yet, and so cannot be ticked.
+    var hasMore: Bool
 
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 1) {
                 Text(selection.isEmpty ? "Tap the entries to delete" : "\(selection.count) of \(entries.count) selected").type(Typography.name)
-                if !selection.isEmpty { Text("Only entries on screen are counted.").type(Typography.meta).foregroundStyle(Theme.mute) }
+                if hasMore { Text("Load more to pick older ones.").type(Typography.meta).foregroundStyle(Theme.mute) }
             }
             .foregroundStyle(Theme.ink)
             Spacer(minLength: 8)
@@ -341,34 +355,6 @@ private struct SelectionStrip: View {
         }
         .textInset()
         .frame(minHeight: 52)
-    }
-}
-
-/// The keys at the bottom while selecting. They keep clear of the raised Add key, like every screen's own keys.
-private struct DeleteBar: View {
-    var selection: EntrySelection
-    var onCancel: () -> Void
-    var onDelete: () -> Void
-    @Environment(\.showsBottomBar) private var showsBottomBar
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Button("Cancel", action: onCancel)
-                .buttonStyle(.key(.plain, size: .big, fills: false))
-                .accessibilityIdentifier("ledger-select-cancel")
-            Button(action: onDelete) { Label(selection.isEmpty ? "Delete" : "Delete \(selection.count)", systemImage: "trash") }
-                .buttonStyle(.key(.danger, size: .big))
-                .disabled(selection.isEmpty)
-                .accessibilityIdentifier("ledger-delete")
-        }
-        .frame(maxWidth: 560)
-        .padding(.horizontal, Metrics.gutter)
-        .padding(.top, 12)
-        .padding(.bottom, showsBottomBar ? Metrics.addKeyRise + 2 : 10)
-        .frame(maxWidth: .infinity)
-        .background { Theme.paper.ignoresSafeArea(edges: .bottom) }
-        .overlay(alignment: .top) { Theme.line.frame(height: Metrics.Border.card) }
-        .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 }
 

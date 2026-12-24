@@ -9,7 +9,7 @@ import Foundation
 import Testing
 @testable import Skyclerk
 
-/// The small decisions behind the entry, label and receipt forms.
+/// The small decisions behind the receipt form.
 @MainActor
 struct EntryScreenTests {
     /// A receipt needs a photo; everything else is optional.

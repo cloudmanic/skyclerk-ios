@@ -29,6 +29,8 @@ struct Screen<Content: View, Bottom: View>: View {
     var width: ContentWidth
     var scrolls: Bool
     var smallTitle: Bool
+    /// Turns the screen's own keys off while they have nothing to do, without giving up its place in the list.
+    var showsKeys: Bool
     @ViewBuilder var content: Content
     @ViewBuilder var bottom: Bottom
 
@@ -41,17 +43,18 @@ struct Screen<Content: View, Bottom: View>: View {
     /// Pass `scrolls: false` when the content manages its own scrolling or fills the screen, and
     /// `smallTitle: true` on a screen whose first content is its own headline, such as the sign.
     init(_ title: String, trailing: String? = nil, width: ContentWidth = .regular, scrolls: Bool = true, smallTitle: Bool = false,
-         @ViewBuilder content: () -> Content, @ViewBuilder bottom: () -> Bottom) {
+         showsKeys: Bool = true, @ViewBuilder content: () -> Content, @ViewBuilder bottom: () -> Bottom) {
         self.title = title
         self.trailing = trailing
         self.width = width
         self.scrolls = scrolls
         self.smallTitle = smallTitle
+        self.showsKeys = showsKeys
         self.content = content()
         self.bottom = bottom()
     }
 
-    private var hasOwnKeys: Bool { Bottom.self != EmptyView.self }
+    private var hasOwnKeys: Bool { Bottom.self != EmptyView.self && showsKeys }
     private var hasLeaveKey: Bool { context == .pushed || context == .sheet }
     private var isUnderAddKey: Bool { context == .root && showsBottomBar }
 

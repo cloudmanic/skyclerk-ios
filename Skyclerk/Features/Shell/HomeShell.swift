@@ -21,7 +21,6 @@ struct HomeShell: View {
         HStack(spacing: 0) {
             if layout.usesSidebar { Sidebar() }
             places
-                .safeAreaPadding(.bottom, showsBar ? Metrics.barHeight : 0)
                 .environment(\.showsBottomBar, showsBar)
         }
         .overlay(alignment: .bottom) {
@@ -58,12 +57,15 @@ struct HomeShell: View {
 struct PlaceStack: View {
     var place: Place
     @Environment(AppModel.self) private var app
+    @Environment(\.showsBottomBar) private var showsBottomBar
 
     var body: some View {
         NavigationStack(path: app.router.binding(for: place)) {
             place.screen
                 .environment(\.screenContext, .root)
                 .shellChrome()
+                // Room for the bar. A navigation stack does not pass on what is set outside it.
+                .safeAreaPadding(.bottom, showsBottomBar ? Metrics.barHeight : 0)
                 .navigationDestination(for: Route.self) { route in
                     route.screen.pushed(back: app.router.back)
                 }

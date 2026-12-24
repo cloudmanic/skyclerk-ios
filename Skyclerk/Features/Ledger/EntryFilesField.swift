@@ -70,10 +70,17 @@ struct EntryFilesField: View {
 
     /// One of the keys that add something.
     private func source(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Label(title, systemImage: icon) }
-            .buttonStyle(.key(fills: true))
-            .accessibilityLabel("Add from \(title)")
-            .accessibilityIdentifier("files-\(title.lowercased())")
+        Button(action: action) {
+            // The icon goes on top, because three words beside icons do not fit a phone.
+            VStack(spacing: 4) {
+                Image(systemName: icon).font(.system(size: 17, weight: .bold)).frame(height: 20)
+                Text(title).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .padding(.vertical, 8)
+        }
+        .buttonStyle(.key(fills: true))
+        .accessibilityLabel("Add from \(title)")
+        .accessibilityIdentifier("files-\(title.lowercased())")
     }
 
     /// Why a file is not there, and another try when that can help.

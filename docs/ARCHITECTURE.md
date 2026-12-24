@@ -42,7 +42,7 @@ struct ContactsScreen: View {
 ```
 
 - `width`: `.form` (560), `.regular` (760), `.wide` (1120, for `Columns`).
-- `scrolls: false` when the content scrolls itself. `smallTitle: true` when the content starts with its own headline, such as the sign.
+- `scrolls: false` when the content scrolls itself. `smallTitle: true` when the content starts with its own headline, such as the sign. `showsKeys: false` hides the bottom keys while they have nothing to do.
 - Leave `bottom:` out when the screen has no action of its own.
 - **Back is a key, bottom left.** A pushed screen gets a Back key and a sheet a Close key without any code: `Screen` adds it next to your keys. The swipe from the left edge works too. Never add another back control.
 - The bottom bar shows on a place's first screen only. Keys in `bottom:` there are kept clear of the raised Add key.
@@ -61,7 +61,7 @@ app.openAddChooser() ; app.addEntry(.income) ; app.editEntry(id: 9) ; app.snapRe
 app.router.dismissSheet()
 ```
 
-Routes: `reports`, `incomeStatement`, `activity`, `entry(id:)`, `receipt(id:)`, `profile`, `password`, `accountSettings`, `users`, `contacts`, `contact(id:)`, `newContact`, `categoriesAndLabels`, `billing`, `support`, `paywall`, `login`, `register`, `forgotPassword`. Sheets: `addChooser`, `entryEditor(.add(kind))`, `entryEditor(.edit(id:))`, `snapReceipt`.
+Routes: `reports`, `incomeStatement`, `activity`, `entry(id:)`, `receipt(id:)`, `profile`, `password`, `accountSettings`, `users`, `contacts`, `contact(id:)`, `newContact`, `categoriesAndLabels`, `billing`, `support`, `paywall`, `login`, `register`, `forgotPassword`. Sheets: `addChooser`, `entryEditor(.add(kind))`, `entryEditor(.edit(id:))`, `ledgerFilter`, `snapReceipt`.
 
 **Add a route:** a case in `Route` (`App/Router.swift`), its place in `Route.place` if it is not under More, its screen in `Route.screen` (`Features/Shell/Screens.swift`), and a name in `LaunchTarget` (`App/LaunchTarget.swift`) with a line in `ShellTests`.
 **Add a sheet:** a case in `Sheet`, its screen in `Sheet.screen`, its height in `SheetHost` (`Features/Shell/HomeShell.swift`), a name in `LaunchTarget`.
@@ -207,7 +207,7 @@ Everything else a screen loads itself, into its own `@State`, from `app.api` (`C
 | People | `users()`, `invites()`, `inviteUser(…)`, `removeUser(id:)`, `removeInvite(id:)`, `updateProfile(…)`, `changePassword(…)` |
 | Ledger | `ledgerEntry(id:)`, `createLedgerEntry(_:)`, `updateLedgerEntry(_:)` (build the request with `LedgerEntryRequest(editing:accountID:)`, then load the entry again for working file links), `deleteLedgerEntry(id:)`, `deleteLedgerEntries(ids:)`, `ledgerHistory(id:)` |
 | Lists | `contacts(search:page:limit:)`, `contact(id:)`, `createContact`, `updateContact`, `deleteContact(id:)`, `categories()`, `categories(_ kind:)`, `createCategory(name:kind:)`, `renameCategory(_:to:)`, `deleteCategory(id:)`, `labels()`, `createLabel(name:)`, `renameLabel(_:to:)`, `deleteLabel(id:)` |
-| Files | `uploadFile(_: UploadFile)` for a chosen image or PDF, `uploadFile(_: UploadImage)` for a prepared photo |
+| Files | `uploadFile(_: UploadFile)` for a chosen image or PDF (wrap it in `UploadProgress.$report.withValue { share in … }` to follow it), `uploadFile(_: UploadImage)` for a prepared photo |
 | Snap!Clerk | `receiptUsage()`, `receipts(page:)`; sending goes through `app.submitReceipt(_:)` with `ReceiptUpload(image:…)` or `ReceiptUpload(file:…)` |
 | Reports | `profitAndLoss(_ range:by:order:)` gives `[PeriodTotals]` (`PeriodTotals.everyMonth(in:from:)` fills empty months); `report(.category / .label / .incomeByContact / .expensesByContact, range)` gives `[NamedAmount]`, sorted by name; `activities(page:limit:)` |
 
@@ -224,6 +224,7 @@ Call these instead of reloading or navigating by hand.
 | `refresh()` | Loads the user and the lists again |
 | `reloadLists()` | Pull to refresh |
 | `filterLedger(kind:search:)` | Sets the ledger's filter and reloads |
+| `showLedger(_:)` | Opens the Ledger with a filter, such as one label |
 | `entryCreated()`, `entryUpdated()`, `entryDeleted()` | Close the editor or leave the entry, reload, toast |
 | `submitReceipt(_:)` | Closes the sheet, opens Snap!Clerk, toast, uploads in the background |
 | `pickAccount()`, `switchAccount(to:)`, `accountRenamed(_:)`, `accountClosed(left:)` | Account changes. Offer the switcher only when `hasSeveralAccounts` |
@@ -292,7 +293,7 @@ Debug builds read these from the environment; Release builds ignore them (`App/L
 | `SKYCLERK_DEMO_HOLD=GET /oauth/me` | Makes the sample server answer this request only after ten seconds |
 | `SKYCLERK_SHOW_LINKS=1` | Shows the address of an outside page instead of opening it |
 
-`SKYCLERK_SCREEN` takes: `dashboard`, `ledger`, `snapclerk`, `more`, `reports`, `income-statement`, `activity`, `entry/<id>`, `add`, `add-income`, `add-expense`, `edit/<id>`, `snap-receipt`, `receipt/<id>`, `profile`, `password`, `account`, `users`, `contacts`, `contact/<id>`, `contact/new`, `categories`, `billing`, `support`, `paywall`, and with `SKYCLERK_SIGNED_OUT=1` also `login`, `register`, `forgot-password`.
+`SKYCLERK_SCREEN` takes: `dashboard`, `ledger`, `ledger-filter`, `snapclerk`, `more`, `reports`, `income-statement`, `activity`, `entry/<id>`, `add`, `add-income`, `add-expense`, `edit/<id>`, `snap-receipt`, `receipt/<id>`, `profile`, `password`, `account`, `users`, `contacts`, `contact/<id>`, `contact/new`, `categories`, `billing`, `support`, `paywall`, and with `SKYCLERK_SIGNED_OUT=1` also `login`, `register`, `forgot-password`.
 
 `SERVER=local` sets the URL, the client id `abc123wootsmobile` and the token `local-test-token`; `SERVER=http://host:port` works too.
 
