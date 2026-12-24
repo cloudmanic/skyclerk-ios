@@ -47,6 +47,7 @@ struct SegmentedKeys<Value: Hashable>: View {
                     Text(segment.label)
                         .type(Typography.smallStrong.sized(14))
                         .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                         .foregroundStyle(isOn ? Theme.onInk : Theme.ink)
                         .padding(.horizontal, 12)
                         .frame(minWidth: 48, maxWidth: fills ? .infinity : nil, minHeight: 48)
