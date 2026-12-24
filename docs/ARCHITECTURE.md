@@ -19,34 +19,38 @@ The window's width decides the layout, never the device. Read it with `@Environm
 | Class | Width | Shell | Seen on |
 |---|---|---|---|
 | `.compact` | under 600 | bottom bar, one column | iPhone, closed Duo (466), iPad Slide Over |
-| `.medium` | 600 to 899 | bottom bar, two columns | open Duo, iPad portrait, iPad split |
-| `.wide` | 900 and up | sidebar, two columns | iPad landscape |
+| `.medium` | 600 to 899 | bottom bar, side hero or two columns | open Duo, iPad portrait, iPad split |
+| `.wide` | 900 and up | sidebar, side hero or two columns | iPad landscape |
 
 `layout.usesSidebar`, `layout.columns` (1 or 2). Most screens only need `Columns { … }`, which stacks on compact and sits side by side otherwise. Check every screen at 402, 466, 834 and 1194 points wide, light and dark.
 
 ## The screen scaffold
 
-Every screen is a `Screen`. It draws the big title, scrolls the content, caps its width, and keeps the bottom keys above the bar and the keyboard.
+Every screen is a `Screen`. It draws the dark hero with the headline, scrolls the page under it, caps its width, and keeps the bottom buttons above the bar and the keyboard.
 
 ```swift
 struct ContactsScreen: View {
     var body: some View {
-        Screen("Contacts", trailing: "42 people", width: .regular) {
-            SearchField(text: $search)
-            GroupCard { … }
+        Screen("Contacts", headline: "Who you deal with.", trailing: "42 people") {
+            SearchField(text: $search)          // the hero: sits on the slate, under the headline
+        } content: {
+            RowGroup { … }                       // the page: paper
         } bottom: {
-            Button("New contact") { app.router.push(.newContact) }.buttonStyle(.key(.sun, size: .big))
+            Button("New contact") { app.router.push(.newContact) }.buttonStyle(.pill(.main, size: .big))
         }
     }
 }
 ```
 
+- `title` is the plain name: VoiceOver and the tests read it (identifier `screen-title`). `headline:` is the sentence the eye reads in its place. `trailing:` is the quiet word at the top right.
+- `hero:`, `content:` and `bottom:` are each optional. Leave `hero:` out when the headline is all the hero needs, and `bottom:` out when the screen has no action of its own.
+- `tone: .sun` makes the hero highlighter yellow (Snap!Clerk). Inside a hero the environment's `surface` is `.hero` or `.sun`, and components take their colours from it; text you add there uses `Theme.heroInk` or `surface.ink`, not `Theme.ink`.
+- `placement: .side` stands the hero in a column on the left on medium and wide windows, where it stays while the page scrolls.
 - `width`: `.form` (560), `.regular` (760), `.wide` (1120, for `Columns`).
-- `scrolls: false` when the content scrolls itself. `smallTitle: true` when the content starts with its own headline, such as the sign. `showsKeys: false` hides the bottom keys while they have nothing to do.
-- Leave `bottom:` out when the screen has no action of its own.
-- **Back is a key, bottom left.** A pushed screen gets a Back key and a sheet a Close key without any code: `Screen` adds it next to your keys. The swipe from the left edge works too. Never add another back control.
-- The bottom bar shows on a place's first screen only. Keys in `bottom:` there are kept clear of the raised Add key.
-- Signed-out screens use `AuthLayout("Title") { fields } bottom: { keys }` instead, which adds the shop front beside the form on wider windows.
+- `scrolls: false` when the content scrolls itself. `hidesHeadline: true` when the hero brings its own headline, as the Dashboard does. `showsKeys: false` hides the bottom buttons while they have nothing to do.
+- **Back is a link at the top left of the hero.** A pushed screen gets Back (identifier `back`) and a sheet gets Cancel or Close (identifier `close`) without any code. The swipe from the left edge works too. Never add another back control.
+- The bottom bar shows on a place's first screen only. Buttons in `bottom:` there are kept clear of the raised Add dot.
+- Signed-out screens use `AuthLayout("Sign in", headline: "Welcome back.") { fields } bottom: { buttons }`.
 
 ## Routes, places and sheets
 
@@ -72,39 +76,52 @@ Sheets are drawn by the app, not the system, so overlays always sit above them. 
 
 `make gallery` shows every one in every state. Use them as they are; if one does not fit, change the component, not the screen.
 
-**Keys** (`KeyButtonStyle.swift`)
+**Pen and highlighter** (`Pen.swift`, `Figure.swift`)
 
 ```swift
-Button("Save entry") { … }.buttonStyle(.key(.sun, size: .big))      // sun, plain, ink, danger · big, regular, small
-Button { … } label: { Label("Add income", systemImage: "plus") }.buttonStyle(.key())
-IconKey("trash", label: "Delete", variant: .danger, size: .small) { … }   // label is for VoiceOver
-Button("Forgot password?") { … }.buttonStyle(.link)
-SegmentedKeys(selection: $kind, segments: [Segment(0, "All"), Segment(1, "Income")], fills: true)
-LoadMoreKey(isLoading: store.isLoading) { … }
+Text("December").marked()                         // a swipe of highlighter behind it; .marked(Theme.blush) for another ink
+Text("Year").looped(isChosen)                     // a pen loop around it
+PenLoop() ; PenArrow(from: .topLeading, bend: .top, to: .bottomTrailing) ; PenUnderline(color: Theme.sun)
+PenSign(.tick)                                    // tick, cross, wait, tally
+HandNote("best month yet")                        // a short remark in handwriting
+Figure("$2,176.12")                               // the one big number of a screen, on the highlighter, cents raised
+FigureField(text: $draft.amountText)              // the same number while it is typed, in a hero
+AddDot(size: 60)
 ```
 
-Big keys fill the width and belong at the bottom of a screen; one sun key per screen. `fills:` overrides the default.
-
-**Cards** (`Cards.swift`)
+**Buttons** (`Buttons.swift`)
 
 ```swift
-PaperCard { … }                                   // white, ink border: most content
-TillCard { … }                                    // the one dark card: big numbers and charts
-NoteCard { … }                                    // warm: hints, things that need a second look
-GroupCard("December", detail: "2026", tone: .current) { Tag("Current") } content: { rows }
-GroupCard("Settings") { rows }                    // grey strip; no title gives rows only
+Button("Save entry") { … }.buttonStyle(.pill(.main, size: .big))    // main, plain, danger · big, regular, small
+Button { … } label: { Label("Add income", systemImage: "plus") }.buttonStyle(.pill())
+IconButton("trash", label: "Delete", variant: .danger, size: .small) { … }   // label is for VoiceOver
+Button { … } label: { Label("All categories", systemImage: "arrow.right") }.buttonStyle(.link)   // the arrow is drawn in pen
+WordTabs(selection: $kind, segments: [Segment(0, "All"), Segment(1, "Income")])   // style: .marker, .loop, .bigLoop
+LoadMoreButton(isLoading: store.isLoading) { … }
 ```
 
-`GroupCard` draws the rules between its rows. Inside a `TillCard` text is pale, `SectionLabel` is sky and links are sun.
+Big buttons fill the width and belong at the bottom of a screen; one main button per screen. `fills:` overrides the default. A main button is dark on paper and yellow on a slate hero.
+
+**Groups** (`Cards.swift`)
+
+```swift
+RowGroup("December", detail: "2026", tone: .current) { trailing } content: { rows }   // serif heading, firm rule, thin rules between rows
+RowGroup("Settings") { rows }                     // no title gives rows only
+RuledStack { fields }                             // thin rules between form lines, no heading
+Slip { … }                                        // warm paper with a strip: notes, hints, things that need a second look
+view.sheetBox()                                   // a one-off square sheet with a thin rule, e.g. around a picture
+```
+
+There are no cards. Sections stand directly on the paper under a `SectionLabel` or inside a `RowGroup`.
 
 **Rows** (`Rows.swift`)
 
 ```swift
-LedgerRow(name: "Acme Design", avatarURL: url, amount: -79, meta: "Fri 20 · Software", labels: ["Tax"], attachments: 1)
-ListRow("Office Depot", subtitle: "Dec 15") { Avatar(name: "Office Depot") } trailing: { Stamp("Processed", .green) }
+LedgerRow(name: "Acme Design", avatarURL: url, amount: -79, date: entry.date, meta: "Software", labels: ["Tax"], attachments: 1)
+ListRow("Office Depot", subtitle: "Dec 15") { Avatar(name: "Office Depot") } trailing: { PenWord("Processed", .green) }
 NavRow("Billing", subtitle: "Monthly plan", icon: "creditcard", value: "Active") { app.router.push(.billing) }
-InfoRow("Category", "Sales") ; InfoRow("Label") { LabelChip("Client A") }
-TotalsStrip([.init("Income", 100), .init("Expense", -40), .init("Profit", 60, isHighlighted: true)])
+InfoRow("Category", "Sales") ; InfoRow("Label") { Tag("Client A") }
+TotalsStrip([.init("came in", 100, sign: .none), .init("went out", 40, sign: .none), .init("made", 60, isHighlighted: true)])
 ReceiptThumb(.reading)                            // plain, reading, unreadable
 ```
 
@@ -115,15 +132,13 @@ Wrap a `LedgerRow` or `ListRow` in `Button { … } label: { row }.buttonStyle(Ro
 ```swift
 SectionLabel("Where it went")
 MoneyText(-14.75)                                 // "−$14.75"; income is green with a plus
-MoneyText(total, sign: .negative, tone: .result, style: Typography.moneyBig)
-Stamp("Pending", .blue) ; Stamp("Processed", .green, lands: true) ; Stamp("Rejected", .red)
-LabelChip("Client A") ; Tag("3 new")
+PenWord("Pending", .blue) ; PenWord("Processed", .green, lands: true) ; PenWord("Rejected", .red)
+Tag("Client A") ; LabelChip("3 new")
 Avatar(name: "Acme Design", url: contact.avatarURL, size: .row)   // small, row, large; initials when there is no picture
-SnapCounter(used: 3, limit: 100, period: "December")
-HangingSign(top: "2026 profit & loss", big: "$2,176", bottom: "In $12,851 · Out $10,675", tone: .normal)
+SnapCounter(used: 3, limit: 100, period: "this month")
 ```
 
-Money is always a `MoneyText`. One `HangingSign` per screen at most.
+Money in a list is always a `MoneyText`.
 
 **Fields** (`Inputs.swift`)
 
@@ -137,7 +152,7 @@ DateRow(date: draft.date) { … }
 ToggleRow("Weekly summary", detail: "Every Monday", isOn: $isOn) ; CheckboxRow("Tax Deductible", isOn: $isOn)
 ```
 
-A field's accessibility identifier is its label. Put fields in a `PaperCard` with `VStack(spacing: 14)`.
+A field is a line of a form: its italic label in front, the value after it. A field's accessibility identifier is its label. Put fields in a `RuledStack` or a `RowGroup`.
 
 **States** (`States.swift`)
 
@@ -150,14 +165,14 @@ ErrorState(error.userMessage) { Task { await reload() } }
 **Charts** (`Charts/Charts.swift`)
 
 ```swift
-MonthBars(months.map { .init($0.letter, $0.profit) })   // gains up, losses down, the best month in sun
-CategoryBars([.init("Rent", 2400), .init("Software", 1243.70)])
-TrendLine(values, color: Theme.sun)
+MonthBars(months.map { .init($0.letter, $0.profit) }, note: "best month")   // gains up, losses down, one month circled in pen
+CategoryBars([.init("Rent", 2400), .init("Software", 1243.70)])             // names on swipes; color: Theme.wash for income
+TrendLine(values)
 ```
 
-**Layout**: `Columns { a ; b }`, `.textInset()` for loose text that should line up with text inside cards, `.inkBox(fill, radius:)` for a one-off bordered shape.
+**Layout**: `Columns { a ; b }` stacks on compact and sits side by side otherwise.
 
-**Colour, type, motion**: `Theme.paper`, `.card`, `.ink`, `.ink2`, `.mute`, `.line`, `.hairline`, `.sun`, `.sky`, `.green`, `.red`, `.blue`, `.slate`, `.note`. Text is `Text("…").type(Typography.body)`: `title`, `headline`, `cardTitle`, `name`, `body`, `bodyStrong`, `small`, `meta`, `label`, `money`, `moneyBig`, `moneyHuge`. Animate with `.motion(Motion.quick, value: x)` or `Motion.animate(Motion.sheet) { … }`, which respect Reduce Motion. `Haptics.success()`, `.warning()`, `.select()`.
+**Colour, type, motion**: `Theme.paper`, `.sheet`, `.panel`, `.ink`, `.ink2`, `.rule`, `.rule2`, `.pen`, `.sun`, `.green`, `.red`, `.blush`, `.wash`, `.tag`, `.note`, and `.hero`, `.heroInk`, `.heroInk2`, `.heroPen` on a hero. Text is `Text("…").type(Typography.body)`. Serif: `display`, `title`, `headline`, `cardTitle`, `name`, `field`, `moneyBig`. Italic: `label`, `labelSmall`, `business`. Plain: `body`, `bodyStrong`, `small`, `meta`, `money`. Handwriting: `hand`, `handSmall`. Animate with `.motion(Motion.quick, value: x)` or `Motion.animate(Motion.sheet) { … }`, which respect Reduce Motion. `Haptics.success()`, `.warning()`, `.select()`.
 
 ## Overlays
 
@@ -234,24 +249,26 @@ Closing an account opens another of the user's accounts when one is left, and si
 
 ## Rules of the look
 
+The app is a printed paper form that someone has marked up with a highlighter and a blue pen.
+
 Do:
 
-- Ink borders 2 pt on cards and 2.5 pt on keys, radius 18 on cards and big keys, a hard shadow straight down, never a blur.
-- Put the main action low, as a key in `bottom:`. Everything is reachable by a visible tap.
-- One sun-yellow thing per region: the key, the current group's strip, or the best bar.
-- Wide heavy titles, small wide uppercase labels, monospaced money. Sizes come from `Typography`, spacing from `Metrics`.
-- Design dark mode: cards get lighter than the page, borders turn grey, keys keep their dark edge. Use `Theme` colours and it follows.
-- Use both columns on medium and wide windows. Group related cards; do not stretch one list across an iPad.
+- Start every screen with the slate hero and a heavy serif headline that says something. The page under it is paper with thin rules and square corners.
+- Put the main action low, as a button in `bottom:`. Everything is reachable by a visible tap.
+- Highlight one thing per screen: the figure, the current month, or the chosen filter. Circle or note one thing in pen. Marks mean something; they are never decoration.
+- Serif for headlines, names, values and main buttons; italic serif for quiet labels; the system face for running text and money in lists; handwriting for short human remarks only.
+- Design dark mode: the page goes to deep slate, the hero stays slate, pen and money colours lighten. Use `Theme` colours and it follows.
+- Use the width on medium and wide windows: a side hero, `Columns`, or a list with its detail. Do not stretch one list across an iPad.
 - Give icon-only controls a label, keep taps 44 pt, and check the screen at the largest text size.
 
 Don't:
 
 - No system `List`, `Form`, navigation bar, toolbar, tab view, `.sheet` or `.alert`.
-- No soft shadows, gradients, blurs or thin grey hairline cards.
-- No hex colours, `.font(.system(…))` or magic paddings in a screen.
+- No cards, rounded boxes, shadows, gradients or blurs.
+- No hex colours, `.font(.system(…))` for text or magic paddings in a screen.
 - Nothing hidden behind a long press, double tap or swipe alone.
 - No account switcher in a screen header. It lives in More and in the sidebar, and only with several accounts.
-- No second sign, no second tilted thing beside stamps. Tilt is rare on purpose.
+- No second highlighted figure on a screen, and no handwriting for anything the user must read to use the app.
 
 ## Build, run, test
 

@@ -32,7 +32,7 @@ final class SmokeTests: SkyclerkUITestCase {
         for (tab, title) in [("tab-ledger", "Ledger"), ("tab-snapClerk", "Snap!Clerk"), ("tab-more", "More"), ("tab-dashboard", "Dashboard")] {
             element(tab).tap()
             // The Dashboard is headed by the business's name, so it is known by its sign.
-            waitFor(tab == "tab-dashboard" ? element("dashboard-sign") : app.staticTexts[title].firstMatch)
+            waitFor(tab == "tab-dashboard" ? element("dashboard-headline") : app.staticTexts[title].firstMatch)
             attachScreenshot(title)
         }
     }

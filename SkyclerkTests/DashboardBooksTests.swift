@@ -25,21 +25,19 @@ struct DashboardBooksTests {
         #expect(DashboardBooks.yearRange(today: Sample.date("2026-03-15"), calendar: Sample.calendar) == Sample.range("2026-01-01", "2026-12-31"))
     }
 
-    /// The trend is thirteen months ending with this one, with empty months filled in, and the bars are its last five.
+    /// The trend is thirteen months ending with this one, with empty months filled in.
     @Test func chartSeries() {
         let books = books([("2025-03", 10, 0), ("2025-12", 100, -40), ("2026-02", 50, -80), ("2026-06", 7, 0)], today: "2026-03-15")
         #expect(books.trend.count == 13)
         #expect(books.trend.first?.period == "2025-03" && books.trend.last?.period == "2026-03")
         #expect(books.trend.map(\.profit) == [10, 0, 0, 0, 0, 0, 0, 0, 0, 60, 0, -30, 0])
-        #expect(books.recent.map(\.period) == ["2025-11", "2025-12", "2026-01", "2026-02", "2026-03"])
     }
 
-    /// The year on the sign is this year only, and counts entries dated later in it, as the ledger's total does.
+    /// The year in the headline is this year only, and counts entries dated later in it, as the ledger's total does.
     @Test func yearTotals() {
         let books = books([("2025-12", 100, -40), ("2026-02", 50, -80), ("2026-06", 7, 0)], today: "2026-03-15")
         #expect(books.year == 2026)
         #expect(books.income == 57 && books.expense == 80 && books.profit == -23)
-        #expect(books.isLoss)
     }
 
     /// "Where it went" lists expenses only, largest first, as positive amounts, and no more than five.
@@ -57,20 +55,30 @@ struct DashboardBooksTests {
         #expect(!books([], hasEntries: true).isFirstRun)
     }
 
-    /// The sign shows whole amounts in the account's currency, and a loss with a true minus.
-    @Test func signText() {
+    /// The headline says what was made or lost in the account's currency, and never shows a figure for nothing.
+    @Test func headline() {
         let gain = books([("2026-11", 12851.60, -10675.48)])
-        #expect(gain.signTop == "2026 profit & loss")
-        #expect(gain.signBig(in: nil) == "$2,176")
-        #expect(gain.signBottom(in: nil) == "In $12,852 · Out $10,675")
-        #expect(!gain.isLoss)
+        #expect(gain.headline(for: .year, in: nil) == "You made $2,176.12 this year.")
         let loss = books([("2026-11", 100, -1340.2)])
-        #expect(loss.signBig(in: nil) == "\u{2212}$1,240")
-        #expect(loss.signBig(in: Sample.euros) == "\u{2212}1.240\u{a0}€")
-        #expect(books([]).signBig(in: nil) == "$0")
+        #expect(loss.headline(for: .year, in: nil) == "You lost $1,240.20 this year.")
+        #expect(loss.headline(for: .year, in: Sample.euros) == "You lost 1.240,20\u{a0}€ this year.")
+        #expect(books([]).headline(for: .year, in: nil) == "You broke even this year.")
+        #expect(DashboardBooks.Span.allCases.map(\.title) == ["Month", "Quarter", "Year"])
     }
 
-    /// The line under the sign says the most useful thing about this month.
+    /// The month and the quarter are added up from the months up to today; the year also counts what is dated later.
+    @Test func spans() {
+        let books = books([("2025-11", 900, 0), ("2026-09", 500, -100), ("2026-10", 300, -50), ("2026-11", 200, -20), ("2026-12", 40, -10)],
+                          today: "2026-11-15")
+        let month = books.totals(for: .month)
+        #expect(month.income == 200 && month.expense == 20 && month.profit == 180)
+        let quarter = books.totals(for: .quarter)
+        #expect(quarter.income == 500 && quarter.expense == 70 && quarter.profit == 430)
+        let year = books.totals(for: .year)
+        #expect(year.income == 1040 && year.expense == 180 && year.profit == 860)
+    }
+
+    /// The handwritten line under the totals says the most useful thing about this month.
     @Test func insight() {
         #expect(books([]).insight(in: nil) == "Nothing in the books for December yet.")
         #expect(books([("2026-11", 500, 0)]).insight(in: nil) == "Nothing in the books for December yet. November ended $500 ahead.")

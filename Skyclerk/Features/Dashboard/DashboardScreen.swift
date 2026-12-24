@@ -60,7 +60,7 @@ struct DashboardScreen: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(books.headline(for: span, in: app.activeAccount))
             .accessibilityAddTraits(.isHeader)
-            .accessibilityIdentifier("dashboard-sign")
+            .accessibilityIdentifier("dashboard-headline")
             WordTabs(selection: $span, segments: DashboardBooks.Span.allCases.map { Segment($0, $0.title) }, style: .loop)
                 .padding(.top, 16)
             TotalsStrip([.init("came in", totals.income, sign: .none), .init("went out", totals.expense, sign: .none)])
@@ -86,7 +86,7 @@ struct DashboardScreen: View {
     private var hello: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Hello.").type(Typography.display).foregroundStyle(Theme.onSun).marked(outset: 8)
-                .accessibilityIdentifier("dashboard-sign")
+                .accessibilityIdentifier("dashboard-headline")
             Text("Welcome to your new Skyclerk account!")
                 .type(Typography.headline)
                 .foregroundStyle(Theme.heroInk)

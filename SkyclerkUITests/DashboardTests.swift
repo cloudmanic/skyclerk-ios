@@ -14,38 +14,37 @@ final class DashboardTests: SkyclerkUITestCase {
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'activity-'")).firstMatch
     }
 
-    /// The year hangs on the sign, and the till reads out whichever month is tapped, on either chart.
-    func testSignAndTill() throws {
+    /// The headline says what the year made, the chooser changes its stretch of time, and the chart reads out
+    /// whichever month is tapped.
+    func testHeadlineAndMonths() throws {
         try launch(signedIn: true)
-        waitFor(element("dashboard-sign"))
+        waitFor(element("dashboard-headline"))
         waitFor(element("dashboard-insight"))
         if !usesServer {
-            XCTAssertEqual(element("dashboard-sign").label, "2026 profit & loss $2,176. In $12,852 · Out $10,675")
-            XCTAssertEqual(element("till-month").label, "December 2026")
-            scrollTo("month-2026-11").tap()
-            XCTAssertEqual(element("till-month").label, "November 2026")
-            XCTAssertTrue(element("till-readout").label.contains("$489.30"), element("till-readout").label)
+            XCTAssertEqual(element("dashboard-headline").label, "You made $2,176.12 this year.")
+            app.buttons["Month"].firstMatch.tap()
+            XCTAssertEqual(element("dashboard-headline").label, "You made $1,157.37 this month.")
+            app.buttons["Year"].firstMatch.tap()
+            XCTAssertEqual(element("dashboard-headline").label, "You made $2,176.12 this year.")
+            XCTAssertEqual(scrollTo("month-name").label, "December 2026")
+            element("month-2026-11").tap()
+            XCTAssertEqual(element("month-name").label, "November 2026")
+            XCTAssertTrue(element("month-readout").label.contains("$489.30"), element("month-readout").label)
+            element("month-2026-01").tap()
+            XCTAssertEqual(element("month-name").label, "January 2026")
+            XCTAssertTrue(element("month-readout").label.contains("loss"), element("month-readout").label)
         }
         attachScreenshot("Dashboard")
-        scrollTo("till-mode-trend").tap()
-        XCTAssertTrue(element("till-mode-trend").isSelected)
-        if !usesServer {
-            waitFor(element("month-2026-01"))
-            element("month-2026-01").tap()
-            XCTAssertEqual(element("till-month").label, "January 2026")
-            XCTAssertTrue(element("till-readout").label.contains("loss"), element("till-readout").label)
-        }
-        attachScreenshot("Dashboard trend")
         scrollTo("dashboard-spending")
         scrollTo("All activity")
         attachScreenshot("Dashboard lists")
     }
 
-    /// Reports opens from the till, switches report and days, and leads on to the income statement and back.
+    /// Reports opens from the chart, switches report and days, and leads on to the income statement and back.
     func testReportsAndStatement() throws {
         try launch(signedIn: true)
-        waitFor(element("till-reports"))
-        element("till-reports").tap()
+        waitFor(element("open-reports"))
+        element("open-reports").tap()
         waitFor(element("report-export"))
         waitFor(element("report-table"))
         XCTAssertFalse(element("tab-add").exists, "The bottom bar belongs to first screens only")
@@ -141,7 +140,7 @@ final class DashboardTests: SkyclerkUITestCase {
         try launch(signedIn: true, extra: ["SKYCLERK_DEMO_BOOKS": "empty"])
         waitFor(element("dashboard-welcome"))
         XCTAssertEqual(element("dashboard-welcome").label, "Welcome to your new Skyclerk account!")
-        XCTAssertFalse(element("till-reports").exists, "Charts are not shown empty")
+        XCTAssertFalse(element("open-reports").exists, "Charts are not shown empty")
         for key in ["welcome-add-income", "welcome-add-expense", "welcome-snap-receipt"] { waitFor(element(key)) }
         attachScreenshot("Dashboard first run")
         element("welcome-add-expense").tap()
@@ -158,11 +157,11 @@ final class DashboardTests: SkyclerkUITestCase {
         defer { XCUIDevice.shared.orientation = .portrait }
         for look in ["light", "dark"] {
             try launch(signedIn: true, extra: ["SKYCLERK_LOOK": look])
-            waitFor(element("dashboard-sign"))
-            waitFor(element("till-reports"))
+            waitFor(element("dashboard-headline"))
+            waitFor(element("open-reports"))
             XCTAssertFalse(element("tab-add").exists, "The sidebar has its own add keys")
             settleAndShoot("wide-dashboard-\(look)")
-            element("till-reports").tap()
+            element("open-reports").tap()
             waitFor(element("report-table"))
             settleAndShoot("wide-reports-\(look)")
             element("Income Statement").tap()
@@ -179,7 +178,7 @@ final class DashboardTests: SkyclerkUITestCase {
             waitFor(element("dashboard-welcome"))
             settleAndShoot("wide-first-run-light")
             try launch(signedIn: true, extra: ["SKYCLERK_DEMO_BOOKS": "hard"])
-            waitFor(element("dashboard-sign"))
+            waitFor(element("dashboard-headline"))
             settleAndShoot("wide-hard-light")
         }
     }

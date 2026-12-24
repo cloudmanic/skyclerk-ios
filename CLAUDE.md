@@ -19,7 +19,7 @@ Before every commit and push, read the diff with a stranger in mind. If unsure a
 
 Native SwiftUI app (iOS 18+, Swift 6) for Skyclerk bookkeeping. One universal app: iPhone, iPad and foldables, every orientation, iPad multitasking, light and dark. The layout follows the window's width, never the device. The backend is the Go API in `../app.skyclerk.com/backend`; read its controllers for the exact shape of a request or response.
 
-The app has its own look: paper background, ink borders, sun-yellow keys that press down, monospaced money, a few tilted stamps. It is built only from the pieces in `Skyclerk/DesignSystem`; `make gallery` shows them all.
+The app has its own look: a printed paper form marked up by hand. Each screen opens with a dark slate hero and a heavy serif headline, the page below is paper with thin rules, one thing is highlighted in yellow and one is circled or noted in blue pen. It is built only from the pieces in `Skyclerk/DesignSystem`; `make gallery` shows them all.
 
 Read `docs/ARCHITECTURE.md` before changing code: it shows the layout classes, how to add a route or a sheet, every component with an example, the overlays, the shared actions, and the rules of the look.
 
