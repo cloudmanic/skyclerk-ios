@@ -94,6 +94,7 @@ struct ShellTests {
             "reports": .route(.reports), "income-statement": .route(.incomeStatement), "activity": .route(.activity),
             "add": .sheet(.addChooser), "add-income": .sheet(.entryEditor(.add(.income))),
             "add-expense": .sheet(.entryEditor(.add(.expense))), "snap-receipt": .sheet(.snapReceipt),
+            "ledger-filter": .sheet(.ledgerFilter),
             "profile": .route(.profile), "password": .route(.password), "account": .route(.accountSettings),
             "users": .route(.users), "contacts": .route(.contacts), "contact/new": .route(.newContact),
             "categories": .route(.categoriesAndLabels), "billing": .route(.billing), "support": .route(.support),

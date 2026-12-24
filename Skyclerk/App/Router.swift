@@ -86,6 +86,8 @@ enum Sheet: Hashable, Sendable, Identifiable {
     case addChooser
     case entryEditor(EntryEditorMode)
     case snapReceipt
+    /// Category, labels and year for the Ledger.
+    case ledgerFilter
 
     var id: Self { self }
 }

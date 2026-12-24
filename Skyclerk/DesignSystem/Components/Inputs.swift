@@ -252,6 +252,7 @@ struct AmountField: View {
     var problem: String?
 
     @FocusState private var isFocused: Bool
+    @Environment(\.moneyAccount) private var account
 
     /// Creates an amount field.
     init(_ label: String = "Amount", text: Binding<String>, kind: EntryKind? = nil, problem: String? = nil) {
@@ -284,10 +285,11 @@ struct AmountField: View {
 
     /// The sign and currency in front of the digits.
     private var prefix: String {
-        switch kind {
-        case .income: "+$"
-        case .expense: "\u{2212}$"
-        case nil: "$"
+        let symbol = Money.symbol(in: account)
+        return switch kind {
+        case .income: "+\(symbol)"
+        case .expense: "\u{2212}\(symbol)"
+        case nil: symbol
         }
     }
 }
@@ -332,20 +334,22 @@ struct PickerRow: View {
     var value: String?
     var placeholder: String
     var icon: String
+    var problem: String?
     var action: () -> Void
 
     /// Creates a picker field. A nil or empty value shows the placeholder.
     init(_ label: String, value: String?, placeholder: String = "Choose", icon: String = "chevron.up.chevron.down",
-         action: @escaping () -> Void) {
+         problem: String? = nil, action: @escaping () -> Void) {
         self.label = label
         self.value = value
         self.placeholder = placeholder
         self.icon = icon
+        self.problem = problem
         self.action = action
     }
 
     var body: some View {
-        FieldRow(label) {
+        FieldRow(label, problem: problem) {
             Button(action: action) {
                 HStack(spacing: 8) {
                     let hasValue = value?.isEmpty == false
@@ -358,7 +362,7 @@ struct PickerRow: View {
                 }
                 .padding(.horizontal, 14)
                 .frame(minHeight: 52)
-                .fieldBox()
+                .fieldBox(hasError: problem != nil)
                 .contentShape(Rectangle())
             }
             .buttonStyle(PressDimStyle())
