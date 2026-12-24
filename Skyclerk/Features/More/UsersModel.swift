@@ -19,8 +19,7 @@ struct AccountPeople: Equatable, Sendable {
         return try await AccountPeople(users: users, invites: invites)
     }
 
-    /// Whether to offer removing a person. The server would also remove the owner or the person asking, which would
-    /// lock them out of the account.
+    /// Whether to offer removing a person. Removing the owner or the person asking would lock them out of the account.
     static func canRemove(_ user: User, me: Int?, owner: Int?) -> Bool {
         guard let me, let owner else { return false }
         return user.id != me && user.id != owner

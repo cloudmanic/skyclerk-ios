@@ -12,7 +12,7 @@ import Testing
 /// Covers the account's name and currency, adding, handing over, clearing and closing.
 @MainActor
 struct AccountSettingsModelTests {
-    /// The names the server would wrongly accept are refused in the app.
+    /// An empty name and a name already in use are refused before anything is sent.
     @Test func names() {
         #expect(AccountName.problem("  ") == "Account name can not be empty.")
         #expect(AccountName.problem(String(repeating: "a", count: 50)) == nil)
