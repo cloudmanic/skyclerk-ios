@@ -110,8 +110,12 @@ final class DashboardTests: SkyclerkUITestCase {
         waitFor(element("back"))
         waitFor(firstActivity)
         attachScreenshot("Activity")
-        // On a server the first row that opens can lie under the Back key, which would take the tap.
-        revealAboveFooter(firstActivity)
+        // On a server the first row that opens can lie far down, behind rows of entries that are gone. Short drags,
+        // because a swipe could carry it past the top.
+        for _ in 0..<30 where !firstActivity.isHittable || firstActivity.frame.maxY > element("back").frame.minY - 8 {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)))
+        }
         firstActivity.tap()
         XCTAssertTrue(firstActivity.waitForNonExistence(timeout: 5), "The row did not open its entry")
         waitFor(element("back"))

@@ -148,6 +148,9 @@ final class LedgerTests: SkyclerkUITestCase {
         element("Contact").tap()
         waitFor(element("contact-add"))
         settleAndShoot("editor-contacts")
+        // A long list keeps the name off the screen, so it is searched for.
+        app.textFields["Search contacts"].tap()
+        app.textFields["Search contacts"].typeText("Marcus")
         app.buttons["Marcus Lee"].firstMatch.tap()
         waitForLabel(element("contact-name"), "Marcus Lee")
         XCTAssertFalse(app.staticTexts["A company name or contact first and last name is required."].exists)
@@ -177,7 +180,7 @@ final class LedgerTests: SkyclerkUITestCase {
         settleAndShoot("editor-filled")
         element("entry-save").tap()
         waitForToast("Your ledger entry has been saved.")
-        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Printing' AND label CONTAINS '1,234.50'"))
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS '1,234.50'", category))
         waitFor(row.firstMatch)
         XCTAssertEqual(row.count, 1)
     }
