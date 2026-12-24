@@ -13,22 +13,23 @@ struct LedgerScreen: View {
     @Environment(\.layoutClass) private var layout
     @State private var chosenID: Int?
 
-    /// The list's share of a wide window; the entry gets the rest.
-    private static let listWidth: CGFloat = 420
+    /// The most an entry gets beside the list. The list takes the rest, since its rows have more to line up.
+    private static let entryWidth: CGFloat = 420
 
     var body: some View {
         let isSplit = layout == .wide && !app.ledger.entries.isEmpty
         HStack(spacing: 0) {
             // One list in both cases, so turning the device keeps its place.
             LedgerList(chosenID: isSplit ? shownID : nil, onOpen: open)
-                .frame(maxWidth: isSplit ? Self.listWidth : .infinity)
+                .frame(maxWidth: .infinity)
             if isSplit, let shownID {
-                Theme.rule2.frame(width: Metrics.Border.card).ignoresSafeArea()
+                Theme.rule2.frame(width: Metrics.Border.rule2).ignoresSafeArea()
                 EntryDetailScreen(entryID: shownID)
                     .environment(\.screenContext, .embedded)
                     // The pane is as narrow as a phone, so the entry lays itself out as on one.
                     .environment(\.layoutClass, .compact)
                     .id(shownID)
+                    .frame(maxWidth: Self.entryWidth)
             }
         }
         .background(Theme.paper.ignoresSafeArea())
@@ -60,7 +61,6 @@ private struct LedgerList: View {
     var onOpen: (LedgerEntry) -> Void
 
     @Environment(AppModel.self) private var app
-    @Environment(\.layoutClass) private var layout
     @State private var search = ""
     /// The last search sent from here, to tell it from one changed elsewhere.
     @State private var sentSearch = ""
@@ -77,7 +77,10 @@ private struct LedgerList: View {
         if isFirstRun, pending == 0 {
             FirstEntryScreen()
         } else {
-            Screen("Ledger", trailing: ledger.totalCount.map(EntryWords.count), width: .regular, showsKeys: selection != nil) {
+            Screen("Ledger", headline: "Every dollar,\nline by line.", trailing: ledger.totalCount.map(EntryWords.count), width: .regular,
+                   showsKeys: selection != nil) {
+                if ledger.hasLoaded { summary }
+            } content: {
                 if ledger.hasLoaded { controls }
                 results
             } bottom: {
@@ -101,45 +104,53 @@ private struct LedgerList: View {
 
     // MARK: Totals, search and filters
 
-    /// Everything above the rows.
-    @ViewBuilder private var controls: some View {
-        if let totals = ledger.totals {
-            TotalsStrip([.init("Income", totals.income), .init("Expenses", totals.expense),
-                         .init(layout == .medium ? "Profit & Loss" : "Profit", totals.profit, isHighlighted: true)])
-                .opacity(pending > 0 ? 0.5 : 1)
+    /// What the hero adds to the headline: the totals of what is listed, and the ways to list less.
+    private var summary: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            if let totals = ledger.totals {
+                TotalsStrip([.init("came in", totals.income, sign: .none), .init("went out", totals.expense, sign: .none),
+                             .init("profit", totals.profit, isHighlighted: true)])
+                    .opacity(pending > 0 ? 0.5 : 1)
+            }
+            HStack(spacing: 10) {
+                SearchField(text: $search, prompt: "Search by name", onSubmit: runSearch)
+                filterKey
+            }
+            // Another list would drop the ticks, so searching waits until selecting is over.
+            .disabled(selection != nil)
+            .opacity(selection == nil ? 1 : 0.45)
         }
+        .padding(.top, 16)
+    }
+
+    /// What stands between the hero and the rows: the type of entries, or the count of ticked ones while selecting.
+    @ViewBuilder private var controls: some View {
         if selection != nil {
             SelectionStrip(selection: Binding { selection ?? EntrySelection() } set: { selection = $0 }, entries: ledger.entries,
                            hasMore: ledger.canLoadMore)
-        } else if layout == .medium {
-            HStack(spacing: 10) {
-                searchField
-                kindKeys(fills: false)
-                filterKey
-                selectKey
-            }
         } else {
-            HStack(spacing: 10) {
-                searchField
-                filterKey
-            }
-            HStack(spacing: 10) {
-                kindKeys(fills: true)
-                selectKey
+            VStack(alignment: .leading, spacing: 6) {
+                // Large text needs a line for the words alone, and then they scroll rather than lose letters.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 0) {
+                        kindTabs
+                        Spacer(minLength: 10)
+                        selectKey
+                    }
+                    VStack(alignment: .leading, spacing: 0) {
+                        ScrollView(.horizontal, showsIndicators: false) { kindTabs }.scrollClipDisabled()
+                        selectKey
+                    }
+                }
+                if !ledger.filter.isEmpty { activeFilters }
             }
         }
-        if !ledger.filter.isEmpty, selection == nil { activeFilters }
-    }
-
-    private var searchField: some View {
-        SearchField(text: $search, prompt: "Search by name", onSubmit: runSearch)
     }
 
     /// All, income or expenses.
-    private func kindKeys(fills: Bool) -> some View {
+    private var kindTabs: some View {
         let kind = Binding { ledger.filter.kind } set: { new in apply { $0.switchKind(to: new) } }
-        return WordTabs(selection: kind, segments: [Segment(nil, "All"), Segment(.income, "Income"), Segment(.expense, "Expenses")],
-                             fills: fills)
+        return WordTabs(selection: kind, segments: [Segment(nil, "All"), Segment(.income, "Income"), Segment(.expense, "Expenses")])
     }
 
     private var filterKey: some View {
@@ -155,9 +166,10 @@ private struct LedgerList: View {
 
     private var selectKey: some View {
         Button("Select") { selection = EntrySelection() }
-            .buttonStyle(.pill())
+            .buttonStyle(.link)
             .fixedSize()
             .disabled(ledger.entries.isEmpty)
+            .opacity(ledger.entries.isEmpty ? 0.45 : 1)
             .accessibilityIdentifier("ledger-select")
     }
 
@@ -211,9 +223,9 @@ private struct LedgerList: View {
             }
         } else {
             // Not lazy: a lazy stack corrects its guess of the months' heights with an empty gap above the title.
-            VStack(spacing: 14) {
+            VStack(spacing: Metrics.sectionGap) {
                 ForEach(LedgerMonth.group(ledger.entries, isComplete: ledger.isLastPage)) { month in
-                    MonthCard(month: month, chosenID: chosenID, selection: selection, onTap: tap)
+                    MonthRows(month: month, chosenID: chosenID, selection: selection, onTap: tap)
                 }
             }
             .opacity(pending > 0 ? 0.5 : 1)
@@ -299,8 +311,8 @@ private struct LedgerList: View {
     }
 }
 
-/// One month of rows under its strip.
-private struct MonthCard: View {
+/// One month of rows under its name and what it came to.
+private struct MonthRows: View {
     var month: LedgerMonth
     var chosenID: Int?
     var selection: EntrySelection?
@@ -308,7 +320,7 @@ private struct MonthCard: View {
 
     var body: some View {
         RowGroup(month.name, detail: month.year, tone: month.isCurrent ? .current : .past) {
-            if let net = month.net { MoneyText(net, tone: .inherit, style: Typography.moneySmall) }
+            if let net = month.net { MoneyText(net, tone: .inherit, style: Typography.moneySmall).foregroundStyle(Theme.ink) }
         } content: {
             ForEach(month.entries) { row($0) }
         }
@@ -319,13 +331,14 @@ private struct MonthCard: View {
         let isTicked = selection?.contains(entry.id) == true
         let isMarked = selection == nil ? entry.id == chosenID : isTicked
         return Button { onTap(entry) } label: {
-            HStack(spacing: 0) {
-                if selection != nil { CheckMark(isOn: isTicked).padding(.leading, 12) }
+            HStack(spacing: 10) {
+                if selection != nil { CheckMark(isOn: isTicked) }
                 LedgerRow(name: entry.contact.displayName, avatarURL: entry.contact.avatarURL, amount: entry.amount,
-                          meta: EntryWords.meta(entry), labels: entry.labels.map(\.name), attachments: entry.files.count)
+                          // A phone has no room for a tick box and the day column, so the day joins the second line while selecting.
+                          date: selection == nil ? entry.date : nil, meta: selection == nil ? entry.category.name : EntryWords.meta(entry),
+                          labels: entry.labels.map(\.name), attachments: entry.files.count, isOpen: isMarked && selection == nil)
             }
-            .background(isMarked ? Theme.note : .clear)
-            .overlay(alignment: .leading) { if isMarked, selection == nil { Theme.sun.frame(width: 6) } }
+            .background { if isMarked { Theme.sheet.padding(.horizontal, -8) } }
         }
         .buttonStyle(RowButtonStyle())
         .accessibilityAddTraits(isMarked ? .isSelected : [])
@@ -333,7 +346,7 @@ private struct MonthCard: View {
     }
 }
 
-/// What stands in for the search while selecting: how many are ticked, and all or none.
+/// What stands in for the type of entries while selecting: how many are ticked, and all or none.
 private struct SelectionStrip: View {
     @Binding var selection: EntrySelection
     var entries: [LedgerEntry]
@@ -349,11 +362,11 @@ private struct SelectionStrip: View {
             .foregroundStyle(Theme.ink)
             Spacer(minLength: 8)
             Button(selection.hasAll(of: entries) ? "Select none" : "Select all") { selection.toggleAll(of: entries) }
-                .buttonStyle(.pill())
+                .buttonStyle(.pill(size: .small))
                 .fixedSize()
                 .accessibilityIdentifier("ledger-select-all")
         }
-        .frame(minHeight: 52)
+        .frame(minHeight: Metrics.minTap)
     }
 }
 
@@ -377,7 +390,7 @@ private struct FilterChip: View {
             .foregroundStyle(Theme.ink)
             .padding(.horizontal, 10)
             .frame(minHeight: 32)
-            .inkBox(radius: Metrics.Radius.avatar, width: Metrics.Border.chip)
+            .sheetBox()
             .frame(minHeight: Metrics.minTap)
             .contentShape(Rectangle())
         }
@@ -392,24 +405,22 @@ private struct FirstEntryScreen: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        Screen("Ledger", trailing: "Page one", width: .form) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Your books start here.").type(Typography.headline).foregroundStyle(Theme.ink)
-                Text("Every dollar in and out gets a line. Begin with the last thing you paid for, or the last time someone paid you.")
-                    .type(Typography.body)
-                    .foregroundStyle(Theme.ink2)
-            }
-            .padding(.bottom, 4)
+        Screen("Ledger", headline: "Your books start here.", trailing: "Page one", width: .form) {
+            Text("Every dollar in and out gets a line. Begin with the last thing you paid for, or the last time someone paid you.")
+                .type(Typography.body)
+                .foregroundStyle(Theme.heroInk2)
+                .padding(.top, 12)
+        } content: {
             RowGroup(Date().formatted(Date.FormatStyle(locale: Locale(identifier: "en_US")).month(.wide)), tone: .current) {
                 ForEach([(130, 74), (96, 58), (150, 66)], id: \.0) { name, amount in blankRow(name: CGFloat(name), amount: CGFloat(amount)) }
             }
             .accessibilityHidden(true)
         } bottom: {
-            Button { app.addEntry(.income) } label: { Label("Add income", systemImage: "plus") }
-                .buttonStyle(.pill(.main, size: .big))
+            Button("Add income") { app.addEntry(.income) }
+                .buttonStyle(.pill(.main, fills: true))
                 .accessibilityIdentifier("first-income")
-            Button { app.addEntry(.expense) } label: { Label("Add expense", systemImage: "minus") }
-                .buttonStyle(.pill(.plain, size: .big))
+            Button("Add expense") { app.addEntry(.expense) }
+                .buttonStyle(.pill(.plain, fills: true))
                 .accessibilityIdentifier("first-expense")
         }
         .refreshable { await app.reloadLists() }
@@ -419,16 +430,15 @@ private struct FirstEntryScreen: View {
     private func blankRow(name: CGFloat, amount: CGFloat) -> some View {
         HStack(spacing: 11) {
             RoundedRectangle(cornerRadius: Metrics.Radius.avatar)
-                .strokeBorder(Theme.dashed, style: StrokeStyle(lineWidth: Metrics.Border.chip, dash: [4, 4]))
-                .frame(width: 38, height: 38)
+                .strokeBorder(Theme.dashed, style: StrokeStyle(lineWidth: Metrics.Border.button, dash: [4, 3]))
+                .frame(width: 34, height: 34)
             VStack(alignment: .leading, spacing: 8) {
-                Capsule().fill(Theme.rule).frame(width: name, height: 9)
-                Capsule().fill(Theme.rule).frame(width: name * 0.6, height: 7)
+                Rectangle().fill(Theme.rule).frame(width: name, height: 9)
+                Rectangle().fill(Theme.rule).frame(width: name * 0.6, height: 7)
             }
             Spacer(minLength: 8)
-            Capsule().fill(Theme.rule).frame(width: amount, height: 9)
+            Rectangle().fill(Theme.rule).frame(width: amount, height: 9)
         }
-        .padding(.horizontal, 12)
         .frame(minHeight: 58)
     }
 }

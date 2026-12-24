@@ -15,6 +15,7 @@ struct EntryDetailScreen: View {
 
     @Environment(AppModel.self) private var app
     @Environment(\.layoutClass) private var layout
+    @Environment(\.screenContext) private var context
 
     /// The entry as loaded by this screen, with working file links.
     @State private var loaded: LedgerEntry?
@@ -28,32 +29,37 @@ struct EntryDetailScreen: View {
     /// The full entry, or the row the user tapped until that arrives.
     private var entry: LedgerEntry? { loaded ?? app.ledger.entries.first { $0.id == entryID } }
 
+    /// Beside the list the entry lies on paper, so the window has one hero and not two.
+    private var tone: Surface { context == .embedded ? .paper : .hero }
+
     var body: some View {
         Group {
             if let entry, !isDeleted {
-                Screen(entry.isExpense ? "Money out" : "Money in", width: layout == .compact ? .regular : .wide) {
+                Screen(entry.isExpense ? "Money out" : "Money in", tone: tone, width: layout == .compact ? .regular : .wide, hidesHeadline: true) {
+                    EntryHero(entry: entry)
+                } content: {
                     if let problem { ErrorState(problem) { Task { await load() } } }
                     Columns {
-                        VStack(spacing: 14) {
-                            EntryCard(entry: entry, onCategory: showCategory, onLabel: showLabel)
+                        VStack(spacing: 18) {
+                            EntryFacts(entry: entry, onCategory: showCategory, onLabel: showLabel)
                             if !entry.note.isEmpty { note(entry.note) }
                         }
-                        VStack(spacing: 14) {
-                            if !entry.files.isEmpty { FilesCard(files: entry.files, onOpen: openFile) }
-                            if let place = entry.coordinate { PlaceCard(place: place, name: entry.contact.displayName) }
-                            HistoryCard(history: history)
+                        VStack(spacing: Metrics.sectionGap) {
+                            if !entry.files.isEmpty { FileGrid(files: entry.files, onOpen: openFile) }
+                            if let place = entry.coordinate { PlaceMap(place: place, name: entry.contact.displayName) }
+                            HistoryRows(history: history)
                         }
                     }
                 } bottom: {
-                    Button { Task { await delete() } } label: { Label("Delete", systemImage: "trash") }
-                        .buttonStyle(.pill(.danger, size: .big, fills: false))
-                        .accessibilityIdentifier("entry-delete")
-                    Button { app.editEntry(id: entryID) } label: { Label("Edit", systemImage: "pencil") }
+                    Button("Edit") { app.editEntry(id: entryID) }
                         .buttonStyle(.pill(.main, size: .big))
                         .accessibilityIdentifier("entry-edit")
+                    Button("Delete") { Task { await delete() } }
+                        .buttonStyle(.pill(.danger, size: .big, fills: false))
+                        .accessibilityIdentifier("entry-delete")
                 }
             } else {
-                Screen("Entry") {
+                Screen("Entry", tone: tone) {
                     if let problem, !isDeleted { ErrorState(problem) { Task { await load() } } } else { LoadingState("Loading the entry…") }
                 }
             }
@@ -66,9 +72,9 @@ struct EntryDetailScreen: View {
     /// The note, on the paper that means "note" everywhere.
     private func note(_ text: String) -> some View {
         Slip {
-            VStack(alignment: .leading, spacing: 8) {
-                SectionLabel("Note")
-                Text(text).type(Typography.body).foregroundStyle(Theme.ink).textSelection(.enabled).accessibilityIdentifier("entry-note")
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Note").type(Typography.labelSmall).foregroundStyle(Theme.ink2)
+                Text(text).type(Typography.slip).foregroundStyle(Theme.ink).textSelection(.enabled).accessibilityIdentifier("entry-note")
             }
         }
     }
@@ -143,8 +149,43 @@ struct EntryDetailScreen: View {
     }
 }
 
-/// The card the screen is about: who, the amount and what it was for.
-private struct EntryCard: View {
+/// What the screen is about, said in one breath: who, how much, and when.
+private struct EntryHero: View {
+    var entry: LedgerEntry
+
+    @Environment(\.moneyAccount) private var account
+    @Environment(\.surface) private var surface
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 18) {
+                Avatar(name: entry.contact.displayName, url: entry.contact.avatarURL, size: .large)
+                Text(entry.contact.displayName)
+                    .type(Typography.titleSmall.sized(30))
+                    .foregroundStyle(surface.ink)
+                    .lineSpacing(-4)
+                    .lineLimit(3)
+                    .minimumScaleFactor(0.6)
+                    .accessibilityIdentifier("entry-contact")
+            }
+            Figure(Money.text(entry.amount, in: account, sign: .none), style: Typography.moneyHuge)
+                // The eye reads the direction in the line below; VoiceOver gets it with the amount.
+                .accessibilityLabel(Money.text(entry.amount, in: account, sign: .both))
+                .accessibilityIdentifier("entry-amount")
+                .padding(.top, 18)
+            Text(EntryWords.sentence(entry))
+                .type(Typography.verb)
+                .foregroundStyle(surface.ink)
+                .padding(.top, 10)
+                .accessibilityIdentifier("entry-date")
+        }
+        .padding(.top, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// What the entry was for, as lines of a form. The category and the labels lead to the entries that share them.
+private struct EntryFacts: View {
     var entry: LedgerEntry
     var onCategory: (Category) -> Void
     var onLabel: (LedgerLabel) -> Void
@@ -155,88 +196,75 @@ private struct EntryCard: View {
     }
 
     var body: some View {
-        PaperCard {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .top, spacing: 13) {
-                    Avatar(name: entry.contact.displayName, url: entry.contact.avatarURL, size: .large)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(entry.contact.displayName).type(Typography.cardTitle).foregroundStyle(Theme.ink).lineLimit(3)
-                            .accessibilityIdentifier("entry-contact")
-                        Text(EntryWords.sentence(entry)).type(Typography.small).foregroundStyle(Theme.ink2)
-                            .accessibilityIdentifier("entry-date")
-                    }
-                    .frame(minHeight: Avatar.Size.large.side)
-                    Spacer(minLength: 0)
-                }
-                MoneyText(entry.amount, style: Typography.moneyHuge)
-                    .minimumScaleFactor(0.35)
-                    .padding(.top, 14)
-                    .accessibilityIdentifier("entry-amount")
-                PenWord(entry.isExpense ? "Expense" : "Income", entry.isExpense ? .red : .green)
-                    .padding(.top, 2)
-                    .padding(.bottom, 16)
-                if let person { InfoRow("Contact", person) }
-                InfoRow("Category") {
-                    if entry.category.name.isEmpty { InfoValue(text: nil, placeholder: "None") } else {
-                        Button { onCategory(entry.category) } label: {
-                            Text(entry.category.name).type(Typography.bodyStrong).underline().foregroundStyle(Theme.ink)
-                                .multilineTextAlignment(.trailing)
-                                .frame(minHeight: Metrics.minTap)
-                                .contentShape(Rectangle())
+        RuledStack {
+            if let person { InfoRow("Contact", person) }
+            InfoRow("Category") {
+                if entry.category.name.isEmpty { InfoValue(text: nil, placeholder: "None") } else {
+                    Button { onCategory(entry.category) } label: {
+                        HStack(spacing: 8) {
+                            InfoValue(text: entry.category.name, placeholder: "")
+                            Spacer(minLength: 0)
+                            Chevron()
                         }
-                        .buttonStyle(PressDimStyle())
-                        .accessibilityIdentifier("entry-category")
+                        .frame(minHeight: Metrics.minTap)
+                        .contentShape(Rectangle())
                     }
-                }
-                InfoRow(entry.labels.count == 1 ? "Label" : "Labels") {
-                    if entry.labels.isEmpty { InfoValue(text: nil, placeholder: "None") } else {
-                        WrapRow(spacing: 6, lineSpacing: -8, isTrailing: true) {
-                            ForEach(entry.labels) { label in
-                                Button { onLabel(label) } label: {
-                                    LabelChip(label.name).frame(minWidth: Metrics.minTap, minHeight: Metrics.minTap).contentShape(Rectangle())
-                                }
-                                .buttonStyle(PressDimStyle())
-                                .accessibilityIdentifier("entry-label-\(label.name)")
-                            }
-                        }
-                    }
+                    .buttonStyle(PressDimStyle())
+                    .padding(.vertical, -8)
+                    // The row leaves a gap after its value, and the arrow belongs at the edge.
+                    .padding(.trailing, -12)
+                    .accessibilityIdentifier("entry-category")
                 }
             }
-            .padding(.bottom, -8)
+            InfoRow(entry.labels.count == 1 ? "Label" : "Labels") {
+                if entry.labels.isEmpty { InfoValue(text: nil, placeholder: "None") } else {
+                    WrapRow(spacing: 10, lineSpacing: -12) {
+                        ForEach(entry.labels) { label in
+                            Button { onLabel(label) } label: {
+                                LabelChip(label.name).frame(minWidth: Metrics.minTap, minHeight: Metrics.minTap, alignment: .leading)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(PressDimStyle())
+                            .accessibilityIdentifier("entry-label-\(label.name)")
+                        }
+                    }
+                    .padding(.vertical, -8)
+                }
+            }
+            InfoRow("Date", EntryWords.day(entry.date))
         }
     }
 }
 
 /// The entry's files as thumbnails.
-private struct FilesCard: View {
+private struct FileGrid: View {
     var files: [Attachment]
     var onOpen: (Attachment) -> Void
 
     var body: some View {
-        PaperCard {
-            VStack(alignment: .leading, spacing: 12) {
-                SectionLabel(files.count == 1 ? "1 file" : "\(files.count) files")
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 92, maximum: 130), spacing: 10)], alignment: .leading, spacing: 10) {
-                    ForEach(files) { file in
-                        Button { onOpen(file) } label: {
-                            VStack(alignment: .leading, spacing: 5) {
-                                FileThumb(url: file.thumbnailURL, isPDF: file.isPDF)
-                                Text(file.name).type(Typography.meta).foregroundStyle(Theme.ink2).lineLimit(1).truncationMode(.middle)
-                            }
-                            .contentShape(Rectangle())
+        VStack(alignment: .leading, spacing: 12) {
+            Text(files.count == 1 ? "1 file" : "\(files.count) files").type(Typography.mini).foregroundStyle(Theme.ink)
+                .accessibilityAddTraits(.isHeader)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 92, maximum: 130), spacing: 10)], alignment: .leading, spacing: 10) {
+                ForEach(files) { file in
+                    Button { onOpen(file) } label: {
+                        VStack(alignment: .leading, spacing: 5) {
+                            FileThumb(url: file.thumbnailURL, isPDF: file.isPDF)
+                            Text(file.name).type(Typography.meta).foregroundStyle(Theme.ink2).lineLimit(1).truncationMode(.middle)
                         }
-                        .buttonStyle(PressDimStyle())
-                        .accessibilityLabel(file.name)
-                        .accessibilityHint("Opens the file")
-                        .accessibilityIdentifier("entry-file-\(file.id)")
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(PressDimStyle())
+                    .accessibilityLabel(file.name)
+                    .accessibilityHint("Opens the file")
+                    .accessibilityIdentifier("entry-file-\(file.id)")
                 }
             }
         }
     }
 }
 
-/// A square picture of a file with an ink border. A PDF says so in the corner.
+/// A square picture of a file with a thin edge. A PDF says so in the corner.
 struct FileThumb: View {
     var image: UIImage?
     var url: URL?
@@ -254,13 +282,13 @@ struct FileThumb: View {
                     }
                 }
             }
-            .overlay(alignment: .bottomLeading) { if isPDF { Tag("PDF").padding(6) } }
-            .inkBox(radius: Metrics.Radius.small)
+            .overlay(alignment: .bottomLeading) { if isPDF { LabelChip("PDF").padding(7) } }
+            .sheetBox(Theme.panel)
     }
 }
 
 /// Where the entry was made.
-private struct PlaceCard: View {
+private struct PlaceMap: View {
     var place: Coordinate
     var name: String
     @Environment(\.openURL) private var openURL
@@ -276,9 +304,8 @@ private struct PlaceCard: View {
             .frame(height: 170)
             .accessibilityLabel("Map of where this entry was made")
             .accessibilityIdentifier("entry-map")
-            Theme.rule2.frame(height: Metrics.Border.card)
             HStack {
-                SectionLabel("Added here")
+                Text("Added here").type(Typography.mini).foregroundStyle(Theme.ink)
                 Spacer(minLength: 8)
                 Button("Open in Maps") { openURL(Self.link(to: place, name: name)) }
                     .buttonStyle(.pill(size: .small))
@@ -288,7 +315,7 @@ private struct PlaceCard: View {
             .padding(.trailing, Metrics.Space.m)
             .padding(.vertical, 6)
         }
-        .inkBox()
+        .sheetBox()
         .id("\(place.latitude),\(place.longitude)")
     }
 
@@ -300,7 +327,7 @@ private struct PlaceCard: View {
 }
 
 /// What happened to the entry, latest first.
-private struct HistoryCard: View {
+private struct HistoryRows: View {
     /// Nil while it loads.
     var history: [Activity]?
 
@@ -316,14 +343,14 @@ private struct HistoryCard: View {
                         }
                         Spacer(minLength: 0)
                     }
-                    .padding(12)
+                    .padding(.vertical, 11)
                     .accessibilityElement(children: .combine)
                 }
             } else {
                 Text(history == nil ? "Loading…" : "Nothing recorded for this entry.")
                     .type(Typography.small)
                     .foregroundStyle(Theme.ink2)
-                    .frame(maxWidth: .infinity, minHeight: 54)
+                    .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
             }
         }
         .accessibilityIdentifier("entry-history")

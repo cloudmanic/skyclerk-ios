@@ -108,25 +108,23 @@ private struct EntryForm: View {
 
     var body: some View {
         ScrollViewReader { page in
-            Screen(title, width: .form) {
-                PaperCard {
-                    VStack(spacing: 14) {
-                        ContactField(contact: draft.contact, kind: draft.kind, problem: problems[.contact], action: onPickContact)
-                            .id(EntryProblems.Field.contact)
-                        AmountField(text: $draft.amountText, kind: draft.kind, problem: problems[.amount]).id(EntryProblems.Field.amount)
-                        FieldRow("Date", problem: problems[.date]) { dateKey }.id(EntryProblems.Field.date)
-                        PickerRow("Category", value: draft.category?.name, placeholder: "What was it for?", problem: problems[.category],
-                                  action: pickCategory)
-                            .id(EntryProblems.Field.category)
-                    }
+            Screen(title, headline: draft.kind == .income ? "You earned" : "You spent", trailing: isNew ? "New entry" : "Edit entry", width: .form) {
+                FigureField("Amount", text: $draft.amountText, problem: problems[.amount])
+                    .padding(.top, 2)
+                    .id(EntryProblems.Field.amount)
+            } content: {
+                RuledStack {
+                    ContactField(contact: draft.contact, kind: draft.kind, problem: problems[.contact], action: onPickContact)
+                        .id(EntryProblems.Field.contact)
+                    PickerRow("Category", value: draft.category?.name, placeholder: "What was it for?", problem: problems[.category],
+                              action: pickCategory)
+                        .id(EntryProblems.Field.category)
+                    PickerRow("Date", value: day, problem: problems[.date], action: pickDate).id(EntryProblems.Field.date)
+                    LabelsField(labels: draft.labels, action: pickLabels)
+                    NoteField(text: $draft.note, prompt: "Anything worth remembering")
                 }
-                PaperCard {
-                    VStack(spacing: 14) {
-                        LabelsField(labels: draft.labels, action: pickLabels)
-                        NoteField(text: $draft.note, prompt: "Anything worth remembering")
-                    }
-                }
-                PaperCard { EntryFilesField(files: draft.files) }
+                .padding(.top, -14)
+                EntryFilesField(files: draft.files)
             } bottom: {
                 if isTyping {
                     Button("Done", action: hideKeyboard)
@@ -157,27 +155,9 @@ private struct EntryForm: View {
     }
 
     /// The date, which says "Today" when it is.
-    private var dateKey: some View {
-        let isToday = Calendar.current.isDateInToday(draft.date)
+    private var day: String {
         let day = draft.date.formatted(.dateTime.month(.abbreviated).day().year())
-        return Button(action: pickDate) {
-            HStack(spacing: 8) {
-                Text(isToday ? "Today" : draft.date.formatted(.dateTime.weekday(.wide))).foregroundStyle(Theme.ink)
-                Text(day).foregroundStyle(Theme.ink2)
-                Spacer(minLength: 0)
-                Image(systemName: "calendar").font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.ink)
-            }
-            .type(Typography.field)
-            .lineLimit(1)
-            .padding(.horizontal, 14)
-            .frame(minHeight: 52)
-            .fieldBox(hasError: problems[.date] != nil)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PressDimStyle())
-        .accessibilityLabel("Date")
-        .accessibilityValue(day)
-        .accessibilityIdentifier("Date")
+        return "\(Calendar.current.isDateInToday(draft.date) ? "Today" : draft.date.formatted(.dateTime.weekday(.abbreviated))), \(day)"
     }
 
     // MARK: Pickers
@@ -271,7 +251,7 @@ private struct EntryForm: View {
     }
 }
 
-/// Who the entry is with: a field that asks, or a card with the chosen contact.
+/// Who the entry is with: a line that asks, or the chosen contact with a picture.
 private struct ContactField: View {
     var contact: Contact?
     var kind: EntryKind
@@ -282,60 +262,59 @@ private struct ContactField: View {
         if let contact {
             FieldRow("Contact", problem: problem) {
                 HStack(spacing: 11) {
-                    Avatar(name: contact.displayName, url: contact.avatarURL)
+                    Avatar(name: contact.displayName, url: contact.avatarURL, size: .small)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(contact.displayName).type(Typography.bodyStrong).foregroundStyle(Theme.ink).lineLimit(2)
+                        Text(contact.displayName).type(Typography.field).foregroundStyle(Theme.ink).lineLimit(2)
                             .accessibilityIdentifier("contact-name")
                         if !contact.name.isEmpty, !contact.personName.isEmpty {
                             Text(contact.personName).type(Typography.meta).foregroundStyle(Theme.ink2).lineLimit(1)
                         }
                     }
                     Spacer(minLength: 8)
-                    Button("Change", action: action)
-                        .buttonStyle(.pill(size: .small))
-                        .fixedSize()
-                        .accessibilityLabel("Change contact")
-                        .accessibilityIdentifier("contact-change")
+                    Button(action: action) {
+                        Chevron().frame(width: Metrics.minTap, height: Metrics.minTap, alignment: .trailing).contentShape(Rectangle())
+                    }
+                    .buttonStyle(PressDimStyle())
+                    // The tap area may lie over the end of a long name, so the name keeps its room.
+                    .padding(.leading, -30)
+                    .accessibilityLabel("Change contact")
+                    .accessibilityIdentifier("contact-change")
                 }
-                .padding(.horizontal, 12)
                 .padding(.vertical, 8)
-                .frame(minHeight: 60)
-                .fieldBox(hasError: problem != nil)
             }
+            // The whole line opens the picker, like the lines below it. The arrow is the button VoiceOver finds.
+            .contentShape(Rectangle())
+            .onTapGesture(perform: action)
         } else {
-            PickerRow("Contact", value: nil, placeholder: kind == .income ? "Who paid you?" : "Who got paid?", icon: "person.crop.square",
-                      problem: problem, action: action)
+            PickerRow("Contact", value: nil, placeholder: kind == .income ? "Who paid you?" : "Who got paid?", problem: problem, action: action)
         }
     }
 }
 
-/// The chosen labels as chips. The whole field opens the picker.
+/// The chosen labels as chips. The whole line opens the picker.
 private struct LabelsField: View {
     var labels: [LedgerLabel]
     var action: () -> Void
 
     var body: some View {
         if labels.isEmpty {
-            PickerRow("Labels", value: nil, placeholder: "None", icon: "tag", action: action)
+            PickerRow("Labels", value: nil, placeholder: "Add labels", action: action)
         } else {
-            FieldRow("Labels") {
-                Button(action: action) {
+            Button(action: action) {
+                FieldRow("Labels") {
                     HStack(spacing: 8) {
-                        WrapRow(spacing: 6, lineSpacing: 6) { ForEach(labels) { LabelChip($0.name) } }
+                        WrapRow(spacing: 10, lineSpacing: 6) { ForEach(labels) { LabelChip($0.name) } }
                         Spacer(minLength: 0)
-                        Image(systemName: "tag").font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.ink)
+                        Chevron()
                     }
-                    .padding(.horizontal, 14)
                     .padding(.vertical, 12)
-                    .frame(minHeight: 52)
-                    .fieldBox()
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(PressDimStyle())
-                .accessibilityLabel("Labels")
-                .accessibilityValue(labels.map(\.name).joined(separator: ", "))
-                .accessibilityIdentifier("Labels")
+                .contentShape(Rectangle())
             }
+            .buttonStyle(PressDimStyle())
+            .accessibilityLabel("Labels")
+            .accessibilityValue(labels.map(\.name).joined(separator: ", "))
+            .accessibilityIdentifier("Labels")
         }
     }
 }

@@ -11,8 +11,6 @@ import SwiftUI
 struct WrapRow: Layout {
     var spacing: CGFloat = 8
     var lineSpacing: CGFloat = 8
-    /// Lines end at the right edge instead of starting at the left one.
-    var isTrailing = false
 
     /// One line: which children, and how big it gets.
     private struct Line {
@@ -32,7 +30,7 @@ struct WrapRow: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         var y = bounds.minY
         for line in lines(subviews, width: bounds.width + 0.5) {
-            var x = isTrailing ? bounds.maxX - line.width : bounds.minX
+            var x = bounds.minX
             for item in line.items {
                 subviews[item.index].place(at: CGPoint(x: x, y: y + line.height / 2), anchor: .leading, proposal: ProposedViewSize(item.size))
                 x += item.size.width + spacing

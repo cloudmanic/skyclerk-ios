@@ -27,7 +27,7 @@ struct EntryFilesField: View {
             HStack(alignment: .firstTextBaseline) {
                 SectionLabel("Receipts & files")
                 Spacer(minLength: 8)
-                Text("Pictures and PDFs").type(Typography.meta).foregroundStyle(Theme.ink2)
+                Text("Pictures and PDFs").type(Typography.label).foregroundStyle(Theme.ink2)
             }
             if !files.items.isEmpty {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 92, maximum: 130), spacing: 10)], alignment: .leading, spacing: 10) {
@@ -71,14 +71,10 @@ struct EntryFilesField: View {
     /// One of the keys that add something.
     private func source(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            // The icon goes on top, because three words beside icons do not fit a phone.
-            VStack(spacing: 4) {
-                Image(systemName: icon).font(.system(size: 17, weight: .bold)).frame(height: 20)
-                Text(title).lineLimit(1).minimumScaleFactor(0.7)
-            }
-            .padding(.vertical, 8)
+            Label(title, systemImage: icon)
         }
-        .buttonStyle(.pill(fills: true))
+        // Three of these stand side by side on a phone, which only the small size has room for.
+        .buttonStyle(.pill(size: .small, fills: true))
         .accessibilityLabel("Add from \(title)")
         .accessibilityIdentifier("files-\(title.lowercased())")
     }
@@ -139,7 +135,7 @@ private struct FileTile: View {
                         .font(.system(size: 11, weight: .black))
                         .foregroundStyle(Theme.ink)
                         .frame(width: 26, height: 26)
-                        .inkBox(Theme.sheet, radius: 8)
+                        .sheetBox(line: Theme.rule2)
                         .padding(5)
                         .frame(width: Metrics.minTap, height: Metrics.minTap, alignment: .topTrailing)
                         .contentShape(Rectangle())
@@ -162,25 +158,23 @@ private struct FileTile: View {
         case .waiting: veil("Waiting", share: 0)
         case let .sending(share): veil(share >= 1 ? "Processing" : "\(Int(share * 100))%", share: share)
         case .failed:
-            RoundedRectangle(cornerRadius: Metrics.Radius.small).strokeBorder(Theme.red, lineWidth: Metrics.Border.key)
-                .overlay(alignment: .bottom) { PenWord("Not added", .red).background(Theme.sheet).padding(.bottom, 10) }
+            Rectangle().strokeBorder(Theme.red, lineWidth: 2)
+                .overlay(alignment: .bottom) { PenWord("Not added", .red).padding(.horizontal, 6).background(Theme.sheet).padding(.bottom, 10) }
                 .allowsHitTesting(false)
         }
     }
 
-    /// A dark band with the share sent and a sun bar that grows with it.
+    /// A dark band with the share sent and a yellow bar that grows with it.
     private func veil(_ text: String, share: Double) -> some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text(text).type(Typography.meta).fontWeight(.bold).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
-            Theme.rule.frame(height: 5).overlay(alignment: .leading) {
+            Text(text).type(Typography.chip).foregroundStyle(Theme.heroInk).lineLimit(1).minimumScaleFactor(0.7)
+            Theme.heroInk.opacity(0.25).frame(height: 5).overlay(alignment: .leading) {
                 GeometryReader { bar in Theme.sun.frame(width: bar.size.width * min(1, max(0.04, share))) }
             }
-            .clipShape(Capsule())
         }
         .padding(8)
         .background(Theme.hero)
         .frame(maxHeight: .infinity, alignment: .bottom)
-        .clipShape(RoundedRectangle(cornerRadius: Metrics.Radius.small))
         .motion(Motion.quick, value: share)
         .allowsHitTesting(false)
         .accessibilityElement(children: .combine)

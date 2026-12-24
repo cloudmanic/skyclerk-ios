@@ -9,12 +9,12 @@ import Foundation
 
 /// What the server did not like about an entry, sorted by where the editor shows it.
 struct EntryProblems: Equatable {
-    /// The fields that can show a message. Raw values are the server's.
+    /// The fields that can show a message, in the order they stand in the form. Raw values are the server's.
     enum Field: String, CaseIterable {
-        case contact
         case amount
-        case date
+        case contact
         case category
+        case date
     }
 
     private var texts: [Field: String] = [:]
