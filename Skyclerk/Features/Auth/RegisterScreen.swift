@@ -10,7 +10,6 @@ import SwiftUI
 /// Creates a user with a first account.
 struct RegisterScreen: View {
     @Environment(AppModel.self) private var app
-    @Environment(\.dynamicTypeSize) private var dynamicType
     @State private var form = RegisterForm()
     @State private var challenge = TurnstileChallenge()
     @State private var isBusy = false
@@ -18,25 +17,24 @@ struct RegisterScreen: View {
     @State private var hasTried = false
 
     var body: some View {
-        AuthLayout("Create your account") {
+        AuthLayout("Create your account", headline: "Let’s set up your books.") {
             Text("Free for 15 days. No card needed.")
                 .type(Typography.body)
                 .foregroundStyle(Theme.ink2)
-            PaperCard {
-                VStack(alignment: .leading, spacing: 14) {
-                    SectionLabel("About you")
-                    names
+            section("About you") {
+                RuledStack {
+                    TextEntryField("First name", text: $form.firstName, kind: .name, problem: problem(.firstName))
+                    TextEntryField("Last name", text: $form.lastName, kind: .name, problem: problem(.lastName))
                     TextEntryField("Email address", text: $form.email, kind: .email, problem: problem(.email))
                     TextEntryField("Password", text: $form.password, kind: .newPassword, problem: problem(.password))
                     TextEntryField("Confirm password", text: $form.confirmation, kind: .newPassword, problem: problem(.confirmation))
                 }
             }
-            PaperCard {
-                VStack(alignment: .leading, spacing: 14) {
-                    SectionLabel("Your business")
+            section("Your business") {
+                RuledStack {
                     TextEntryField("Company name", text: $form.company, prompt: form.defaultCompany, kind: .name)
-                    Text("Optional. You can change it later.").type(Typography.meta).foregroundStyle(Theme.ink2)
                 }
+                Text("Optional. You can change it later.").type(Typography.meta).foregroundStyle(Theme.ink2).padding(.top, 10)
             }
             TurnstileView(challenge: challenge)
             footer
@@ -51,12 +49,11 @@ struct RegisterScreen: View {
         .onAppear { app.forgetSession() }
     }
 
-    /// The two names, side by side while the text is small enough for that.
-    private var names: some View {
-        let line = dynamicType > .xLarge ? AnyLayout(VStackLayout(spacing: 14)) : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
-        return line {
-            TextEntryField("First name", text: $form.firstName, kind: .name, problem: problem(.firstName))
-            TextEntryField("Last name", text: $form.lastName, kind: .name, problem: problem(.lastName))
+    /// A part of the form under its heading, set closer together than the parts are to each other.
+    private func section(_ title: String, @ViewBuilder content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SectionLabel(title)
+            content()
         }
     }
 

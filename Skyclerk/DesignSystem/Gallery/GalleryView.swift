@@ -8,51 +8,64 @@
 #if DEBUG
 import SwiftUI
 
-/// Every component in every state, and a sample page that puts them together.
+/// The catalogue of the design system: every type style, colour, mark and component in its states, and a sample
+/// screen that puts them together.
 /// Open it with `SKYCLERK_GALLERY=1`, or straight on a page with `SKYCLERK_GALLERY=<page>`.
 struct GalleryView: View {
     /// The pages of the gallery. The raw value is the name `SKYCLERK_GALLERY` takes.
     enum Page: String, CaseIterable, Identifiable {
-        case sample, keys, cards, rows, forms, charts, states, overlays
+        case sample, type, colours, pen, buttons, forms, rows, groups, charts, states, overlays
 
         var id: String { rawValue }
 
         /// The page the launch options name. The names of single overlays open the overlays page.
         static var launch: Page {
             let name = LaunchOptions.gallery ?? ""
-            if ["picker", "pick-one", "date", "dialog", "loading", "toast"].contains(name) { return .overlays }
+            if ["picker", "pick-one", "date", "dialog", "prompt", "loading", "toast"].contains(name) { return .overlays }
             return Page(rawValue: name) ?? .sample
         }
     }
 
     @State private var page = Page.launch
     @Environment(\.layoutClass) private var layout
-    @Environment(AppModel.self) private var app
 
     var body: some View {
         VStack(spacing: 0) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                WordTabs(selection: $page, segments: Page.allCases.map { Segment($0, $0.rawValue.capitalized) })
+            ScrollViewReader { strip in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    // One view per word, so the strip can bring the chosen one into sight.
+                    HStack(spacing: 8) {
+                        ForEach(Page.allCases) { item in
+                            WordTabs(selection: $page, segments: [Segment(item, item.rawValue.capitalized)]).id(item)
+                        }
+                    }
                     .padding(.horizontal, Metrics.gutter)
-                    .padding(.vertical, 8)
-            }
-            Group {
-                switch page {
-                case .sample: sample
-                case .keys: GalleryKeys()
-                case .cards: GalleryCards()
-                case .rows: GalleryRows()
-                case .forms: GalleryForms()
-                case .charts: GalleryCharts()
-                case .states: GalleryStates()
-                case .overlays: GalleryOverlays()
                 }
+                .onAppear { strip.scrollTo(page, anchor: .center) }
             }
+            content.environment(\.screenContext, page == .sample ? .root : .embedded)
         }
         .background(Theme.paper.ignoresSafeArea())
     }
 
-    /// The sample page inside the real shell pieces, so the whole board can be compared.
+    /// The page itself.
+    @ViewBuilder private var content: some View {
+        switch page {
+        case .sample: sample
+        case .type: GalleryType()
+        case .colours: GalleryColours()
+        case .pen: GalleryPen()
+        case .buttons: GalleryButtons()
+        case .forms: GalleryForms()
+        case .rows: GalleryRows()
+        case .groups: GalleryGroups()
+        case .charts: GalleryCharts()
+        case .states: GalleryStates()
+        case .overlays: GalleryOverlays()
+        }
+    }
+
+    /// The sample screen inside the real shell pieces, so the whole can be compared.
     private var sample: some View {
         HStack(spacing: 0) {
             if layout.usesSidebar { Sidebar() }
@@ -65,7 +78,7 @@ struct GalleryView: View {
 }
 
 /// A titled block of a gallery page.
-private struct Block<Content: View>: View {
+struct GalleryBlock<Content: View>: View {
     var title: String
     @ViewBuilder var content: Content
 
@@ -76,389 +89,178 @@ private struct Block<Content: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 14) {
             SectionLabel(title)
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 6)
     }
 }
 
-/// Keys in every variant, size and state.
-private struct GalleryKeys: View {
-    @State private var filter = "all"
+/// A piece of hero inside a page, to show how a component looks on the dark or the yellow field.
+struct GalleryField<Content: View>: View {
+    var surface: Surface
+    @ViewBuilder var content: Content
+
+    /// Creates a field.
+    init(_ surface: Surface = .hero, @ViewBuilder content: () -> Content) {
+        self.surface = surface
+        self.content = content()
+    }
 
     var body: some View {
-        Screen("Keys", trailing: "press them") {
-            Block("Big, for the bottom of a screen") {
-                Button {} label: { Label("Snap a receipt", systemImage: "camera") }.buttonStyle(.pill(.main, size: .big))
-                HStack(spacing: 10) {
-                    IconButton("arrow.left", label: "Back", size: .big) {}
-                    Button("Delete") {}.buttonStyle(.pill(.danger, size: .big))
-                    Button("Save entry") {}.buttonStyle(.pill(.main, size: .big))
-                }
-                HStack(spacing: 10) {
-                    Button("Plain") {}.buttonStyle(.pill(.plain, size: .big))
-                    Button("Ink") {}.buttonStyle(.pill(.plain, size: .big))
+        VStack(alignment: .leading, spacing: 14) { content }
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(surface.heroFill)
+            .environment(\.surface, surface)
+    }
+}
+
+/// Every type style, set in itself.
+private struct GalleryType: View {
+    private static let groups: [(title: String, styles: [(name: String, sample: String, style: TypeStyle)])] = [
+        ("Headlines", [
+            ("display", "You made", Typography.display), ("title", "Line by line.", Typography.title),
+            ("titleSmall", "New expense", Typography.titleSmall), ("headline", "A sentence that leads", Typography.headline),
+            ("cardTitle", "Where it went", Typography.cardTitle), ("mini", "3 attachments", Typography.mini),
+            ("choice", "All Income Expenses", Typography.choice),
+        ]),
+        ("Names and values", [
+            ("name", "Northwind Traders", Typography.name), ("field", "Office Supplies", Typography.field),
+            ("day", "23", Typography.day), ("slip", "Paid by check", Typography.slip),
+        ]),
+        ("Quiet italics", [
+            ("business", "Juniper Studio", Typography.business), ("verb", "paid you", Typography.verb),
+            ("label", "came in", Typography.label), ("labelSmall", "Amount", Typography.labelSmall),
+        ]),
+        ("Running text", [
+            ("body", "Every dollar in and out", Typography.body), ("bodyStrong", "Contract Labor", Typography.bodyStrong),
+            ("small", "You can change it later.", Typography.small), ("smallStrong", "Reports", Typography.smallStrong),
+            ("meta", "Dec 15 · Office Supplies", Typography.meta), ("weekday", "Wed", Typography.weekday),
+            ("chip", "Client A", Typography.chip), ("tab", "Ledger", Typography.tab),
+        ]),
+        ("Buttons", [
+            ("buttonBig", "Save expense", Typography.buttonBig), ("buttonMain", "Edit", Typography.buttonMain),
+            ("button", "Share", Typography.button), ("buttonSmall", "Switch", Typography.buttonSmall),
+        ]),
+        ("Money", [
+            ("figure", "$63", Typography.figure), ("moneyHuge", "$420", Typography.moneyHuge),
+            ("moneyBig", "$12,851.60", Typography.moneyBig), ("money", "$1,243.70", Typography.money),
+            ("moneySmall", "$486.35", Typography.moneySmall),
+        ]),
+        ("Pen", [("hand", "biggest sale this month", Typography.hand), ("handSmall", "today", Typography.handSmall)]),
+    ]
+
+    var body: some View {
+        Screen("Type", headline: "Said out loud.", width: .regular) {
+            ForEach(Self.groups, id: \.title) { group in
+                RowGroup(group.title) {
+                    ForEach(group.styles, id: \.name) { item in
+                        HStack(alignment: .firstTextBaseline, spacing: 12) {
+                            Text(item.name).type(Typography.label).foregroundStyle(Theme.ink2).frame(width: Metrics.labelWidth, alignment: .leading)
+                            Text(item.sample).type(item.style).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.5)
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.vertical, 8)
+                    }
                 }
             }
-            Block("Regular, inside the page") {
-                HStack(spacing: 10) {
-                    Button("Sun") {}.buttonStyle(.pill(.main))
-                    Button("Plain") {}.buttonStyle(.pill(.plain))
-                    Button("Ink") {}.buttonStyle(.pill(.plain))
-                    Button("Danger") {}.buttonStyle(.pill(.danger))
-                }
-                HStack(spacing: 10) {
-                    Button {} label: { Label("Add income", systemImage: "plus") }.buttonStyle(.pill(.plain))
-                    Button("Disabled") {}.buttonStyle(.pill(.main)).disabled(true)
-                    IconButton("line.3.horizontal.decrease", label: "Filter") {}
-                }
-            }
-            Block("Small, inside a row") {
-                HStack(spacing: 10) {
-                    Button("Snap again") {}.buttonStyle(.pill(.plain, size: .small))
-                    Button("Invite") {}.buttonStyle(.pill(.main, size: .small))
-                    IconButton("trash", label: "Delete", variant: .danger, size: .small) {}
-                    IconButton("square.and.pencil", label: "Edit", size: .small) {}
-                }
-            }
-            Block("Segmented keys and links") {
-                WordTabs(selection: $filter, segments: [Segment("all", "All"), Segment("in", "Income"), Segment("out", "Expense")])
-                WordTabs(selection: $filter, segments: [Segment("all", "This year"), Segment("in", "Last year"), Segment("out", "All time")], fills: true)
-                HStack(spacing: 20) {
-                    Button("Forgot password?") {}.buttonStyle(.link)
-                    Button {} label: { Label("Reports", systemImage: "arrow.right") }.buttonStyle(.link)
-                }
-            }
-            Block("Load more") {
-                LoadMoreButton {}
-                LoadMoreButton(isLoading: true) {}
-            }
-        } bottom: {
-            Button {} label: { Label("The bottom action", systemImage: "checkmark") }.buttonStyle(.pill(.main, size: .big))
         }
-        .environment(\.screenContext, .pushed)
     }
 }
 
-/// Cards, marks and the sign.
-private struct GalleryCards: View {
+/// Every colour with its name, in the mode the device is in.
+private struct GalleryColours: View {
+    private static let groups: [(title: String, colours: [(name: String, colour: Color)])] = [
+        ("Page", [("paper", Theme.paper), ("sheet", Theme.sheet), ("panel", Theme.panel), ("note", Theme.note), ("noteEdge", Theme.noteEdge),
+                  ("rule", Theme.rule), ("rule2", Theme.rule2), ("dashed", Theme.dashed)]),
+        ("Text and pen", [("ink", Theme.ink), ("ink2", Theme.ink2), ("pen", Theme.pen), ("green", Theme.green), ("red", Theme.red)]),
+        ("Marker", [("sun", Theme.sun), ("onSun", Theme.onSun), ("sky", Theme.sky), ("sky2", Theme.sky2), ("blush", Theme.blush),
+                    ("wash", Theme.wash), ("tag", Theme.tag), ("onTag", Theme.onTag)]),
+        ("Hero", [("hero", Theme.hero), ("heroInk", Theme.heroInk), ("heroInk2", Theme.heroInk2), ("heroPen", Theme.heroPen),
+                  ("heroIn", Theme.heroIn), ("heroOut", Theme.heroOut), ("heroField", Theme.heroField), ("heroFieldInk", Theme.heroFieldInk)]),
+        ("Bars", [("barUp", Theme.barUp), ("barBest", Theme.barBest), ("barDown", Theme.barDown)]),
+        ("Buttons and shell", [("button", Theme.button), ("onButton", Theme.onButton), ("nav", Theme.nav), ("navInk", Theme.navInk),
+                               ("navDim", Theme.navDim), ("navEdge", Theme.navEdge), ("avatarRing", Theme.avatarRing),
+                               ("avatarEdge", Theme.avatarEdge), ("scrim", Theme.scrim)]),
+    ]
+
     var body: some View {
-        Screen("Cards", trailing: "and marks", width: .wide) {
+        Screen("Colours", headline: "Paper, slate, one loud yellow.", width: .wide) {
+            ForEach(Self.groups, id: \.title) { group in
+                GalleryBlock(group.title) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 12, alignment: .top)], alignment: .leading, spacing: 14) {
+                        ForEach(group.colours, id: \.name) { item in
+                            VStack(alignment: .leading, spacing: 5) {
+                                item.colour.frame(height: 48).sheetBox(.clear)
+                                Text(item.name).type(Typography.meta).foregroundStyle(Theme.ink2).lineLimit(1).minimumScaleFactor(0.8)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The highlighter, the pen and the small marks.
+private struct GalleryPen: View {
+    private static let names = ["Acme Design", "Cascade Hosting", "Jane Doe", "Delta Airlines", "Office Depot", "Marcus Lee"]
+
+    var body: some View {
+        Screen("Pen", headline: "Marked up by hand.", width: .wide) {
+            HStack(spacing: 14) {
+                Text("chosen").type(Typography.bodyStrong).foregroundStyle(Theme.heroInk).padding(.horizontal, 13).frame(height: 30).looped()
+                HandNote("one remark per screen", turn: -2)
+            }
+            .padding(.top, 14)
+        } content: {
             Columns {
-                VStack(spacing: 14) {
+                GalleryBlock("Highlighter") {
+                    Text("The one important thing").type(Typography.cardTitle).foregroundStyle(Theme.onSun).marked().padding(.leading, 8)
                     Figure("$2,176.12")
-                    Figure("\u{2212}$840.00", style: Typography.moneyHuge, isMarked: false)
-                    Block("Paper card") {
-                        PaperCard {
-                            VStack(alignment: .leading, spacing: 8) {
-                                SectionLabel("Where it went")
-                                Text("Most content sits on a white card with an ink border.").type(Typography.body)
-                                HStack(spacing: 6) { LabelChip("Client A"); LabelChip("Tax Deductible"); LabelChip("Travel") }
-                            }
-                        }
-                    }
-                    Block("Note card") {
-                        Slip {
-                            VStack(alignment: .leading, spacing: 8) {
-                                HStack { Text("Too dark to read").type(Typography.bodyStrong); Spacer(); PenWord("Rejected", .red) }
-                                Text("A warm card for notes and things that need a second look.").type(Typography.small)
-                            }
-                        }
-                    }
+                    Figure("\u{2212}$840.00", style: Typography.moneyHuge.sized(48), isMarked: false)
                 }
-                VStack(spacing: 14) {
-                    Block("Till card") {
-                        TillCard {
-                            VStack(alignment: .leading, spacing: 8) {
-                                HStack {
-                                    SectionLabel("2026 so far")
-                                    Spacer()
-                                    Button {} label: { Label("Reports", systemImage: "arrow.right") }.buttonStyle(.link).frame(height: 22)
-                                }
-                                MoneyText(2176.12, sign: .negative, tone: .inherit, style: Typography.moneyBig).foregroundStyle(Theme.sun)
-                                HStack(spacing: 14) {
-                                    MoneyText(420, style: Typography.money)
-                                    MoneyText(-14.75, style: Typography.money)
-                                    MoneyText(-840, tone: .ledger, style: Typography.money)
-                                }
-                                Text("Text on the till is pale, labels are sky.").type(Typography.small)
-                            }
-                        }
+                GalleryBlock("Pen marks") {
+                    HStack(spacing: 22) { PenSign(.tick); PenSign(.cross); PenSign(.wait); PenSign(.tally); AddDot(size: 44) }
+                    HStack(spacing: 18) {
+                        Text("Year").type(Typography.bodyStrong).foregroundStyle(Theme.ink).padding(.horizontal, 13).frame(height: 30).looped()
+                        PenArrow(from: UnitPoint(x: 0.05, y: 0.3), bend: UnitPoint(x: 0.5, y: 0.1), to: UnitPoint(x: 0.92, y: 0.75)).frame(width: 34, height: 22)
+                        HandNote("biggest sale")
                     }
-                    Block("Snap counter") {
-                        SnapCounter(used: 3, limit: 100, period: "December")
-                        SnapCounter(used: 128, limit: nil, period: "December")
-                    }
-                    Block("Stamps, chips, tags, avatars") {
-                        PaperCard {
-                            VStack(alignment: .leading, spacing: 14) {
-                                HStack(spacing: 12) { PenWord("Pending", .blue); PenWord("Processed", .green, lands: true); PenWord("Rejected", .red) }
-                                HStack(spacing: 8) { LabelChip("Client A"); LabelChip("Marketing"); Tag("Current"); Tag("3 new") }
-                                HStack(spacing: 8) {
-                                    ForEach(["Acme Design", "Cascade Hosting", "Jane Doe", "Delta Airlines", "Office Depot", "Marcus Lee", "Bluebird Coffee"], id: \.self) {
-                                        Avatar(name: $0)
-                                    }
-                                }
-                                HStack(spacing: 10) {
-                                    Avatar(name: "Acme Design", size: .large)
-                                    Avatar(name: "Jane Doe", size: .small)
-                                    ReceiptThumb(.plain); ReceiptThumb(.reading); ReceiptThumb(.unreadable)
-                                }
-                            }
-                        }
-                    }
-                    Block("Money") {
-                        PaperCard {
-                            VStack(alignment: .leading, spacing: 6) {
-                                MoneyText(420, style: Typography.moneyHuge).minimumScaleFactor(0.5)
-                                HStack(spacing: 16) { MoneyText(123.45); MoneyText(-1200); MoneyText(-63.18, tone: .ledger); MoneyText(0) }
-                            }
-                        }
-                    }
+                    PenUnderline().frame(width: 120)
+                    HStack(spacing: 20) { PenWord("Pending", .blue); PenWord("Processed", .green, lands: true); PenWord("Rejected", .red) }
                 }
             }
-        }
-    }
-}
-
-/// Rows and the containers they sit in.
-private struct GalleryRows: View {
-    var body: some View {
-        Screen("Rows", trailing: "2026 so far", width: .wide) {
-            TotalsStrip([.init("Income", 12851.60), .init("Expense", -10675.48), .init("Profit", 2176.12, isHighlighted: true)])
             Columns {
-                VStack(spacing: 14) {
-                    RowGroup("December", detail: "2026", tone: .current) { Tag("Current") } content: {
-                        LedgerRow(name: "Acme Design", amount: 123.45, meta: "Wed 23 · Consulting")
-                        LedgerRow(name: "Acme Design", amount: 420, meta: "Tue 22 · Sales", labels: ["Client A"])
-                        LedgerRow(name: "Bluebird Coffee", amount: -14.75, meta: "Mon 21 · Meals", labels: ["Client A", "Tax Deductible", "Travel", "Marketing"])
-                    }
-                    RowGroup("November", detail: "2026") {
-                        LedgerRow(name: "Cascade Hosting", amount: -79, meta: "Fri 20 · Software", labels: ["Tax Deductible"], attachments: 1)
-                        LedgerRow(name: "Marcus Lee", amount: -1200, meta: "Mon 14 · Contract Labor", labels: ["Marketing"], attachments: 2)
-                        LedgerRow(name: "A Very Long Business Name That Has To Be Cut Off Somewhere", amount: -12345.67, meta: "Mon 2 · Office Supplies")
-                    }
+                GalleryBlock("Labels and tags") {
+                    HStack(spacing: 10) { LabelChip("Client A"); LabelChip("Marketing"); Tag("3 new") }
+                    HStack(spacing: 16) { DayMark(date: Date()); DayMark(date: GallerySample.day(5)) }
                 }
-                VStack(spacing: 14) {
-                    RowGroup("Receipts") {
-                        ListRow("Being read right now", subtitle: "Snapped today") { ReceiptThumb(.reading) } trailing: { PenWord("Pending", .blue) }
-                        ListRow("Office Depot", subtitle: "Dec 15 · Office Supplies") { Avatar(name: "Office Depot") } trailing: {
-                            VStack(alignment: .trailing, spacing: 4) { MoneyText(-63.18); PenWord("Processed", .green) }
-                        }
-                        ListRow("Too dark to read", subtitle: "Snapped Dec 9") { ReceiptThumb(.unreadable) } trailing: {
-                            Button("Snap again") {}.buttonStyle(.pill(.plain, size: .small))
-                        }
-                        .background(Theme.note)
+                GalleryBlock("Stickers") {
+                    HStack(spacing: 9) { ForEach(Self.names, id: \.self) { Avatar(name: $0) } }
+                    HStack(spacing: 14) {
+                        Avatar(name: "Acme Design", size: .large)
+                        Avatar(name: "Jane Doe", size: .small)
+                        ReceiptThumb(.plain); ReceiptThumb(.reading); ReceiptThumb(.unreadable)
                     }
-                    RowGroup("Settings") {
-                        NavRow("Profile", icon: "person") {}
-                        NavRow("Billing", subtitle: "Monthly plan", icon: "creditcard", value: "Active") {}
-                        NavRow("Plain row without an icon") {}
-                    }
-                    PaperCard {
-                        VStack(alignment: .leading, spacing: 0) {
-                            HStack(spacing: 13) {
-                                Avatar(name: "Acme Design", size: .large)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("Acme Design").type(Typography.cardTitle)
-                                    Text("paid you on Tuesday, Dec 22").type(Typography.small).foregroundStyle(Theme.ink2)
-                                }
-                            }
-                            MoneyText(420, style: Typography.moneyHuge).minimumScaleFactor(0.5).padding(.vertical, 14)
-                            InfoRow("Category", "Sales")
-                            InfoRow("Label") { LabelChip("Client A") }
-                            InfoRow("Receipt", nil, placeholder: "None attached")
-                        }
-                    }
+                    .padding(.leading, 4)
+                }
+            }
+            GalleryBlock("Money") {
+                HStack(spacing: 16) { MoneyText(123.45); MoneyText(-1200); MoneyText(63.18, sign: .none); MoneyText(0) }
+                GalleryField {
+                    HStack(spacing: 16) { MoneyText(123.45); MoneyText(-1200); MoneyText(63.18, tone: .inherit).foregroundStyle(Theme.heroInk) }
+                }
+            }
+            GalleryBlock("Snap counter") {
+                GalleryField(.sun) {
+                    SnapCounter(used: 3, limit: 100, period: "this month")
+                    SnapCounter(used: 128, limit: nil, period: "this month")
                 }
             }
         }
-    }
-}
-
-/// Fields.
-private struct GalleryForms: View {
-    @State private var email = "jane@example.com"
-    @State private var password = "secret"
-    @State private var empty = ""
-    @State private var amount = "420.00"
-    @State private var note = "Paid by check. Second half is due in January."
-    @State private var search = ""
-    @State private var isOn = true
-    @State private var isOff = false
-
-    var body: some View {
-        Screen("Fields", width: .wide) {
-            Columns {
-                VStack(spacing: 14) {
-                    SearchField(text: $search)
-                    PaperCard {
-                        VStack(spacing: 14) {
-                            TextEntryField("Email address", text: $email, kind: .email)
-                            TextEntryField("Password", text: $password, kind: .password)
-                            TextEntryField("Name", text: $empty, prompt: "First and last name", kind: .name, problem: "Please provide a name.")
-                        }
-                    }
-                    PaperCard {
-                        VStack(spacing: 14) {
-                            AmountField(text: $amount, kind: .income)
-                            AmountField(text: $empty, kind: .expense)
-                        }
-                    }
-                }
-                VStack(spacing: 14) {
-                    PaperCard {
-                        VStack(spacing: 14) {
-                            PickerRow("Contact", value: "Acme Design") {}
-                            PickerRow("Category", value: nil, placeholder: "Choose a category") {}
-                            DateRow(date: Date(timeIntervalSince1970: 1_798_000_000)) {}
-                            NoteField(text: $note)
-                        }
-                    }
-                    PaperCard {
-                        VStack(spacing: 6) {
-                            ToggleRow("Email me a weekly summary", detail: "Every Monday morning", isOn: $isOn)
-                            RowRule()
-                            ToggleRow("Remember this device", isOn: $isOff)
-                            RowRule()
-                            CheckboxRow("Tax Deductible", isOn: $isOn)
-                            CheckboxRow("Client A", isOn: $isOff)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/// Charts.
-private struct GalleryCharts: View {
-    private static let letters = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"]
-
-    var body: some View {
-        Screen("Charts", width: .wide) {
-            Columns {
-                VStack(spacing: 14) {
-                    Block("Month bars, a mixed year") {
-                        TillCard { MonthBars(zip(Self.letters, [-410, -180, 60, -70, 150, 210, -40, 240, 300, 320, 500, 1157]).map { .init($0, $1) }) }
-                    }
-                    Block("Month bars, only gains, year not over") {
-                        TillCard { MonthBars(zip(Self.letters, [120, 300, 260, 410, 0, 0, 0, 0, 0, 0, 0, 0]).map { .init($0, $1) }) }
-                    }
-                    Block("Month bars, only losses") {
-                        TillCard { MonthBars(zip(Self.letters, [-120, -300, -260, -90, -40, -10, 0, 0, 0, 0, 0, 0]).map { .init($0, $1) }) }
-                    }
-                }
-                VStack(spacing: 14) {
-                    Block("Category bars") {
-                        PaperCard {
-                            CategoryBars([.init("Contract Labor", 4800), .init("Rent", 2400), .init("Software", 1243.70),
-                                          .init("Meals and Entertainment", 310.25), .init("Bank Fees", 12)])
-                        }
-                    }
-                    Block("Trend line") {
-                        TillCard {
-                            VStack(alignment: .leading, spacing: 8) {
-                                SectionLabel("Profit, month by month")
-                                TrendLine([-410, -590, -530, -600, -450, -240, -280, -40, 260, 580, 1080, 2176])
-                            }
-                        }
-                        PaperCard {
-                            VStack(alignment: .leading, spacing: 8) {
-                                SectionLabel("Expenses")
-                                TrendLine([900, 1100, 800, 950, 700, 1020, 640, 880], color: Theme.pen)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/// What lists show when they have nothing, are loading or failed.
-private struct GalleryStates: View {
-    var body: some View {
-        Screen("States", width: .wide) {
-            Columns {
-                VStack(spacing: 14) {
-                    Block("Empty") {
-                        EmptyState(icon: "book", title: "No entries yet", message: "Add your first income or expense and it shows up here.",
-                                   actionTitle: "Add an entry") {}
-                        EmptyState(icon: "magnifyingglass", title: "Nothing matches “taxi”")
-                    }
-                }
-                VStack(spacing: 14) {
-                    Block("Loading") { PaperCard { LoadingState("Loading your ledger…") } }
-                    Block("Error") { ErrorState("We could not reach the server. Please check your connection.") {} }
-                    Block("Placeholder") { PlaceholderNote() }
-                }
-            }
-        }
-    }
-}
-
-/// The overlays drawn in place, and keys that show the real ones.
-private struct GalleryOverlays: View {
-    @Environment(AppModel.self) private var app
-
-    var body: some View {
-        Screen("Overlays", width: .wide) {
-            Columns {
-                VStack(spacing: 6) {
-                    ToastBar(text: "Your ledger entry has been saved.")
-                    DialogCard(model: AlertModel(title: "Delete entry?", message: "This entry will be gone for good.",
-                                                 buttons: ["Cancel", "Delete"], cancelIndex: 0, isDestructive: true))
-                    DialogCard(model: AlertModel(title: "Account name", buttons: ["Cancel", "Update"], cancelIndex: 0,
-                                                 fields: [AlertField(placeholder: "Account name", text: "Juniper Studio")]))
-                    LoadingCard(text: "Saving entry…")
-                }
-                VStack(alignment: .leading, spacing: 12) {
-                    Block("Show the real ones") {
-                        Button("Message") { Task { await app.overlays.message("Oops!", "Something did not work. Please try again.") } }
-                            .buttonStyle(.pill())
-                        Button("Confirm") { Task { _ = await app.overlays.confirm("Log out?", "You will need your password to get back in.", confirm: "Log out") } }
-                            .buttonStyle(.pill())
-                        Button("Pick one") { Task { await pickOne() } }.buttonStyle(.pill())
-                        Button("Pick many, with add new") { Task { await pickMany() } }.buttonStyle(.pill())
-                        Button("Pick a date") { Task { _ = await app.overlays.pickDate(Date()) } }.buttonStyle(.pill())
-                        Button("Loading") { Task { await app.overlays.withLoading("Uploading receipt…") { try? await Task.sleep(for: .seconds(2)) } } }
-                            .buttonStyle(.pill())
-                        Button("Toast") { app.overlays.toast("Your ledger entry has been saved.") }.buttonStyle(.pill(.main))
-                    }
-                }
-            }
-        }
-        .task {
-            switch LaunchOptions.gallery {
-            case "picker": await pickMany()
-            case "pick-one": await pickOne()
-            case "date": _ = await app.overlays.pickDate(Date(timeIntervalSince1970: 1_798_000_000))
-            case "dialog": _ = await app.overlays.confirm("Delete entry?", "This entry will be gone for good.", confirm: "Delete", isDestructive: true)
-            case "loading": await app.overlays.withLoading("Uploading receipt…") { try? await Task.sleep(for: .seconds(30)) }
-            case "toast": app.overlays.toast("Your ledger entry has been saved.", duration: .seconds(30))
-            default: break
-            }
-        }
-    }
-
-    private static let categories = ["Advertising", "Bank Fees", "Contract Labor", "Insurance", "Meals", "Office Supplies", "Rent",
-                                     "Software", "Travel Costs", "Utilities"]
-
-    /// Shows the single-choice picker.
-    private func pickOne() async {
-        let options = Self.categories.map { PickerOption(value: $0, label: $0) }
-        _ = await app.overlays.pickOne("Category", options: options, selected: "Meals")
-    }
-
-    /// Shows the multi-choice picker, which can also add what is typed.
-    private func pickMany() async {
-        let options = ["Client A", "Marketing", "Tax Deductible", "Travel"].map { PickerOption(value: $0, label: $0) }
-        _ = await app.overlays.pickMany("Labels", options: options, selected: ["Client A"],
-                                        addNew: AddNew("label") { PickerOption(value: $0, label: $0) })
     }
 }
 #endif

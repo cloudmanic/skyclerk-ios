@@ -85,7 +85,7 @@ final class SmokeTests: SkyclerkUITestCase {
             element("add-expense").tap()
             waitFor(element("close"))
             attachScreenshot("wide-sheet-\(name)")
-            for page in ["sample", "rows", "cards", "forms", "dialog", "picker"] {
+            for page in ["sample", "rows", "groups", "forms", "dialog", "picker"] {
                 try launch(signedIn: false, extra: ["SKYCLERK_DEMO": "1", "SKYCLERK_SIGNED_OUT": "0", "SKYCLERK_GALLERY": page, "SKYCLERK_LOOK": name])
                 waitFor(app.buttons["Sample"].firstMatch)
                 attachScreenshot("wide-gallery-\(page)-\(name)")

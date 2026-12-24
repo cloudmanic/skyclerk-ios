@@ -10,19 +10,16 @@ import SwiftUI
 /// Signs in with an email and password.
 struct LoginScreen: View {
     @Environment(AppModel.self) private var app
-    @Environment(\.layoutClass) private var layout
     @State private var email = ""
     @State private var password = ""
     @State private var isBusy = false
 
     var body: some View {
-        AuthLayout("Sign in") {
-            PaperCard {
-                VStack(spacing: 14) {
-                    TextEntryField("Email address", text: $email, kind: .email)
-                    TextEntryField("Password", text: $password, kind: .password)
-                        .onSubmit { Task { await submit() } }
-                }
+        AuthLayout("Sign in", headline: "Welcome back.") {
+            RuledStack {
+                TextEntryField("Email address", text: $email, kind: .email)
+                TextEntryField("Password", text: $password, kind: .password)
+                    .onSubmit { Task { await submit() } }
             }
             HStack(spacing: 4) {
                 Button("Forgot password?") { app.router.push(.forgotPassword) }

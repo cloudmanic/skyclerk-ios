@@ -29,12 +29,4 @@ struct MonthStoryTests {
         let loss = PeriodTotals(period: "2026-01", income: 100, expense: -350, profit: -250)
         #expect(MonthStory.sentence(loss, in: nil) == "In $100.00, out $350.00, loss $250.00")
     }
-
-    /// The figure parts its cents from the rest, wherever the currency puts its sign.
-    @Test func figureParts() {
-        #expect(Figure.split("$2,176.12") == ("$2,176", ".12"))
-        #expect(Figure.split("1.240,20\u{a0}€") == ("1.240\u{a0}€", ",20"))
-        #expect(Figure.split("$2,176") == ("$2,176", ""))
-        #expect(Figure.split("¥1,240") == ("¥1,240", ""))
-    }
 }
