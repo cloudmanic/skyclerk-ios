@@ -16,7 +16,7 @@ struct LedgerEntryProblemsTests {
         let (fields, rest) = EntryProblems.read(APIError.server(status: 400, message: nil, fields: [
             "amount": "The amount field is required.", "contact": "A name is required.", "files": "Too many."]))
         #expect(fields[.amount] == "The amount field is required." && fields[.contact] == "A name is required." && fields[.category] == nil)
-        #expect(fields.first == .contact && rest == "Too many.")
+        #expect(fields.first == .amount && rest == "Too many.")
     }
 
     /// Fields alone need no dialog, and an error without fields always gives one.

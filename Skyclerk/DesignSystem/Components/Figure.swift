@@ -75,3 +75,62 @@ struct Figure: View {
         return (String(text[..<mark]) + String(tail.dropFirst(2)), String(text[mark]) + digits)
     }
 }
+
+/// The amount of an entry being typed, as big as the figure it becomes: the currency sign and heavy serif digits on the hero.
+struct FigureField: View {
+    var label: String
+    @Binding var text: String
+    var problem: String?
+
+    /// The digits' size while they fit.
+    private static let style = Typography.moneyHuge.sized(60)
+
+    @FocusState private var isFocused: Bool
+    @State private var width: CGFloat = 0
+    @Environment(\.dynamicTypeSize) private var dynamicType
+    @Environment(\.moneyAccount) private var account
+    @Environment(\.surface) private var surface
+
+    /// Creates the field. The label is also its accessibility label and identifier.
+    init(_ label: String = "Amount", text: Binding<String>, problem: String? = nil) {
+        self.label = label
+        _text = text
+        self.problem = problem
+    }
+
+    var body: some View {
+        let symbol = Money.symbol(in: account)
+        let font = Self.style.sized(size(symbol: symbol)).font(.large)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 2) {
+                Text(symbol).accessibilityHidden(true)
+                TextField("", text: $text, prompt: Text("0.00").foregroundStyle(surface.ink2.opacity(0.55)))
+                    .keyboardType(.decimalPad)
+                    .tint(surface.pen)
+                    .focused($isFocused)
+                    .accessibilityLabel(label)
+                    .accessibilityIdentifier(label)
+            }
+            .font(font)
+            .foregroundStyle(surface.ink)
+            // The line keeps its height when a long amount makes the digits smaller, so the page below stays put.
+            .frame(maxWidth: .infinity, minHeight: Self.style.scaledSize(dynamicType) * 1.3, alignment: .leading)
+            .contentShape(Rectangle())
+            .onTapGesture { isFocused = true }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            (problem != nil ? surface.moneyOut : isFocused ? surface.pen : surface.rule).frame(height: 2).accessibilityHidden(true)
+            if let problem {
+                Text(problem).type(Typography.meta).foregroundStyle(surface.moneyOut)
+            }
+        }
+        .motion(Motion.quick, value: isFocused)
+    }
+
+    /// The size at which everything typed is in view. A text field cannot shrink its own text, so this counts characters.
+    private func size(symbol: String) -> CGFloat {
+        let full = Self.style.scaledSize(dynamicType)
+        guard width > 0 else { return full }
+        let count = CGFloat(symbol.count + max(text.count, 4))
+        return max(24, min(full, width / (count * 0.66)))
+    }
+}

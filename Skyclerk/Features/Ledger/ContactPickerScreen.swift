@@ -21,11 +21,12 @@ struct ContactPickerScreen: View {
 
     var body: some View {
         Screen(kind == .income ? "Who paid you?" : "Who got paid?", width: .form) {
+            if contacts?.isEmpty == false { SearchField(text: $search, prompt: "Search contacts").padding(.top, 16) }
+        } content: {
             if let contacts {
                 if contacts.isEmpty {
                     EmptyState(icon: "person.2", title: "No contacts yet", message: "Add the first one and it stays on this list.")
                 } else {
-                    SearchField(text: $search, prompt: "Search contacts")
                     let matches = Self.matches(contacts, search: search)
                     if matches.isEmpty {
                         EmptyState(icon: "magnifyingglass", title: "Nobody by that name", message: "Check the spelling, or add a new contact.")
@@ -49,6 +50,7 @@ struct ContactPickerScreen: View {
     /// The rows. Built as they scroll in, because there can be a thousand with a picture each.
     private func list(_ matches: [Contact]) -> some View {
         LazyVStack(spacing: 0) {
+            Theme.rule2.frame(height: Metrics.Border.rule2).accessibilityHidden(true)
             ForEach(matches) { contact in
                 Button { onPick(contact) } label: {
                     ListRow(contact.displayName, subtitle: contact.name.isEmpty || contact.personName.isEmpty ? nil : contact.personName) {
@@ -60,10 +62,9 @@ struct ContactPickerScreen: View {
                 .buttonStyle(RowButtonStyle())
                 .accessibilityAddTraits(contact.id == selectedID ? .isSelected : [])
                 .accessibilityIdentifier("contact-\(contact.id)")
-                if contact.id != matches.last?.id { RowRule() }
+                RowRule()
             }
         }
-        .inkBox(radius: Metrics.Radius.group)
     }
 
     /// Loads the contacts.

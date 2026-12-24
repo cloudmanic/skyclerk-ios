@@ -53,20 +53,19 @@ private extension Calendar {
 
 /// The words the ledger's screens put around an entry. English, like the rest of the app.
 enum EntryWords {
-    /// "Wed 23 · Consulting", a row's second line.
-    static func meta(_ entry: LedgerEntry, timeZone: TimeZone = .current) -> String {
-        let day = "\(format(entry.date, timeZone) { $0.weekday(.abbreviated) }) \(format(entry.date, timeZone) { $0.day() })"
-        return entry.category.name.isEmpty ? day : "\(day) · \(entry.category.name)"
-    }
-
-    /// "paid you on Tuesday, December 22", which follows the contact's name. Another year than this one is named.
+    /// "earned on Tue, Dec 22", which follows the amount. Another year than this one is named.
     static func sentence(_ entry: LedgerEntry, now: Date = Date(), timeZone: TimeZone = .current) -> String {
         let isThisYear = format(entry.date, timeZone) { $0.year() } == format(now, timeZone) { $0.year() }
         let day = format(entry.date, timeZone) {
-            let style = $0.weekday(.wide).month(.wide).day()
+            let style = $0.weekday(.abbreviated).month(.abbreviated).day()
             return isThisYear ? style : style.year()
         }
-        return entry.isExpense ? "got paid on \(day)" : "paid you on \(day)"
+        return entry.isExpense ? "spent on \(day)" : "earned on \(day)"
+    }
+
+    /// "Tue, Dec 22, 2026", the date with its year.
+    static func day(_ date: Date, timeZone: TimeZone = .current) -> String {
+        format(date, timeZone) { $0.weekday(.abbreviated).month(.abbreviated).day().year() }
     }
 
     /// "Dec 22, 2026 at 4:05 PM", for the history.

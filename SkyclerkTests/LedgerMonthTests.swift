@@ -35,10 +35,9 @@ struct LedgerMonthTests {
     @Test func words() {
         let now = ServerDate.parse("2026-12-23T12:00:00-08:00")!
         let sale = entry(1, "2026-12-22T16:05:00-08:00", 420)
-        #expect(EntryWords.meta(sale, timeZone: zone) == "Tue 22 · Sales")
-        #expect(EntryWords.meta(entry(1, "2026-12-22T16:05:00-08:00", 420, category: ""), timeZone: zone) == "Tue 22")
-        #expect(EntryWords.sentence(sale, now: now, timeZone: zone) == "paid you on Tuesday, December 22")
-        #expect(EntryWords.sentence(entry(1, "2025-12-22T16:05:00-08:00", -4), now: now, timeZone: zone) == "got paid on Monday, December 22, 2025")
+        #expect(EntryWords.sentence(sale, now: now, timeZone: zone) == "earned on Tue, Dec 22")
+        #expect(EntryWords.sentence(entry(1, "2025-12-22T16:05:00-08:00", -4), now: now, timeZone: zone) == "spent on Mon, Dec 22, 2025")
+        #expect(EntryWords.day(sale.date, timeZone: zone) == "Tue, Dec 22, 2026")
         #expect(EntryWords.moment(sale.date, timeZone: zone).replacing("\u{202F}", with: " ") == "Dec 22, 2026 at 4:05 PM")
         #expect(EntryWords.count(1) == "1 entry" && EntryWords.count(1204) == "1,204 entries")
     }

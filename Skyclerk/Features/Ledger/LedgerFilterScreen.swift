@@ -17,24 +17,24 @@ struct LedgerFilterScreen: View {
 
     var body: some View {
         let summary = app.ledger.summary
-        Screen("Filter", trailing: trailing, width: .form) {
+        Screen("Filter", headline: "Show only these.", trailing: trailing, width: .form) {
             if summary.years.isEmpty, summary.categories.isEmpty, summary.labels.isEmpty {
                 EmptyState(icon: "line.3.horizontal.decrease", title: "Nothing to filter by yet",
                            message: "Years, categories and labels show up here once entries use them.")
             }
             if !summary.years.isEmpty {
-                keys("Year") {
+                words("Year", hint: "Pick one") {
                     ForEach(summary.years) { year in
-                        ChoiceKey(String(year.year), count: year.count, isOn: choice.year == year.year) {
+                        ChoiceWord(String(year.year), count: year.count, isOn: choice.year == year.year) {
                             change { $0.year = $0.year == year.year ? nil : year.year }
                         }
                     }
                 }
             }
             if !summary.labels.isEmpty {
-                keys("Labels", hint: "Any of these") {
+                words("Labels", hint: "Any of these") {
                     ForEach(summary.labels) { label in
-                        ChoiceKey(label.name, count: label.count, isOn: choice.labels.contains { $0.id == label.id }) {
+                        ChoiceWord(label.name, count: label.count, isOn: choice.labels.contains { $0.id == label.id }) {
                             change { $0.toggle(.init(label)) }
                         }
                     }
@@ -62,24 +62,23 @@ struct LedgerFilterScreen: View {
         }
     }
 
-    /// A card of small keys.
-    private func keys(_ title: String, hint: String? = nil, @ViewBuilder content: () -> some View) -> some View {
-        PaperCard {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    SectionLabel(title)
-                    Spacer()
-                    if let hint { Text(hint).type(Typography.meta).foregroundStyle(Theme.ink2) }
-                }
-                WrapRow(spacing: 8, lineSpacing: 5) { content() }
+    /// Choices short enough to stand beside each other, under their heading.
+    private func words(_ title: String, hint: String, @ViewBuilder content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline) {
+                SectionLabel(title)
+                Spacer()
+                Text(hint).type(Typography.label).foregroundStyle(Theme.ink2)
             }
+            Theme.rule2.frame(height: Metrics.Border.rule2).accessibilityHidden(true)
+            WrapRow(spacing: 22, lineSpacing: 0) { content() }
         }
     }
 
     /// The categories, of which one can be chosen. A second tap takes the choice back.
     private func categories(_ options: [LedgerSummary.Option]) -> some View {
         RowGroup("Categories") {
-            Text("Pick one").type(Typography.meta)
+            Text("Pick one").type(Typography.label).foregroundStyle(Theme.ink2)
         } content: {
             ForEach(options) { option in
                 let isOn = choice.category?.id == option.id
@@ -114,14 +113,14 @@ struct LedgerFilterScreen: View {
     }
 }
 
-/// A small key that stays dark while chosen, with how many entries it stands for.
-private struct ChoiceKey: View {
+/// A word that gets the highlighter when chosen, with how many entries it stands for.
+private struct ChoiceWord: View {
     var text: String
     var count: Int
     var isOn: Bool
     var action: () -> Void
 
-    /// Creates a key.
+    /// Creates a choice.
     init(_ text: String, count: Int, isOn: Bool, action: @escaping () -> Void) {
         self.text = text
         self.count = count
@@ -134,12 +133,17 @@ private struct ChoiceKey: View {
             Haptics.select()
             action()
         } label: {
-            HStack(spacing: 6) {
-                Text(text)
-                Text(String(count)).type(Typography.moneySmall).opacity(0.75)
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(text).type(Typography.mini).lineLimit(1)
+                Text(String(count)).type(Typography.meta)
             }
+            .foregroundStyle(isOn ? Theme.onSun : Theme.ink)
+            .marked(isOn: isOn, outset: 7)
+            .frame(minWidth: Metrics.minTap, minHeight: Metrics.minTap, alignment: .leading)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.pill(isOn ? .main : .plain, size: .small))
+        .buttonStyle(PressDimStyle())
+        .motion(Motion.quick, value: isOn)
         .accessibilityLabel("\(text), \(EntryWords.count(count))")
         .accessibilityAddTraits(isOn ? .isSelected : [])
         .accessibilityIdentifier("filter-\(text)")
