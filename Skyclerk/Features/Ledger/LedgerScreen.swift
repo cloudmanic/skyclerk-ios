@@ -211,7 +211,8 @@ private struct LedgerList: View {
                            actionTitle: "Clear filters", action: clearFilters)
             }
         } else {
-            LazyVStack(spacing: 14) {
+            // Not lazy: a lazy stack corrects its guess of the months' heights with an empty gap above the title.
+            VStack(spacing: 14) {
                 ForEach(LedgerMonth.group(ledger.entries, isComplete: ledger.isLastPage)) { month in
                     MonthCard(month: month, chosenID: chosenID, selection: selection, onTap: tap)
                 }
