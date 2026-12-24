@@ -128,7 +128,10 @@ final class DashboardTests: SkyclerkUITestCase {
 
     /// A new account is welcomed in place of the charts, and the three keys start an entry or a receipt.
     func testFirstRunWelcome() throws {
-        guard !usesServer else { throw XCTSkip("Needs the sample account without entries.") }
+        // On a server only the seeded user without entries sees a first run.
+        guard !usesServer || (ProcessInfo.processInfo.environment["SKYCLERK_EMAIL"] ?? "").hasPrefix("empty@") else {
+            throw XCTSkip("Needs an account without entries.")
+        }
         try launch(signedIn: true, extra: ["SKYCLERK_DEMO_BOOKS": "empty"])
         waitFor(element("dashboard-welcome"))
         XCTAssertEqual(element("dashboard-welcome").label, "Welcome to your new Skyclerk account!")

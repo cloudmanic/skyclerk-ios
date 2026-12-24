@@ -67,7 +67,8 @@ struct ActivityLine: Equatable, Sendable {
             let isRejected = activity.change == .updated && activity.ledgerID == nil
             front = .receipt(isRejected: isRejected)
             title = activity.change == .created ? "Receipt sent in" : isRejected ? "Receipt could not be read" : "Receipt turned into an entry"
-            detail = "Snapped" + by
+            // The title says what happened; only the sending in has someone behind it worth naming.
+            detail = activity.change == .created && !activity.userName.isEmpty ? "By \(activity.userName)" : ""
         case .contact, .other:
             (stamp, stampTone) = activity.subject == .contact ? ("Contacts", .blue) : ("Other", .blue)
             title = activity.message.isEmpty ? "Something changed" : activity.message
@@ -129,7 +130,7 @@ struct ActivityRow: View {
             front(line.front)
             VStack(alignment: .leading, spacing: 3) {
                 Text(line.title).type(Typography.bodyStrong).foregroundStyle(Theme.ink)
-                    .lineLimit(line.titleIsSentence ? 3 : 1)
+                    .lineLimit(line.titleIsSentence ? 3 : 2)
                     .multilineTextAlignment(.leading)
                 when(line)
             }

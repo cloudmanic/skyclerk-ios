@@ -89,8 +89,8 @@ struct ReportRangeCard<Top: View>: View {
                 // Side by side while both dates can be read whole, under each other on a narrow phone or with large text.
                 ViewThatFits(in: .horizontal) {
                     EqualPair(spacing: 10) {
-                        from
-                        to
+                        DayField(label: "From", date: range.start, action: pickStart)
+                        DayField(label: "To", date: range.end, action: pickEnd)
                     }
                     VStack(spacing: 14) {
                         from
@@ -111,17 +111,47 @@ struct ReportRangeCard<Top: View>: View {
         }
     }
 
-    /// The first day of the range.
-    private var from: some View {
-        DateRow("From", date: range.start) {
-            Task { if let day = await app.overlays.pickDate(range.start, title: "From") { range.setStart(day) } }
-        }
+    /// The first day of the range as a field of the full width.
+    private var from: some View { DateRow("From", date: range.start, action: pickStart) }
+
+    /// The last day of the range as a field of the full width.
+    private var to: some View { DateRow("To", date: range.end, action: pickEnd) }
+
+    /// Asks for the first day.
+    private func pickStart() {
+        Task { if let day = await app.overlays.pickDate(range.start, title: "From") { range.setStart(day) } }
     }
 
-    /// The last day of the range.
-    private var to: some View {
-        DateRow("To", date: range.end) {
-            Task { if let day = await app.overlays.pickDate(range.end, title: "To") { range.setEnd(day) } }
+    /// Asks for the last day.
+    private func pickEnd() {
+        Task { if let day = await app.overlays.pickDate(range.end, title: "To") { range.setEnd(day) } }
+    }
+}
+
+/// A date field for half a row. It leaves the calendar mark out, which is what lets two dates with their years
+/// stand side by side on a phone.
+private struct DayField: View {
+    var label: String
+    var date: Date
+    var action: () -> Void
+
+    var body: some View {
+        let text = date.formatted(.dateTime.month(.abbreviated).day().year())
+        FieldRow(label) {
+            Button(action: action) {
+                Text(text)
+                    .type(Typography.field)
+                    .foregroundStyle(Theme.ink)
+                    .lineLimit(1)
+                    .padding(.horizontal, 14)
+                    .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                    .fieldBox()
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(PressDimStyle())
+            .accessibilityLabel(label)
+            .accessibilityValue(text)
+            .accessibilityIdentifier(label)
         }
     }
 }

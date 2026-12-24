@@ -28,11 +28,11 @@ struct ActivityRowTests {
     /// A receipt says what became of it and leads to Snap!Clerk.
     @Test func receipts() {
         let sent = ActivityLine(Sample.activity(action: "snapclerk", change: "create", name: "", amount: "0", ledger: 0, opens: false, receipt: 13))
-        #expect(sent.title == "Receipt sent in" && sent.detail == "Snapped by Jane" && sent.amount == nil)
+        #expect(sent.title == "Receipt sent in" && sent.detail == "By Jane" && sent.amount == nil)
         #expect(sent.stamp == "Snap!Clerk" && sent.stampTone == .blue && sent.front == .receipt(isRejected: false) && sent.target == .snapClerk)
 
         let processed = ActivityLine(Sample.activity(action: "snapclerk", change: "update", name: "", amount: "0", ledger: 41, receipt: 13))
-        #expect(processed.title == "Receipt turned into an entry" && processed.front == .receipt(isRejected: false))
+        #expect(processed.title == "Receipt turned into an entry" && processed.front == .receipt(isRejected: false) && processed.detail.isEmpty)
 
         let rejected = ActivityLine(Sample.activity(action: "snapclerk", change: "update", name: "", amount: "0", ledger: 0, opens: false, receipt: 13))
         #expect(rejected.title == "Receipt could not be read" && rejected.front == .receipt(isRejected: true) && rejected.target == .snapClerk)

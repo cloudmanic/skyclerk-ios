@@ -28,7 +28,7 @@ struct IncomeStatementScreen: View {
                 VStack(spacing: 14) {
                     ReportRangeCard(range: $model.range)
                     if layout != .compact, let statement = model.statement, !statement.isEmpty {
-                        TotalsStrip([.init("Income", statement.totalIncome), .init("Expenses", -statement.totalExpenses),
+                        TotalsStrip([.init("Income", statement.totalIncome), .init("Expenses", statement.totalExpenses),
                                      .init("Profit", statement.profit, isHighlighted: true)])
                             .opacity(model.isCurrent ? 1 : 0.5)
                     }
