@@ -1,0 +1,180 @@
+//
+// DashboardTests.swift
+//
+// Created on 2026-12-24.
+// Copyright © 2026 Cloudmanic Labs, LLC. All rights reserved.
+//
+
+import XCTest
+
+/// The Dashboard and the screens behind it: reports, the income statement and the log.
+final class DashboardTests: SkyclerkUITestCase {
+    /// The first row of the log that leads somewhere.
+    private var firstActivity: XCUIElement {
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'activity-'")).firstMatch
+    }
+
+    /// The year hangs on the sign, and the till reads out whichever month is tapped, on either chart.
+    func testSignAndTill() throws {
+        try launch(signedIn: true)
+        waitFor(element("dashboard-sign"))
+        waitFor(element("dashboard-insight"))
+        if !usesServer {
+            XCTAssertEqual(element("dashboard-sign").label, "2026 profit & loss $2,176. In $12,852 · Out $10,675")
+            XCTAssertEqual(element("till-month").label, "December 2026")
+            scrollTo("month-2026-11").tap()
+            XCTAssertEqual(element("till-month").label, "November 2026")
+            XCTAssertTrue(element("till-readout").label.contains("$489.30"), element("till-readout").label)
+        }
+        attachScreenshot("Dashboard")
+        scrollTo("till-mode-trend").tap()
+        XCTAssertTrue(element("till-mode-trend").isSelected)
+        if !usesServer {
+            waitFor(element("month-2026-01"))
+            element("month-2026-01").tap()
+            XCTAssertEqual(element("till-month").label, "January 2026")
+            XCTAssertTrue(element("till-readout").label.contains("loss"), element("till-readout").label)
+        }
+        attachScreenshot("Dashboard trend")
+        scrollTo("dashboard-spending")
+        scrollTo("All activity")
+        attachScreenshot("Dashboard lists")
+    }
+
+    /// Reports opens from the till, switches report and days, and leads on to the income statement and back.
+    func testReportsAndStatement() throws {
+        try launch(signedIn: true)
+        waitFor(element("till-reports"))
+        element("till-reports").tap()
+        waitFor(element("report-export"))
+        waitFor(element("report-table"))
+        XCTAssertFalse(element("tab-add").exists, "The bottom bar belongs to first screens only")
+        XCTAssertTrue(element("report-export").isEnabled)
+        XCTAssertEqual(element("Report").value as? String, "Profit & Loss by Category")
+        attachScreenshot("Reports")
+
+        element("Report").tap()
+        waitFor(element("picker"))
+        app.buttons["Income by Contact"].firstMatch.tap()
+        XCTAssertTrue(element("picker").waitForNonExistence(timeout: 5))
+        XCTAssertEqual(element("Report").value as? String, "Income by Contact")
+        waitFor(element("report-table"))
+        if !usesServer {
+            XCTAssertEqual(element("report-chart-name").label, "Total income")
+            let bar = element("report-bar-Northwind Traders")
+            waitFor(bar)
+            bar.tap()
+            XCTAssertEqual(element("report-chart-name").label, "Northwind Traders")
+            attachScreenshot("Reports income by contact")
+        }
+
+        element("range-lastYear").tap()
+        if !usesServer {
+            waitFor(element("report-empty"))
+            XCTAssertFalse(element("report-export").isEnabled)
+            attachScreenshot("Reports empty")
+        }
+        element("range-thisYear").tap()
+        waitFor(element("report-table"))
+
+        scrollTo("Income Statement").tap()
+        waitFor(element("statement-profit"))
+        waitFor(element("statement-share-csv"))
+        XCTAssertTrue(element("statement-share-text").isEnabled)
+        if !usesServer {
+            XCTAssertTrue(element("statement-Total income").label.contains("$12,851.60"), element("statement-Total income").label)
+            XCTAssertTrue(element("statement-profit").label.contains("$2,176.12"), element("statement-profit").label)
+        }
+        attachScreenshot("Income statement")
+        element("back").tap()
+        waitFor(element("report-export"))
+        element("back").tap()
+        waitFor(element("tab-add"))
+    }
+
+    /// The export key hands the file to the system's share sheet.
+    func testExportOpensTheShareSheet() throws {
+        try launch(signedIn: true, extra: ["SKYCLERK_SCREEN": "reports"])
+        waitFor(element("report-table"))
+        element("report-export").tap()
+        let sheet = app.otherElements["ActivityListView"].firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10) || app.navigationBars["UIActivityContentView"].waitForExistence(timeout: 5),
+                      "The share sheet did not open")
+        attachScreenshot("Reports share sheet")
+    }
+
+    /// The log opens from the Dashboard, its rows lead to their entries, and it pages.
+    func testActivity() throws {
+        try launch(signedIn: true)
+        scrollTo("All activity").tap()
+        waitFor(element("back"))
+        waitFor(firstActivity)
+        attachScreenshot("Activity")
+        firstActivity.tap()
+        XCTAssertTrue(firstActivity.waitForNonExistence(timeout: 5), "The row did not open its entry")
+        waitFor(element("back"))
+        element("back").tap()
+        waitFor(firstActivity)
+        guard !usesServer else { return }
+        XCTAssertTrue(element("activity-range").label.hasPrefix("Viewing 1–25 of "), element("activity-range").label)
+        // The key is at the end of twenty-five rows, further than the shared helper scrolls.
+        let more = element("load-more")
+        for _ in 0..<12 where !more.isHittable || more.frame.maxY > element("back").frame.minY - 8 { app.swipeUp(velocity: .fast) }
+        more.tap()
+        let longer = NSPredicate(format: "label BEGINSWITH 'Viewing 1–50 of '")
+        wait(for: [expectation(for: longer, evaluatedWith: element("activity-range"))], timeout: 10)
+        attachScreenshot("Activity more")
+    }
+
+    /// A new account is welcomed in place of the charts, and the three keys start an entry or a receipt.
+    func testFirstRunWelcome() throws {
+        // On a server only the seeded user without entries sees a first run.
+        guard !usesServer || (ProcessInfo.processInfo.environment["SKYCLERK_EMAIL"] ?? "").hasPrefix("empty@") else {
+            throw XCTSkip("Needs an account without entries.")
+        }
+        try launch(signedIn: true, extra: ["SKYCLERK_DEMO_BOOKS": "empty"])
+        waitFor(element("dashboard-welcome"))
+        XCTAssertEqual(element("dashboard-welcome").label, "Welcome to your new Skyclerk account!")
+        XCTAssertFalse(element("till-reports").exists, "Charts are not shown empty")
+        for key in ["welcome-add-income", "welcome-add-expense", "welcome-snap-receipt"] { waitFor(element(key)) }
+        attachScreenshot("Dashboard first run")
+        element("welcome-add-expense").tap()
+        waitFor(element("close"))
+        element("close").tap()
+        waitFor(element("dashboard-welcome"))
+    }
+
+    /// On a window wide enough the screens use a grid beside the sidebar. The pictures of the wide layout
+    /// come from here, since only a test can turn the simulator.
+    func testWideLayouts() throws {
+        guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("Needs an iPad, which is wide in landscape.") }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        for look in ["light", "dark"] {
+            try launch(signedIn: true, extra: ["SKYCLERK_LOOK": look])
+            waitFor(element("dashboard-sign"))
+            waitFor(element("till-reports"))
+            XCTAssertFalse(element("tab-add").exists, "The sidebar has its own add keys")
+            settleAndShoot("wide-dashboard-\(look)")
+            element("till-reports").tap()
+            waitFor(element("report-table"))
+            settleAndShoot("wide-reports-\(look)")
+            element("Income Statement").tap()
+            waitFor(element("statement-profit"))
+            settleAndShoot("wide-statement-\(look)")
+            element("back").tap()
+            element("back").tap()
+            scrollTo("All activity").tap()
+            waitFor(firstActivity)
+            settleAndShoot("wide-activity-\(look)")
+        }
+        if !usesServer {
+            try launch(signedIn: true, extra: ["SKYCLERK_DEMO_BOOKS": "empty"])
+            waitFor(element("dashboard-welcome"))
+            settleAndShoot("wide-first-run-light")
+            try launch(signedIn: true, extra: ["SKYCLERK_DEMO_BOOKS": "hard"])
+            waitFor(element("dashboard-sign"))
+            settleAndShoot("wide-hard-light")
+        }
+    }
+}
