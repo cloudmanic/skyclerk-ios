@@ -8,7 +8,7 @@
 import Observation
 import SwiftUI
 
-/// Shows dialogs, pickers, toasts and the loading card above everything else, sheets included.
+/// Shows dialogs, pickers, toasts and the loading pill above everything else, sheets included.
 /// Every question is an async call that returns the answer, or nil when the user backs out.
 @MainActor
 @Observable
@@ -43,7 +43,7 @@ final class OverlayCenter {
         _ = await run(AlertModel(title: title, message: message, buttons: [button]))
     }
 
-    /// Asks a yes or no question. A tap outside counts as no. `isDestructive` makes the yes key red.
+    /// Asks a yes or no question. A tap outside counts as no. `isDestructive` makes the yes button red.
     func confirm(_ title: String, _ message: String, cancel: String = "Cancel", confirm: String, isDestructive: Bool = false) async -> Bool {
         await run(AlertModel(title: title, message: message, buttons: [cancel, confirm], cancelIndex: 0,
                              isDestructive: isDestructive)) != nil
@@ -84,7 +84,7 @@ final class OverlayCenter {
         }
     }
 
-    /// Covers the screen with a loading card while the work runs.
+    /// Covers the screen with a loading pill while the work runs.
     func withLoading<Result>(_ text: String, _ work: () async throws -> Result) async rethrows -> Result {
         hideKeyboard()
         let id = add(.loading(text))

@@ -8,7 +8,7 @@
 import Observation
 import SwiftUI
 
-/// The four places of the app. Add is a key between them, not a place.
+/// The four places of the app. Add is a dot between them, not a place.
 enum Place: String, CaseIterable, Sendable, Identifiable {
     case dashboard
     case ledger
@@ -85,7 +85,7 @@ enum EntryEditorMode: Hashable, Sendable {
 
 /// A flow shown over the app until it is finished or closed.
 enum Sheet: Hashable, Sendable, Identifiable {
-    /// The three keys behind the Add key.
+    /// The three buttons behind the Add dot.
     case addChooser
     case entryEditor(EntryEditorMode)
     case snapReceipt

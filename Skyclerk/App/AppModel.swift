@@ -54,7 +54,7 @@ final class AppModel {
     /// The account whose books are on screen.
     var activeAccount: Account? { accounts.first { $0.id == session.accountID } }
 
-    /// Opens the three Add keys.
+    /// Opens the three ways to add.
     func openAddChooser() { router.present(.addChooser) }
 
     /// Starts a fresh entry and opens the editor for it.

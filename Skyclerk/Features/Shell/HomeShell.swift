@@ -14,7 +14,7 @@ struct HomeShell: View {
     /// Places are built when first opened, so their loading starts then and not at launch.
     @State private var visited: Set<Place> = []
 
-    /// The bar belongs to the first screen of a place. Pushed screens have their own keys there.
+    /// The bar belongs to the first screen of a place. Pushed screens have their own buttons there.
     private var showsBar: Bool { !layout.usesSidebar && app.router.path(for: app.router.place).isEmpty }
 
     var body: some View {
@@ -112,18 +112,18 @@ struct SheetHost: View {
 }
 
 extension View {
-    /// Hides the system navigation bar, since every screen draws its own title and keys.
+    /// Hides the system navigation bar, since every screen draws its own headline and buttons.
     func shellChrome() -> some View {
         toolbar(.hidden, for: .navigationBar).background { SwipeBackEnabler().allowsHitTesting(false) }
     }
 
-    /// Shows a screen as a step inside a sheet or another screen: it gets a Back key that runs `back`.
+    /// Shows a screen as a step inside a sheet or another screen: it gets a Back link that runs `back`.
     /// The entry editor opens the contact editor this way, because only one sheet is open at a time.
     @MainActor func step(back: @escaping @MainActor @Sendable () -> Void) -> some View {
         environment(\.screenContext, .pushed).environment(\.leaveScreen, LeaveAction(run: back))
     }
 
-    /// Marks a screen as pushed and tells its Back key what to do.
+    /// Marks a screen as pushed and tells its Back link what to do.
     @MainActor func pushed(back: @escaping @MainActor @Sendable () -> Void) -> some View {
         environment(\.screenContext, .pushed)
             .environment(\.leaveScreen, LeaveAction(run: back))

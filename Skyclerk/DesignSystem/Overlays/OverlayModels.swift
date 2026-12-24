@@ -61,7 +61,7 @@ final class AlertModel {
     let buttons: [String]
     /// Which button counts as cancel.
     let cancelIndex: Int?
-    /// Draws the main button as a danger key.
+    /// Draws the main button in the danger style.
     let isDestructive: Bool
     var fields: [AlertField]
 

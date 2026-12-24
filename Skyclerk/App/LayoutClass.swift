@@ -29,7 +29,7 @@ enum LayoutClass: Sendable, Equatable, CaseIterable {
     var columns: Int { self == .compact ? 1 : 2 }
 }
 
-/// Where a screen is shown, which decides the key at its bottom left.
+/// Where a screen is shown, which decides the link at the top of its hero.
 enum ScreenContext: Sendable, Equatable {
     /// The first screen of a place or flow. Nothing to go back to.
     case root
@@ -58,6 +58,6 @@ extension EnvironmentValues {
     @Entry var leaveScreen = LeaveAction {}
     /// The account whose currency and number format amounts are written in.
     @Entry var moneyAccount: Account?
-    /// Whether the bottom bar is on screen, so a root screen can keep clear of the raised Add key.
+    /// Whether the bottom bar is on screen, so a root screen can keep clear of the raised Add dot.
     @Entry var showsBottomBar = false
 }

@@ -26,7 +26,7 @@ struct RootView: View {
         .environment(\.moneyAccount, app.activeAccount)
         .environment(\.openURL, OpenURLAction(handler: open))
         .tint(Theme.ink)
-        // Layouts hold up to here; beyond it, rows of keys would no longer fit a phone.
+        // Layouts hold up to here; beyond it, rows of buttons would no longer fit a phone.
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .preferredColorScheme(LaunchOptions.look)
         .onChange(of: scenePhase, initial: true) { _, phase in

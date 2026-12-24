@@ -59,7 +59,7 @@ struct PenWord: View {
             .opacity(isDown ? 1 : 0)
             .onAppear {
                 guard lands, !reduceMotion else { return }
-                withAnimation(Motion.stamp.delay(0.15)) { hasLanded = true }
+                withAnimation(Motion.mark.delay(0.15)) { hasLanded = true }
             }
     }
 }

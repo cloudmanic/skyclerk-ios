@@ -505,7 +505,7 @@ struct CheckMark: View {
                         .transition(.scale(scale: 0.4, anchor: .bottomLeading).combined(with: .opacity))
                 }
             }
-            .motion(Motion.stamp, value: isOn)
+            .motion(Motion.mark, value: isOn)
             .accessibilityHidden(true)
     }
 }

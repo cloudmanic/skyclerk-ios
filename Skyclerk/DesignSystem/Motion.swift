@@ -11,10 +11,10 @@ import UIKit
 /// How things move: quick and physical. Every animation goes through `Motion.animate` or `.motion`, which
 /// drop the movement when Reduce Motion is on.
 enum Motion {
-    /// A key sinking and coming back.
+    /// A button giving way and coming back.
     static let press = Animation.snappy(duration: 0.12, extraBounce: 0)
-    /// A stamp landing on paper.
-    static let stamp = Animation.spring(duration: 0.32, bounce: 0.45)
+    /// A pen mark landing on paper.
+    static let mark = Animation.spring(duration: 0.32, bounce: 0.45)
     /// A sheet or dialog arriving.
     static let sheet = Animation.snappy(duration: 0.32, extraBounce: 0.04)
     /// Small changes of state, such as a selection moving.
