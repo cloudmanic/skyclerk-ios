@@ -87,11 +87,13 @@ struct PillFace<Label: View>: View {
             .frame(minWidth: isRound ? size.height : nil, maxWidth: fills ? .infinity : nil, minHeight: size.height)
             .background(face, in: Capsule())
             .overlay { if variant != .main { Capsule().strokeBorder(text, lineWidth: Metrics.Border.button) } }
+            .opacity(isEnabled ? (isPressed ? 0.85 : 1) : 0.45)
+            // A dimmed button keeps a solid back, so rows that scroll under it do not show through.
+            .background { if !isEnabled { Capsule().fill(surface.heroFill) } }
             // A small button is lower than a finger needs, so its frame grows to 44 points.
             .padding(.vertical, max(0, (Metrics.minTap - size.height) / 2))
             .contentShape(Rectangle())
             .scaleEffect(isPressed && isEnabled ? 0.97 : 1)
-            .opacity(isEnabled ? (isPressed ? 0.85 : 1) : 0.45)
             .motion(Motion.press, value: isPressed)
             .sensoryFeedback(.impact(weight: .light), trigger: isPressed) { _, pressed in pressed }
     }

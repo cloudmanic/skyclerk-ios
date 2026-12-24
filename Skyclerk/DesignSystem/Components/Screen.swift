@@ -145,6 +145,8 @@ struct Screen<HeroContent: View, Content: View, Bottom: View>: View {
     private var heroBand: some View {
         heroBody
             .padding(.horizontal, Metrics.gutter)
+            // An iPad's status bar is low, and the top line would sit right under it.
+            .padding(.top, layout.usesSidebar ? 10 : 0)
             .padding(.bottom, 22)
             .frame(maxWidth: width.points, alignment: .leading)
             .frame(maxWidth: .infinity)

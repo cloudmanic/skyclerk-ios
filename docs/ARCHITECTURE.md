@@ -277,7 +277,7 @@ make typecheck                                   # fastest check, no simulator
 scripts/with-sim.sh make test                    # unit tests
 scripts/with-sim.sh make uitest ONLY=SkyclerkUITests/SmokeTests
 scripts/shot.sh phone /tmp/a.png ledger dark     # build, launch on sample data, save a picture
-GALLERY=rows scripts/shot.sh pad /tmp/b.png      # a gallery page: sample, keys, cards, rows, forms, charts, states, overlays
+GALLERY=rows scripts/shot.sh pad /tmp/b.png      # a gallery page: sample, type, colours, pen, buttons, forms, rows, groups, charts, states, overlays
 SIGNED_OUT=1 scripts/shot.sh duo /tmp/c.png login
 ```
 
