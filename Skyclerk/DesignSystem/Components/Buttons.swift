@@ -166,8 +166,8 @@ struct IconButton: View {
     }
 }
 
-/// The round form of the pill.
-private struct IconButtonStyle: ButtonStyle {
+/// The round form of the pill, for a control that is not a plain `Button`, such as a `ShareLink`.
+struct IconButtonStyle: ButtonStyle {
     var variant: PillButtonStyle.Variant
     var size: PillButtonStyle.Size
 

@@ -47,24 +47,23 @@ final class ReceiptDocument {
     }
 }
 
-/// A receipt over the whole screen, with keys to zoom beside the usual pinch.
+/// A receipt or a file over the whole screen, with keys to close it, to save it and to zoom beside the usual pinch.
 struct ReceiptViewer: View {
     var document: ReceiptDocument
+    /// The file on this device, when it can be saved or shared from here.
+    var file: URL?
     @Environment(\.dismiss) private var dismiss
     @State private var zoom = ReceiptZoom()
 
     var body: some View {
         ReceiptPages(document: document.pdf, zoom: zoom)
             .ignoresSafeArea()
-            .accessibilityLabel("Receipt, full size")
+            .accessibilityLabel(file == nil ? "Receipt, full size" : "File, full size")
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                HStack(spacing: 10) {
-                    Button { dismiss() } label: { Label("Close", systemImage: "xmark") }
-                        .buttonStyle(.pill(.plain, size: .big, fills: false))
-                        .accessibilityIdentifier("viewer-close")
-                    Spacer()
-                    IconButton("minus.magnifyingglass", label: "Zoom out", size: .big) { zoom.step(by: 1 / 1.5) }
-                    IconButton("plus.magnifyingglass", label: "Zoom in", size: .big) { zoom.step(by: 1.5) }
+                // A phone has no room for the word beside the icon, and a squeezed pill loses its letters.
+                ViewThatFits(in: .horizontal) {
+                    keys(namesSave: true)
+                    keys(namesSave: false)
                 }
                 .padding(.horizontal, Metrics.gutter)
                 .padding(.vertical, 10)
@@ -73,6 +72,34 @@ struct ReceiptViewer: View {
             // The buttons stand on the dark field, so they need its light ink.
             .environment(\.surface, .hero)
             .accessibilityAction(.escape) { dismiss() }
+    }
+
+    /// The keys under the file: close, save when the file is on this device, and zoom.
+    private func keys(namesSave: Bool) -> some View {
+        HStack(spacing: 10) {
+            Button { dismiss() } label: { Label("Close", systemImage: "xmark") }
+                .buttonStyle(.pill(.plain, size: .big, fills: false))
+                .fixedSize()
+                .accessibilityIdentifier("viewer-close")
+            Spacer(minLength: 0)
+            if let file {
+                Group {
+                    if namesSave {
+                        ShareLink(item: file) { Label("Save", systemImage: "square.and.arrow.down") }
+                            .buttonStyle(.pill(.plain, size: .big, fills: false))
+                    } else {
+                        ShareLink(item: file) { Image(systemName: "square.and.arrow.down").font(.system(size: 17, weight: .bold)) }
+                            .buttonStyle(IconButtonStyle(variant: .plain, size: .big))
+                    }
+                }
+                .fixedSize()
+                .accessibilityLabel("Save")
+                .accessibilityHint("Saves or shares the file")
+                .accessibilityIdentifier("viewer-save")
+            }
+            IconButton("minus.magnifyingglass", label: "Zoom out", size: .big) { zoom.step(by: 1 / 1.5) }
+            IconButton("plus.magnifyingglass", label: "Zoom in", size: .big) { zoom.step(by: 1.5) }
+        }
     }
 }
 

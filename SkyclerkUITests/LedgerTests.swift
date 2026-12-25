@@ -297,7 +297,8 @@ final class LedgerTests: SkyclerkUITestCase {
 
     // MARK: Wide windows
 
-    /// With room for both, a tapped entry sits beside the list, and closing it gives the list the window back.
+    /// With room for both, a tapped entry sits beside the list. It can cover the list and shrink back, and closing it
+    /// gives the list the window back.
     func testListAndEntrySideBySide() throws {
         guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("Needs an iPad, which is wide in landscape.") }
         XCUIDevice.shared.orientation = .landscapeLeft
@@ -317,6 +318,13 @@ final class LedgerTests: SkyclerkUITestCase {
             settleAndShoot("wide-editor-\(look)")
             element("close").tap()
             XCTAssertTrue(element("entry-save").waitForNonExistence(timeout: 5))
+            element("pane-size").tap()
+            waitForLabel(element("pane-size"), "Shrink")
+            XCTAssertFalse(element("ledger-select").isHittable, "The expanded entry covers the list")
+            settleAndShoot("wide-entry-expanded-\(look)")
+            element("pane-size").tap()
+            waitForLabel(element("pane-size"), "Expand")
+            XCTAssertTrue(element("ledger-select").isHittable, "Shrinking brings the list back")
             element("pane-close").tap()
             XCTAssertTrue(element("entry-amount").waitForNonExistence(timeout: 5), "Close gives the list the window back")
             XCTAssertFalse(row.isSelected)
@@ -366,18 +374,15 @@ final class LedgerTests: SkyclerkUITestCase {
         Thread.sleep(forTimeInterval: 2)
     }
 
-    /// Opens a file in the system's viewer, keeps a picture and closes it again.
+    /// Opens a file in the viewer, keeps a picture and closes it again.
     private func lookAtFile(_ file: XCUIElement, picture: String) {
         file.tap()
-        let done = app.buttons.matching(NSPredicate(format: "label IN {'Done', 'Close', 'close'}")).firstMatch
-        waitFor(done, timeout: 20)
-        Thread.sleep(forTimeInterval: 3)
-        attachScreenshot(picture)
-        // The viewer hides its keys after a moment; a tap brings them back.
-        if !done.exists { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
-        waitFor(done)
-        done.tap()
-        XCTAssertTrue(done.waitForNonExistence(timeout: 5))
+        let close = element("viewer-close")
+        waitFor(close, timeout: 20)
+        XCTAssertTrue(element("viewer-save").exists, "The file can be saved from the viewer")
+        settleAndShoot(picture)
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5))
     }
 
     /// Waits for a toast. It is gone after two seconds, too soon for a wait that looks once a second.

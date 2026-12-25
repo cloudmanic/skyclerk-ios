@@ -52,6 +52,7 @@ struct Screen<HeroContent: View, Content: View, Bottom: View>: View {
     @Environment(\.showsBottomBar) private var showsBottomBar
     @Environment(\.leaveScreen) private var leave
     @Environment(\.moneyAccount) private var account
+    @Environment(\.paneSize) private var paneSize
 
     /// Creates a screen with more in its hero than the headline, and buttons at the bottom.
     ///
@@ -200,6 +201,7 @@ struct Screen<HeroContent: View, Content: View, Bottom: View>: View {
                 Text(title).accessibilityAddTraits(.isHeader).accessibilityIdentifier("screen-title").frame(width: 1, height: 1).opacity(0.01)
             }
             Spacer(minLength: 0)
+            if context == .pane, let paneSize { PaneSizeLink(size: paneSize) }
             if let trailing {
                 Text(trailing).type(Typography.smallStrong.sized(14)).foregroundStyle(tone.ink).lineLimit(1)
             }
@@ -294,6 +296,27 @@ private struct LeaveLink: View {
         }
         .buttonStyle(PressDimStyle())
         .accessibilityIdentifier(identifier)
+    }
+}
+
+/// The link at the top right of a pane that lets it cover its list, or gives the list its room back.
+private struct PaneSizeLink: View {
+    var size: PaneSize
+    @Environment(\.surface) private var surface
+
+    var body: some View {
+        Button { size.toggle() } label: {
+            HStack(spacing: 7) {
+                Image(systemName: size.isExpanded ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
+                    .font(.system(size: 13, weight: .bold))
+                Text(size.isExpanded ? "Shrink" : "Expand").type(Typography.bodyStrong)
+            }
+            .foregroundStyle(surface.ink)
+            .frame(minWidth: Metrics.minTap, minHeight: Metrics.minTap, alignment: .trailing)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressDimStyle())
+        .accessibilityIdentifier("pane-size")
     }
 }
 

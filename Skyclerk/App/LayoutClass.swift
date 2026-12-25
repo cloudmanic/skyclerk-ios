@@ -51,6 +51,13 @@ struct LeaveAction: Sendable {
     @MainActor func callAsFunction() { run() }
 }
 
+/// How much room a pane beside a list takes, and the way to change that. The screen that hosts the pane provides it.
+struct PaneSize: Sendable {
+    /// Whether the pane covers the list.
+    var isExpanded: Bool
+    var toggle: @MainActor @Sendable () -> Void
+}
+
 extension EnvironmentValues {
     /// The window's layout class, set by the root view.
     @Entry var layoutClass = LayoutClass.compact
@@ -58,6 +65,8 @@ extension EnvironmentValues {
     @Entry var screenContext = ScreenContext.root
     /// Leaves the screen below.
     @Entry var leaveScreen = LeaveAction {}
+    /// The size of the pane below, when it can grow over its list.
+    @Entry var paneSize: PaneSize?
     /// The account whose currency and number format amounts are written in.
     @Entry var moneyAccount: Account?
     /// Whether the bottom bar is on screen, so a root screen can keep clear of the raised Add dot.

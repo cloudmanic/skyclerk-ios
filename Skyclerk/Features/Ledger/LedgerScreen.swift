@@ -8,36 +8,58 @@
 import SwiftUI
 
 /// Every entry, grouped by month, with search and filters. A wide window shows a tapped entry beside the list,
-/// and gives the list the whole width while none is open.
+/// and gives the list the whole width while none is open. The entry can grow over the list and shrink back.
 struct LedgerScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(\.layoutClass) private var layout
     @State private var chosenID: Int?
+    /// Whether the entry covers the list, for a closer look at it.
+    @State private var isExpanded = false
 
     /// The most an entry gets beside the list. The list takes the rest, since its rows have more to line up.
     private static let entryWidth: CGFloat = 420
 
     var body: some View {
         let shownID = shownID
-        HStack(spacing: 0) {
-            // One list in every case, so turning the device or closing the entry keeps its place.
-            LedgerList(chosenID: shownID, isAlone: shownID == nil, onOpen: open)
-                .frame(maxWidth: .infinity)
-            if let shownID {
-                Theme.rule2.frame(width: Metrics.Border.rule2).ignoresSafeArea()
-                EntryDetailScreen(entryID: shownID)
-                    .environment(\.screenContext, .pane)
-                    .environment(\.leaveScreen, LeaveAction { chosenID = nil })
-                    // The pane is as narrow as a phone, so the entry lays itself out as on one.
-                    .environment(\.layoutClass, .compact)
-                    .id(shownID)
-                    .frame(maxWidth: Self.entryWidth)
-                    .transition(.move(edge: .trailing))
+        let isExpanded = isExpanded && shownID != nil
+        GeometryReader { geometry in
+            let room = geometry.size.width
+            let paneWidth = min(Self.entryWidth, room / 2)
+            HStack(spacing: 0) {
+                // One list in every case, so turning the device, closing the entry or shrinking it keeps its place.
+                LedgerList(chosenID: shownID, isAlone: shownID == nil, onOpen: open)
+                    .frame(maxWidth: .infinity)
+                    .allowsHitTesting(!isExpanded)
+                    .accessibilityHidden(isExpanded)
+                if shownID != nil { Color.clear.frame(width: paneWidth) }
+            }
+            .overlay(alignment: .trailing) {
+                if let shownID { pane(shownID, width: isExpanded ? room : paneWidth, isExpanded: isExpanded) }
             }
         }
         .motion(Motion.quick, value: shownID != nil)
+        .motion(Motion.quick, value: isExpanded)
         .background(Theme.paper.ignoresSafeArea())
         .onAppear(perform: loadIfNeeded)
+        // The next entry opens beside the list, where it was tapped.
+        .onChange(of: shownID == nil) { _, isClosed in if isClosed { self.isExpanded = false } }
+    }
+
+    /// The entry over the trailing part of the window, or over all of it when expanded.
+    private func pane(_ id: Int, width: CGFloat, isExpanded: Bool) -> some View {
+        HStack(spacing: 0) {
+            Theme.rule2.frame(width: Metrics.Border.rule2).ignoresSafeArea().opacity(isExpanded ? 0 : 1)
+            EntryDetailScreen(entryID: id)
+                .environment(\.screenContext, .pane)
+                .environment(\.leaveScreen, LeaveAction { chosenID = nil })
+                .environment(\.paneSize, PaneSize(isExpanded: isExpanded) { self.isExpanded.toggle() })
+                // The entry lays itself out by its own width: as on a phone when narrow, in two columns when not.
+                .environment(\.layoutClass, width < 600 ? .compact : .medium)
+                .id(id)
+        }
+        .frame(width: width)
+        .background(Theme.paper.ignoresSafeArea())
+        .transition(.move(edge: .trailing))
     }
 
     /// The entry beside the list: the one tapped, while it is listed and the window has room for both.

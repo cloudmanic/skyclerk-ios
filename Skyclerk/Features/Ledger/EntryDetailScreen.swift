@@ -25,6 +25,8 @@ struct EntryDetailScreen: View {
     /// After deleting, the screen stays a moment and must not load what is gone.
     @State private var isDeleted = false
     @State private var viewer = FileViewer()
+    /// The picture or PDF open over the whole screen.
+    @State private var shown: ShownFile?
 
     /// The full entry, or the row the user tapped until that arrives.
     private var entry: LedgerEntry? { loaded ?? app.ledger.entries.first { $0.id == entryID } }
@@ -64,6 +66,8 @@ struct EntryDetailScreen: View {
                 }
             }
         }
+        .fullScreenCover(item: $shown) { ReceiptViewer(document: $0.document, file: $0.url) }
+        .onChange(of: shown?.url) { old, new in if new == nil, let old { FileViewer.discard(old) } }
         .quickLookPreview($viewer.url)
         .onChange(of: viewer.url) { old, new in if new == nil, let old { FileViewer.discard(old) } }
         .task(id: app.booksVersion) { await load() }
@@ -128,7 +132,12 @@ struct EntryDetailScreen: View {
                     let fresh = loaded?.files.first { $0.id == file.id } ?? file
                     return try await FileViewer.fetch(fresh)
                 }
-                viewer.url = url
+                // Pictures and PDFs open in the app's viewer. The system's viewer takes any other kind.
+                if let data = try? Data(contentsOf: url), let document = ReceiptDocument(data: data) {
+                    shown = ShownFile(url: url, document: document)
+                } else {
+                    viewer.url = url
+                }
             } catch {
                 await app.overlays.message("Oops!", error.userMessage)
             }
@@ -147,6 +156,13 @@ struct EntryDetailScreen: View {
             await app.overlays.message("Oops!", error.userMessage)
         }
     }
+}
+
+/// A file on this device, read and ready for the viewer.
+private struct ShownFile: Identifiable {
+    let id = UUID()
+    var url: URL
+    var document: ReceiptDocument
 }
 
 /// What the screen is about, said in one breath: who, how much, and when.
