@@ -76,13 +76,16 @@ struct RowGroup<Trailing: View, Content: View>: View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(title).type(Typography.cardTitle).foregroundStyle(tone == .current ? Theme.onSun : Theme.ink)
                 .marked(isOn: tone == .current)
+                .layoutPriority(1)
             if let detail {
                 Text(detail).type(Typography.label).foregroundStyle(Theme.ink2)
             }
             Spacer(minLength: 8)
-            trailing
+            // In a narrow column the figure stays whole, then the name, and the detail gives way first.
+            trailing.layoutPriority(2)
         }
         .lineLimit(1)
+        .minimumScaleFactor(0.75)
         .frame(minHeight: 40, alignment: .bottom)
         .padding(.bottom, 9)
         .accessibilityElement(children: .combine)

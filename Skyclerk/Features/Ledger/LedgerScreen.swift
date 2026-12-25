@@ -7,7 +7,8 @@
 
 import SwiftUI
 
-/// Every entry, grouped by month, with search and filters. A wide window shows the chosen entry beside the list.
+/// Every entry, grouped by month, with search and filters. A wide window shows a tapped entry beside the list,
+/// and gives the list the whole width while none is open.
 struct LedgerScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(\.layoutClass) private var layout
@@ -17,29 +18,32 @@ struct LedgerScreen: View {
     private static let entryWidth: CGFloat = 420
 
     var body: some View {
-        let isSplit = layout == .wide && !app.ledger.entries.isEmpty
+        let shownID = shownID
         HStack(spacing: 0) {
-            // One list in both cases, so turning the device keeps its place.
-            LedgerList(chosenID: isSplit ? shownID : nil, onOpen: open)
+            // One list in every case, so turning the device or closing the entry keeps its place.
+            LedgerList(chosenID: shownID, isAlone: shownID == nil, onOpen: open)
                 .frame(maxWidth: .infinity)
-            if isSplit, let shownID {
+            if let shownID {
                 Theme.rule2.frame(width: Metrics.Border.rule2).ignoresSafeArea()
                 EntryDetailScreen(entryID: shownID)
-                    .environment(\.screenContext, .embedded)
+                    .environment(\.screenContext, .pane)
+                    .environment(\.leaveScreen, LeaveAction { chosenID = nil })
                     // The pane is as narrow as a phone, so the entry lays itself out as on one.
                     .environment(\.layoutClass, .compact)
                     .id(shownID)
                     .frame(maxWidth: Self.entryWidth)
+                    .transition(.move(edge: .trailing))
             }
         }
+        .motion(Motion.quick, value: shownID != nil)
         .background(Theme.paper.ignoresSafeArea())
         .onAppear(perform: loadIfNeeded)
     }
 
-    /// The entry beside the list: the one tapped, or the first when that one is not listed.
+    /// The entry beside the list: the one tapped, while it is listed and the window has room for both.
     private var shownID: Int? {
-        let entries = app.ledger.entries
-        return entries.contains { $0.id == chosenID } ? chosenID : entries.first?.id
+        guard layout == .wide, app.ledger.entries.contains(where: { $0.id == chosenID }) else { return nil }
+        return chosenID
     }
 
     /// Shows an entry beside the list, or on top of it when there is no room.
@@ -58,9 +62,14 @@ struct LedgerScreen: View {
 private struct LedgerList: View {
     /// The row to mark, when its entry is shown beside the list.
     var chosenID: Int?
+    /// Whether the list has the window to itself, so its rows may run wider.
+    var isAlone: Bool
     var onOpen: (LedgerEntry) -> Void
 
     @Environment(AppModel.self) private var app
+    @Environment(\.layoutClass) private var layout
+    /// Whether the list's own column is narrower than a phone, as it is beside an entry on a small wide window.
+    @State private var isTight = false
     @State private var search = ""
     /// The last search sent from here, to tell it from one changed elsewhere.
     @State private var sentSearch = ""
@@ -70,6 +79,9 @@ private struct LedgerList: View {
     /// How many filter changes are on their way. Old rows are dimmed meanwhile, since they answer another question.
     @State private var pending = 0
 
+    /// Below this width a row has no room for the day column beside a name and an amount.
+    private static let tightWidth: CGFloat = 360
+
     private var ledger: LedgerStore { app.ledger }
     private var isFirstRun: Bool { ledger.hasLoaded && ledger.entries.isEmpty && ledger.filter.isEmpty && ledger.errorMessage == nil }
 
@@ -77,7 +89,8 @@ private struct LedgerList: View {
         if isFirstRun, pending == 0 {
             FirstEntryScreen()
         } else {
-            Screen("Ledger", headline: "Every dollar,\nline by line.", trailing: ledger.totalCount.map(EntryWords.count), width: .regular,
+            Screen("Ledger", headline: "Every dollar,\nline by line.", trailing: ledger.totalCount.map(EntryWords.count),
+                   width: layout == .wide && isAlone ? .wide : .regular,
                    showsKeys: selection != nil) {
                 if ledger.hasLoaded { summary }
             } content: {
@@ -87,6 +100,7 @@ private struct LedgerList: View {
                 deleteKeys
             }
             .refreshable { await app.reloadLists() }
+            .onGeometryChange(for: Bool.self) { $0.size.width < Self.tightWidth } action: { isTight = $0 }
             .motion(Motion.quick, value: selection == nil)
             .task(id: search) {
                 // A short pause in typing counts as asking.
@@ -113,7 +127,7 @@ private struct LedgerList: View {
                     .opacity(pending > 0 ? 0.5 : 1)
             }
             HStack(spacing: 10) {
-                SearchField(text: $search, prompt: "Search by name", onSubmit: runSearch)
+                SearchField(text: $search, prompt: isTight ? "Search" : "Search by name", onSubmit: runSearch)
                 filterKey
             }
             // Another list would drop the ticks, so searching waits until selecting is over.
@@ -225,7 +239,7 @@ private struct LedgerList: View {
             // Not lazy: a lazy stack corrects its guess of the months' heights with an empty gap above the title.
             VStack(spacing: Metrics.sectionGap) {
                 ForEach(LedgerMonth.group(ledger.entries, isComplete: ledger.isLastPage)) { month in
-                    MonthRows(month: month, chosenID: chosenID, selection: selection, onTap: tap)
+                    MonthRows(month: month, chosenID: chosenID, selection: selection, showsDay: !isTight, onTap: tap)
                 }
             }
             .opacity(pending > 0 ? 0.5 : 1)
@@ -316,6 +330,8 @@ private struct MonthRows: View {
     var month: LedgerMonth
     var chosenID: Int?
     var selection: EntrySelection?
+    /// Whether a row has room for the day column. Without it the day joins the second line.
+    var showsDay: Bool
     var onTap: (LedgerEntry) -> Void
 
     var body: some View {
@@ -330,12 +346,13 @@ private struct MonthRows: View {
     private func row(_ entry: LedgerEntry) -> some View {
         let isTicked = selection?.contains(entry.id) == true
         let isMarked = selection == nil ? entry.id == chosenID : isTicked
+        // A tick box takes the day column's place while selecting.
+        let hasDay = showsDay && selection == nil
         return Button { onTap(entry) } label: {
             HStack(spacing: 10) {
                 if selection != nil { CheckMark(isOn: isTicked) }
                 LedgerRow(name: entry.contact.displayName, avatarURL: entry.contact.avatarURL, amount: entry.amount,
-                          // A phone has no room for a tick box and the day column, so the day joins the second line while selecting.
-                          date: selection == nil ? entry.date : nil, meta: selection == nil ? entry.category.name : EntryWords.meta(entry),
+                          date: hasDay ? entry.date : nil, meta: hasDay ? entry.category.name : EntryWords.meta(entry),
                           labels: entry.labels.map(\.name), attachments: entry.files.count, isOpen: isMarked && selection == nil)
             }
             .background { if isMarked { Theme.sheet.padding(.horizontal, -8) } }

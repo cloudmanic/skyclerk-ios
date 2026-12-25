@@ -30,7 +30,7 @@ struct EntryDetailScreen: View {
     private var entry: LedgerEntry? { loaded ?? app.ledger.entries.first { $0.id == entryID } }
 
     /// Beside the list the entry lies on paper, so the window has one hero and not two.
-    private var tone: Surface { context == .embedded ? .paper : .hero }
+    private var tone: Surface { context == .pane ? .paper : .hero }
 
     var body: some View {
         Group {

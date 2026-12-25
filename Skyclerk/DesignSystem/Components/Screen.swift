@@ -190,6 +190,8 @@ struct Screen<HeroContent: View, Content: View, Bottom: View>: View {
                 LeaveLink(title: "Back", icon: "chevron.left", identifier: "back")
             case .sheet:
                 LeaveLink(title: hasOwnKeys ? "Cancel" : "Close", icon: nil, identifier: "close")
+            case .pane:
+                LeaveLink(title: "Close", icon: "xmark", identifier: "pane-close")
             case .embedded:
                 EmptyView()
             }

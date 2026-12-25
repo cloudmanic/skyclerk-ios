@@ -297,14 +297,15 @@ final class LedgerTests: SkyclerkUITestCase {
 
     // MARK: Wide windows
 
-    /// With room for both, the entry sits beside the list and the chosen row is marked.
+    /// With room for both, a tapped entry sits beside the list, and closing it gives the list the window back.
     func testListAndEntrySideBySide() throws {
         guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("Needs an iPad, which is wide in landscape.") }
         XCUIDevice.shared.orientation = .landscapeLeft
         defer { XCUIDevice.shared.orientation = .portrait }
         for look in ["light", "dark"] {
             try openLedger(extra: ["SKYCLERK_LOOK": look])
-            waitForLabel(element("entry-amount"), "+$123.45")
+            XCTAssertFalse(element("entry-amount").exists, "The list has the window until an entry is tapped")
+            settleAndShoot("wide-ledger-alone-\(look)")
             let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Marcus Lee'")).firstMatch
             row.tap()
             waitForLabel(element("entry-amount"), "\u{2212}$1,200.00")
@@ -316,11 +317,16 @@ final class LedgerTests: SkyclerkUITestCase {
             settleAndShoot("wide-editor-\(look)")
             element("close").tap()
             XCTAssertTrue(element("entry-save").waitForNonExistence(timeout: 5))
+            element("pane-close").tap()
+            XCTAssertTrue(element("entry-amount").waitForNonExistence(timeout: 5), "Close gives the list the window back")
+            XCTAssertFalse(row.isSelected)
+            row.tap()
+            waitFor(element("entry-amount"))
         }
         element("entry-delete").tap()
         waitFor(element("dialog-button-1"))
         element("dialog-button-1").tap()
-        waitForLabel(element("entry-amount"), "+$123.45")
+        XCTAssertTrue(element("entry-amount").waitForNonExistence(timeout: 10), "A deleted entry leaves no pane")
     }
 
     // MARK: Steps

@@ -37,7 +37,9 @@ enum ScreenContext: Sendable, Equatable {
     case pushed
     /// In a sheet: a Close link.
     case sheet
-    /// Shown inside another screen, such as the detail beside a list. No link.
+    /// Beside a list on a wide window: a Close link, which gives the list the room back.
+    case pane
+    /// Shown inside another screen, with nothing to leave. No link.
     case embedded
 }
 

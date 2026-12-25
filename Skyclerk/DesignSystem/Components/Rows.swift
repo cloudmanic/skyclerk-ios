@@ -219,6 +219,8 @@ struct LedgerRow: View {
                             Text("\(attachments)").type(Typography.chip)
                         }
                         .foregroundStyle(Theme.ink2)
+                        // The count is short and must not lose its digit to a long category.
+                        .fixedSize()
                         .accessibilityLabel("\(attachments) attached")
                     }
                 }
@@ -355,25 +357,48 @@ struct TotalsStrip: View {
     init(_ items: [Item]) { self.items = items }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 24) {
-            ForEach(items) { item in
-                VStack(alignment: .leading, spacing: 5) {
-                    Group {
-                        if let text = item.text {
-                            Text(text).type(Typography.moneyBig).foregroundStyle(surface.ink)
-                        } else if item.isHighlighted {
-                            MoneyText(item.amount, sign: item.sign, tone: .ledger, style: Typography.moneyBig)
-                        } else {
-                            MoneyText(item.amount, sign: item.sign, tone: .inherit, style: Typography.moneyBig).foregroundStyle(surface.ink)
+        // The figures shrink a little to stay side by side. Past that each gets a line, since a shortened total
+        // reads as another amount.
+        ViewThatFits(in: .horizontal) {
+            ForEach(Self.scales, id: \.self) { scale in
+                HStack(alignment: .top, spacing: 24) {
+                    ForEach(items) { item in
+                        VStack(alignment: .leading, spacing: 5) {
+                            figure(item, scale: scale)
+                            Text(item.label).type(Typography.label).foregroundStyle(surface.ink)
                         }
+                        .fixedSize()
+                        .accessibilityElement(children: .combine)
                     }
-                    Text(item.label).type(Typography.label).foregroundStyle(surface.ink)
                 }
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .accessibilityElement(children: .combine)
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(items) { item in
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        figure(item, scale: 1)
+                        Text(item.label).type(Typography.label).foregroundStyle(surface.ink)
+                    }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .accessibilityElement(children: .combine)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// The sizes tried for figures side by side, as shares of the full size.
+    private static let scales: [CGFloat] = [1, 0.86, 0.72]
+
+    /// The figure of one total, in the colour its kind asks for.
+    @ViewBuilder private func figure(_ item: Item, scale: CGFloat) -> some View {
+        let style = Typography.moneyBig.sized(Typography.moneyBig.size * scale)
+        if let text = item.text {
+            Text(text).type(style).foregroundStyle(surface.ink)
+        } else if item.isHighlighted {
+            MoneyText(item.amount, sign: item.sign, tone: .ledger, style: style)
+        } else {
+            MoneyText(item.amount, sign: item.sign, tone: .inherit, style: style).foregroundStyle(surface.ink)
+        }
     }
 }
