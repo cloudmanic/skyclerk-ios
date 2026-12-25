@@ -52,7 +52,8 @@ struct DashboardScreen: View {
             VStack(alignment: .leading, spacing: -2) {
                 Text(DashboardBooks.lead(profit: totals.profit)).type(Typography.display).foregroundStyle(Theme.heroInk)
                 if totals.profit != 0 {
-                    Figure(Money.text(totals.profit, in: app.activeAccount, sign: .none)).padding(.vertical, 2)
+                    Figure(Money.text(totals.profit, in: app.activeAccount, sign: .none), flow: MoneyFlow(signOf: totals.profit))
+                        .padding(.vertical, 2)
                 }
                 Text(span.words).type(Typography.display).foregroundStyle(Theme.heroInk)
             }
@@ -63,7 +64,8 @@ struct DashboardScreen: View {
             .accessibilityIdentifier("dashboard-headline")
             WordTabs(selection: $span, segments: DashboardBooks.Span.allCases.map { Segment($0, $0.title) }, style: .loop)
                 .padding(.top, 16)
-            TotalsStrip([.init("came in", totals.income, sign: .none), .init("went out", totals.expense, sign: .none)])
+            TotalsStrip([.init("came in", totals.income, sign: .none, flow: .incoming),
+                         .init("went out", totals.expense, sign: .none, flow: .outgoing)])
                 .padding(.top, 14)
             HandNote(books.insight(in: app.activeAccount), turn: -1.5)
                 .fixedSize(horizontal: false, vertical: true)

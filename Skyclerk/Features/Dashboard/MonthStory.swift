@@ -48,8 +48,8 @@ struct MonthStory: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(month.monthAndYear).type(Typography.name).foregroundStyle(Theme.ink).accessibilityIdentifier("month-name")
             TotalsStrip([
-                .init("came in", month.income, sign: .none),
-                .init("went out", -month.expense, sign: .none),
+                .init("came in", month.income, sign: .none, flow: .incoming),
+                .init("went out", -month.expense, sign: .none, flow: .outgoing),
                 .init(month.profit < 0 ? "lost" : "made", month.profit, sign: .negative, isHighlighted: true),
             ])
             .accessibilityElement(children: .ignore)

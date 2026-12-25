@@ -177,7 +177,7 @@ private struct GalleryColours: View {
                   ("rule", Theme.rule), ("rule2", Theme.rule2), ("dashed", Theme.dashed)]),
         ("Text and pen", [("ink", Theme.ink), ("ink2", Theme.ink2), ("pen", Theme.pen), ("green", Theme.green), ("red", Theme.red)]),
         ("Marker", [("sun", Theme.sun), ("onSun", Theme.onSun), ("sky", Theme.sky), ("sky2", Theme.sky2), ("blush", Theme.blush),
-                    ("wash", Theme.wash), ("tag", Theme.tag), ("onTag", Theme.onTag)]),
+                    ("leaf", Theme.leaf), ("tag", Theme.tag), ("onTag", Theme.onTag)]),
         ("Hero", [("hero", Theme.hero), ("heroInk", Theme.heroInk), ("heroInk2", Theme.heroInk2), ("heroPen", Theme.heroPen),
                   ("heroIn", Theme.heroIn), ("heroOut", Theme.heroOut), ("heroField", Theme.heroField), ("heroFieldInk", Theme.heroFieldInk)]),
         ("Bars", [("barUp", Theme.barUp), ("barBest", Theme.barBest), ("barDown", Theme.barDown)]),

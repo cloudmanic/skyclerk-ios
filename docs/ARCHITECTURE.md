@@ -166,13 +166,13 @@ ErrorState(error.userMessage) { Task { await reload() } }
 
 ```swift
 MonthBars(months.map { .init($0.letter, $0.profit) }, note: "best month")   // gains up, losses down, one month circled in pen
-CategoryBars([.init("Rent", 2400), .init("Software", 1243.70)])             // names on swipes; color: Theme.wash for income
+CategoryBars([.init("Rent", 2400), .init("Software", 1243.70)])             // names on swipes; color: Theme.leaf for income
 TrendLine(values)
 ```
 
 **Layout**: `Columns { a ; b }` stacks on compact and sits side by side otherwise.
 
-**Colour, type, motion**: `Theme.paper`, `.sheet`, `.panel`, `.ink`, `.ink2`, `.rule`, `.rule2`, `.pen`, `.sun`, `.green`, `.red`, `.blush`, `.wash`, `.tag`, `.note`, and `.hero`, `.heroInk`, `.heroInk2`, `.heroPen` on a hero. Text is `Text("…").type(Typography.body)`. Serif: `display`, `title`, `headline`, `cardTitle`, `name`, `field`, `moneyBig`. Italic: `label`, `labelSmall`, `business`. Plain: `body`, `bodyStrong`, `small`, `meta`, `money`. Handwriting: `hand`, `handSmall`. Animate with `.motion(Motion.quick, value: x)` or `Motion.animate(Motion.sheet) { … }`, which respect Reduce Motion. `Haptics.success()`, `.warning()`, `.select()`.
+**Colour, type, motion**: `Theme.paper`, `.sheet`, `.panel`, `.ink`, `.ink2`, `.rule`, `.rule2`, `.pen`, `.sun`, `.green`, `.red`, `.blush`, `.leaf`, `.tag`, `.note`, and `.hero`, `.heroInk`, `.heroInk2`, `.heroPen` on a hero. Text is `Text("…").type(Typography.body)`. Serif: `display`, `title`, `headline`, `cardTitle`, `name`, `field`, `moneyBig`. Italic: `label`, `labelSmall`, `business`. Plain: `body`, `bodyStrong`, `small`, `meta`, `money`. Handwriting: `hand`, `handSmall`. Animate with `.motion(Motion.quick, value: x)` or `Motion.animate(Motion.sheet) { … }`, which respect Reduce Motion. `Haptics.success()`, `.warning()`, `.select()`.
 
 ## Overlays
 

@@ -199,6 +199,17 @@ struct Avatar: View {
     }
 }
 
+/// Which way money went. It decides the colour of an amount on every surface: green in, red out.
+enum MoneyFlow: Sendable {
+    case incoming
+    case outgoing
+
+    /// The way an amount's sign stands for, or nil for zero.
+    init?(signOf amount: Decimal) {
+        if amount > 0 { self = .incoming } else if amount < 0 { self = .outgoing } else { return nil }
+    }
+}
+
 /// An amount of money, with a plus on income and a true minus sign on expenses.
 struct MoneyText: View {
     /// Which sign an amount shows.
@@ -215,6 +226,8 @@ struct MoneyText: View {
     enum Tone: Sendable {
         /// Green for gains, red for losses.
         case ledger
+        /// Green or red by the way the money went, for an amount whose sign does not say it.
+        case flow(MoneyFlow)
         /// The colour of the text around it.
         case inherit
     }
@@ -244,7 +257,8 @@ struct MoneyText: View {
     /// The colour for the amount, or nil to take the surrounding one.
     private var color: Color? {
         switch tone {
-        case .ledger: amount > 0 ? surface.moneyIn : amount < 0 ? surface.moneyOut : surface.ink
+        case .ledger: surface.money(MoneyFlow(signOf: amount))
+        case .flow(let flow): surface.money(flow)
         case .inherit: nil
         }
     }

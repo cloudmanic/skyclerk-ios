@@ -109,7 +109,7 @@ private struct EntryForm: View {
     var body: some View {
         ScrollViewReader { page in
             Screen(title, headline: draft.kind == .income ? "You earned" : "You spent", trailing: isNew ? "New entry" : "Edit entry", width: .form) {
-                FigureField("Amount", text: $draft.amountText, problem: problems[.amount])
+                FigureField("Amount", text: $draft.amountText, problem: problems[.amount], flow: draft.kind == .income ? .incoming : .outgoing)
                     .padding(.top, 2)
                     .id(EntryProblems.Field.amount)
             } content: {

@@ -243,7 +243,7 @@ struct GalleryCharts: View {
                                       .init("Meals and Entertainment", 310.25), .init("Bank Fees", 12)])
                     }
                     GalleryBlock("Category bars, money in") {
-                        CategoryBars([.init("Sales", 8075.50), .init("Consulting", 4651.10), .init("Other Income", 125)], color: Theme.wash)
+                        CategoryBars([.init("Sales", 8075.50), .init("Consulting", 4651.10), .init("Other Income", 125)], color: Theme.leaf)
                     }
                     GalleryBlock("Trend line") { TrendLine([-410, -590, -530, -600, -450, -240, -280, -40, 260, 580, 1080, 2176]) }
                 }

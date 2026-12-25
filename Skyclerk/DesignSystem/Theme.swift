@@ -55,6 +55,10 @@ enum Theme {
     static let sun = Color(hex: 0xFED24F)
     /// Text and icons on the highlighter, in both modes.
     static let onSun = Color(hex: 0x272F32)
+    /// Money that came in, on the highlighter.
+    static let sunIn = Color(hex: 0x2F5F12)
+    /// Money that went out, on the highlighter.
+    static let sunOut = Color(hex: 0xA80F0F)
     /// The pale blue of label tags and of the income swipes.
     static let sky = Color(hex: 0xB9D6DB)
     /// The deeper blue of a swipe on the hero.
@@ -66,8 +70,8 @@ enum Theme {
     static let barDown = Color(light: 0xA94438, dark: 0xD4756A)
     /// The red swipe behind a spending category.
     static let blush = Color(light: 0xD4756A, dark: 0xA94438).opacity(0.5)
-    /// The blue swipe behind an income category.
-    static let wash = Color(light: 0x91C2DB, dark: 0x2F6176).opacity(0.75)
+    /// The green swipe behind an income category.
+    static let leaf = Color(light: 0x8FB673, dark: 0x4C7030).opacity(0.6)
 
     /// The face of a label tag and the text on it.
     static let tag = Color(light: 0xB9D6DB, dark: 0x2F6176)
@@ -119,9 +123,11 @@ enum Surface: Sendable {
     /// Pen marks, notes and links.
     var pen: Color { self == .paper ? Theme.pen : self == .hero ? Theme.heroPen : Theme.onSun }
     /// Money that came in.
-    var moneyIn: Color { self == .paper ? Theme.green : self == .hero ? Theme.heroIn : Theme.onSun }
+    var moneyIn: Color { self == .paper ? Theme.green : self == .hero ? Theme.heroIn : Theme.sunIn }
     /// Money that went out.
-    var moneyOut: Color { self == .paper ? Theme.red : self == .hero ? Theme.heroOut : Theme.onSun }
+    var moneyOut: Color { self == .paper ? Theme.red : self == .hero ? Theme.heroOut : Theme.sunOut }
+    /// An amount by the way its money went, or main text when it went neither way.
+    func money(_ flow: MoneyFlow?) -> Color { flow == .incoming ? moneyIn : flow == .outgoing ? moneyOut : ink }
     /// The thin rule between rows.
     var rule: Color { self == .paper ? Theme.rule : self == .hero ? Color.white.opacity(0.2) : Theme.onSun.opacity(0.25) }
     /// A field's face and the text in it.

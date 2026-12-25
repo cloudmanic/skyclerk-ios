@@ -43,10 +43,13 @@ struct IncomeStatementScreen: View {
     /// The result in one figure, with both totals where the hero has a column to itself.
     private func summary(_ statement: IncomeStatement) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Figure(Money.text(statement.profit, in: app.activeAccount, sign: .minus), style: Typography.moneyHuge.sized(60))
+            Figure(Money.text(statement.profit, in: app.activeAccount, sign: .minus), style: Typography.moneyHuge.sized(60),
+                   flow: MoneyFlow(signOf: statement.profit))
             Text(statement.profit < 0 ? "loss" : "profit").type(Typography.verb).foregroundStyle(Theme.heroInk)
             if layout != .compact {
-                TotalsStrip([.init("came in", statement.totalIncome), .init("went out", statement.totalExpenses)]).padding(.top, 14)
+                TotalsStrip([.init("came in", statement.totalIncome, flow: .incoming),
+                             .init("went out", statement.totalExpenses, flow: .outgoing)])
+                    .padding(.top, 14)
             }
         }
         .padding(.top, 14)
@@ -81,8 +84,8 @@ struct IncomeStatementScreen: View {
                 Text(app.activeAccount?.name ?? "").type(Typography.headline).foregroundStyle(Theme.ink)
                 Text(statement.range.text()).type(Typography.label).foregroundStyle(Theme.ink2)
             }
-            section("Income", statement.income, total: "Total income", statement.totalIncome)
-            section("Expenses", statement.expenses, total: "Total expenses", statement.totalExpenses)
+            section("Income", statement.income, total: "Total income", statement.totalIncome, flow: .incoming)
+            section("Expenses", statement.expenses, total: "Total expenses", statement.totalExpenses, flow: .outgoing)
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text(statement.profit < 0 ? "Loss" : "Profit").type(Typography.headline).foregroundStyle(Theme.ink)
                 Spacer(minLength: 8)
@@ -105,15 +108,14 @@ struct IncomeStatementScreen: View {
     }
 
     /// One half of the statement: a heading, a ruled line per category, and the total under a firm rule.
-    private func section(_ title: String, _ rows: [NamedAmount], total: String, _ sum: Decimal) -> some View {
+    private func section(_ title: String, _ rows: [NamedAmount], total: String, _ sum: Decimal, flow: MoneyFlow) -> some View {
         RowGroup(title) {
-            if rows.isEmpty { line("None", 0, isQuiet: true) }
-            ForEach(rows) { row in line(row.name.isEmpty ? "No name" : row.name, row.amount) }
+            if rows.isEmpty { line("None", 0, flow: nil) }
+            ForEach(rows) { row in line(row.name.isEmpty ? "No name" : row.name, row.amount, flow: flow) }
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text(total).type(Typography.name).foregroundStyle(Theme.ink)
                 Spacer(minLength: 8)
-                MoneyText(sum, sign: .negative, tone: .inherit, style: Typography.moneyBig.sized(18)).foregroundStyle(Theme.ink)
-                    .minimumScaleFactor(0.6)
+                MoneyText(sum, sign: .negative, tone: .flow(flow), style: Typography.moneyBig.sized(18)).minimumScaleFactor(0.6)
             }
             .frame(minHeight: 48)
             .firmRuleAbove()
@@ -122,12 +124,16 @@ struct IncomeStatementScreen: View {
         }
     }
 
-    /// One category with its figure in the right-hand column.
-    private func line(_ name: String, _ amount: Decimal, isQuiet: Bool = false) -> some View {
+    /// One category with its figure in the right-hand column, in the colour of its half. Without one the line is quiet.
+    private func line(_ name: String, _ amount: Decimal, flow: MoneyFlow?) -> some View {
         HStack(spacing: 12) {
-            Text(name).type(Typography.body).foregroundStyle(isQuiet ? Theme.ink2 : Theme.ink).lineLimit(2)
+            Text(name).type(Typography.body).foregroundStyle(flow == nil ? Theme.ink2 : Theme.ink).lineLimit(2)
             Spacer(minLength: 8)
-            MoneyText(amount, sign: .negative, tone: .inherit, style: Typography.bodyStrong).foregroundStyle(isQuiet ? Theme.ink2 : Theme.ink)
+            if let flow {
+                MoneyText(amount, sign: .negative, tone: .flow(flow), style: Typography.bodyStrong)
+            } else {
+                MoneyText(amount, sign: .negative, tone: .inherit, style: Typography.bodyStrong).foregroundStyle(Theme.ink2)
+            }
         }
         .padding(.vertical, 6)
         .frame(minHeight: 42)

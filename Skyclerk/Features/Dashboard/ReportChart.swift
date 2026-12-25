@@ -57,8 +57,9 @@ struct ReportChart: View {
                 .minimumScaleFactor(0.8)
                 .accessibilityIdentifier("report-chart-name")
             Spacer(minLength: 0)
-            MoneyText(chosen?.amount ?? table.total ?? 0, sign: .negative, tone: .inherit, style: Typography.moneyBig)
-                .foregroundStyle(Theme.onSun)
+            MoneyText(chosen?.amount ?? table.total ?? 0, sign: .negative, style: Typography.moneyBig)
+                // The amount stands on the highlighter, whatever the page around it.
+                .environment(\.surface, .sun)
                 .minimumScaleFactor(0.6)
                 .contentTransition(.numericText())
                 .accessibilityIdentifier("report-chart-amount")
@@ -96,7 +97,7 @@ struct ReportChart: View {
                 .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
                 .background(alignment: .leading) {
                     GeometryReader { row in
-                        Swipe().fill(bar.isLoss ? Theme.blush : Theme.wash)
+                        Swipe().fill(bar.isLoss ? Theme.blush : Theme.leaf)
                             .frame(width: max(26, row.size.width * CGFloat(abs(bar.reach)) * (hasGrown ? 1 : 0.05)), height: 27)
                             .rotationEffect(.degrees(turn))
                             .frame(maxHeight: .infinity)

@@ -176,7 +176,7 @@ struct CategoryBars: View {
     private static let turns: [Double] = [-0.5, 0.4, -0.3, 0.5, -0.4, 0.3]
 
     /// Creates the list. The longest swipe belongs to the largest amount. Spending is red by default; pass
-    /// `Theme.wash` for income.
+    /// `Theme.leaf` for income.
     init(_ items: [Item], color: Color = Theme.blush) {
         self.items = items
         self.color = color

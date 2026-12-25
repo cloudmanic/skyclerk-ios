@@ -90,7 +90,8 @@ struct ReceiptHead: View {
                 PenWord(receipt.stamp.text, receipt.stamp.tone, lands: true).fixedSize()
             }
             if receipt.amount != 0 {
-                Figure(MoneyText.text(receipt.amount, in: account), style: Typography.moneyHuge.sized(isPane ? 46 : 62))
+                Figure(MoneyText.text(receipt.amount, in: account), style: Typography.moneyHuge.sized(isPane ? 46 : 62),
+                       flow: MoneyFlow(signOf: receipt.amount))
                     .padding(.vertical, 2)
             }
             Text(receipt.explanation)

@@ -14,15 +14,18 @@ struct Figure: View {
     var style: TypeStyle
     /// Whether the figure stands on the highlighter. Without it the figure takes the colour of the surface.
     var isMarked: Bool
+    /// The way the money went, which colours the digits. Nil for a figure that is no such amount, such as a price.
+    var flow: MoneyFlow?
 
     @Environment(\.dynamicTypeSize) private var dynamicType
     @Environment(\.surface) private var surface
 
     /// Creates a figure.
-    init(_ text: String, style: TypeStyle = Typography.figure, isMarked: Bool = true) {
+    init(_ text: String, style: TypeStyle = Typography.figure, isMarked: Bool = true, flow: MoneyFlow? = nil) {
         self.text = text
         self.style = style
         self.isMarked = isMarked
+        self.flow = flow
     }
 
     var body: some View {
@@ -44,7 +47,7 @@ struct Figure: View {
             cells(parts.cents, size: size * 0.39).padding(.top, size * 0.16).padding(.leading, size * 0.01)
             if !parts.symbol.isEmpty { cells(parts.symbol, size: size) }
         }
-        .foregroundStyle(isMarked ? Theme.onSun : surface.ink)
+        .foregroundStyle((isMarked ? Surface.sun : surface).money(flow))
         .frame(height: size * 1.06)
         .background {
             if isMarked {
@@ -85,6 +88,8 @@ struct FigureField: View {
     var label: String
     @Binding var text: String
     var problem: String?
+    /// The way the money goes, which colours the digits.
+    var flow: MoneyFlow?
 
     /// The digits' size while they fit.
     private static let style = Typography.moneyHuge.sized(60)
@@ -96,10 +101,11 @@ struct FigureField: View {
     @Environment(\.surface) private var surface
 
     /// Creates the field. The label is also its accessibility label and identifier.
-    init(_ label: String = "Amount", text: Binding<String>, problem: String? = nil) {
+    init(_ label: String = "Amount", text: Binding<String>, problem: String? = nil, flow: MoneyFlow? = nil) {
         self.label = label
         _text = text
         self.problem = problem
+        self.flow = flow
     }
 
     var body: some View {
@@ -116,7 +122,7 @@ struct FigureField: View {
                     .accessibilityIdentifier(label)
             }
             .font(font)
-            .foregroundStyle(surface.ink)
+            .foregroundStyle(surface.money(flow))
             // The line keeps its height when a long amount makes the digits smaller, so the page below stays put.
             .frame(maxWidth: .infinity, minHeight: Self.style.scaledSize(dynamicType) * 1.3, alignment: .leading)
             .contentShape(Rectangle())

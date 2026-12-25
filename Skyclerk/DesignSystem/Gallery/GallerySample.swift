@@ -44,7 +44,7 @@ struct GallerySample: View {
             Figure("$1,157.37").padding(.vertical, 2)
             Text("this month.").type(Typography.display).foregroundStyle(Theme.heroInk)
             WordTabs(selection: $span, segments: Span.allCases.map { Segment($0, $0.rawValue.capitalized) }, style: .loop).padding(.top, 16)
-            TotalsStrip([.init("came in", 3338.95), .init("went out", 2181.58)]).padding(.top, 14)
+            TotalsStrip([.init("came in", 3338.95, flow: .incoming), .init("went out", 2181.58, flow: .outgoing)]).padding(.top, 14)
         }
         .padding(.top, 8)
     }

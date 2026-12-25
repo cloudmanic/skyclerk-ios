@@ -144,7 +144,8 @@ private struct LedgerList: View {
     private var summary: some View {
         VStack(alignment: .leading, spacing: 18) {
             if let totals = ledger.totals {
-                TotalsStrip([.init("came in", totals.income, sign: .none), .init("went out", totals.expense, sign: .none),
+                TotalsStrip([.init("came in", totals.income, sign: .none, flow: .incoming),
+                             .init("went out", totals.expense, sign: .none, flow: .outgoing),
                              .init("profit", totals.profit, isHighlighted: true)])
                     .opacity(pending > 0 ? 0.5 : 1)
             }
@@ -358,7 +359,7 @@ private struct MonthRows: View {
 
     var body: some View {
         RowGroup(month.name, detail: month.year, tone: month.isCurrent ? .current : .past) {
-            if let net = month.net { MoneyText(net, tone: .inherit, style: Typography.moneySmall).foregroundStyle(Theme.ink) }
+            if let net = month.net { MoneyText(net, style: Typography.moneySmall) }
         } content: {
             ForEach(month.entries) { row($0) }
         }

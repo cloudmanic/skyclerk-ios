@@ -184,7 +184,7 @@ private struct EntryHero: View {
                     .minimumScaleFactor(0.6)
                     .accessibilityIdentifier("entry-contact")
             }
-            Figure(Money.text(entry.amount, in: account, sign: .none), style: Typography.moneyHuge)
+            Figure(Money.text(entry.amount, in: account, sign: .none), style: Typography.moneyHuge, flow: entry.isExpense ? .outgoing : .incoming)
                 // The eye reads the direction in the line below; VoiceOver gets it with the amount.
                 .accessibilityLabel(Money.text(entry.amount, in: account, sign: .both))
                 .accessibilityIdentifier("entry-amount")

@@ -331,15 +331,18 @@ struct TotalsStrip: View {
         var sign = MoneyText.Sign.negative
         /// Colours the figure green or red by its sign.
         var isHighlighted = false
+        /// The way the money went, for a total whose sign does not say it.
+        var flow: MoneyFlow?
 
         var id: String { label }
 
         /// Creates a total of money.
-        init(_ label: String, _ amount: Decimal, sign: MoneyText.Sign = .negative, isHighlighted: Bool = false) {
+        init(_ label: String, _ amount: Decimal, sign: MoneyText.Sign = .negative, isHighlighted: Bool = false, flow: MoneyFlow? = nil) {
             self.label = label
             self.amount = amount
             self.sign = sign
             self.isHighlighted = isHighlighted
+            self.flow = flow
         }
 
         /// Creates a total that is not money, such as a count.
@@ -395,6 +398,8 @@ struct TotalsStrip: View {
         let style = Typography.moneyBig.sized(Typography.moneyBig.size * scale)
         if let text = item.text {
             Text(text).type(style).foregroundStyle(surface.ink)
+        } else if let flow = item.flow {
+            MoneyText(item.amount, sign: item.sign, tone: .flow(flow), style: style)
         } else if item.isHighlighted {
             MoneyText(item.amount, sign: item.sign, tone: .ledger, style: style)
         } else {
