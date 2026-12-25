@@ -381,6 +381,12 @@ final class LedgerTests: SkyclerkUITestCase {
         waitFor(close, timeout: 20)
         XCTAssertTrue(element("viewer-save").exists, "The file can be saved from the viewer")
         settleAndShoot(picture)
+        // A zoomed page is larger than the screen, and must still leave the keys in reach.
+        for _ in 0..<3 { app.buttons["Zoom in"].tap() }
+        app.swipeUp()
+        XCTAssertTrue(close.isHittable, "The keys stay in reach when the file is zoomed")
+        XCTAssertTrue(element("viewer-save").isHittable)
+        settleAndShoot("\(picture)-zoomed")
         close.tap()
         XCTAssertTrue(close.waitForNonExistence(timeout: 5))
     }

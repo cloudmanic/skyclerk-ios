@@ -56,22 +56,25 @@ struct ReceiptViewer: View {
     @State private var zoom = ReceiptZoom()
 
     var body: some View {
-        ReceiptPages(document: document.pdf, zoom: zoom)
-            .ignoresSafeArea()
-            .accessibilityLabel(file == nil ? "Receipt, full size" : "File, full size")
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                // A phone has no room for the word beside the icon, and a squeezed pill loses its letters.
-                ViewThatFits(in: .horizontal) {
-                    keys(namesSave: true)
-                    keys(namesSave: false)
-                }
-                .padding(.horizontal, Metrics.gutter)
-                .padding(.vertical, 10)
+        // The file has the room above the keys and is cut at its edges, so no zoom or scroll puts a page over them.
+        VStack(spacing: 0) {
+            ReceiptPages(document: document.pdf, zoom: zoom)
+                .clipped()
+                .accessibilityLabel(file == nil ? "Receipt, full size" : "File, full size")
+            // A phone has no room for the word beside the icon, and a squeezed pill loses its letters.
+            ViewThatFits(in: .horizontal) {
+                keys(namesSave: true)
+                keys(namesSave: false)
             }
+            .padding(.horizontal, Metrics.gutter)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity)
             .background(Theme.hero.ignoresSafeArea())
-            // The buttons stand on the dark field, so they need its light ink.
-            .environment(\.surface, .hero)
-            .accessibilityAction(.escape) { dismiss() }
+        }
+        .background(Theme.hero.ignoresSafeArea())
+        // The buttons stand on the dark field, so they need its light ink.
+        .environment(\.surface, .hero)
+        .accessibilityAction(.escape) { dismiss() }
     }
 
     /// The keys under the file: close, save when the file is on this device, and zoom.
@@ -124,6 +127,7 @@ private struct ReceiptPages: UIViewRepresentable {
     func makeUIView(context: Context) -> PDFView {
         let view = PDFView()
         view.backgroundColor = .clear
+        view.clipsToBounds = true
         view.pageShadowsEnabled = false
         view.autoScales = true
         view.document = document
