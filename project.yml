@@ -23,10 +23,10 @@ settings:
     SWIFT_STRICT_CONCURRENCY: complete
     DEVELOPMENT_TEAM: AA76KHYRNV
     CODE_SIGN_STYLE: Automatic
-    TARGETED_DEVICE_FAMILY: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
     # Has to be higher than 3.0.5, the hybrid build it replaces in the App Store.
     MARKETING_VERSION: "4.0.0"
-    CURRENT_PROJECT_VERSION: "1"
+    CURRENT_PROJECT_VERSION: "7"
     ENABLE_USER_SCRIPT_SANDBOXING: "YES"
 
 targets:
@@ -43,8 +43,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.cloudmanic.skyclerk
-        # Set on the target, because xcodegen's target defaults add iPad and win over the project setting.
-        TARGETED_DEVICE_FAMILY: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SUPPORTS_MACCATALYST: false
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: false
@@ -57,14 +56,27 @@ targets:
         CFBundleDisplayName: Skyclerk
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        UILaunchStoryboardName: LaunchScreen
-        # The app paints its own colors, so system sheets and keyboards must stay light too.
-        UIUserInterfaceStyle: Light
-        # Every screen has a dark top edge, so the status bar is always light.
-        UIViewControllerBasedStatusBarAppearance: false
-        UIStatusBarStyle: UIStatusBarStyleLightContent
+        # A plain paper screen in light or dark, so the first frame matches the app.
+        UILaunchScreen:
+          UIColorName: Paper
+        # The headline and handwriting faces in Skyclerk/Resources/Fonts.
+        UIAppFonts:
+          - Fraunces.ttf
+          - Fraunces-Italic.ttf
+          - Caveat.ttf
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        # Split View, Slide Over and resizable windows on iPad.
+        UIRequiresFullScreen: false
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
         NSCameraUsageDescription: To Take Photos and Video
         NSPhotoLibraryUsageDescription: To Pick Photos from Library
         NSPhotoLibraryAddUsageDescription: Store camera photos to camera

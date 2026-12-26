@@ -9,7 +9,7 @@ import Foundation
 
 /// Signing in and out, and what happens when the app opens, returns or loses its session.
 extension AppModel {
-    /// Signs in and opens Home. Nothing is saved unless the accounts load too, so a half-finished
+    /// Signs in and opens the app. Nothing is saved unless the accounts load too, so a half-finished
     /// login can not leave the app signed in without an account.
     func logIn(email: String, password: String) async throws {
         let login = try await api.client.send(.login(email: email, password: password, clientID: AppConfig.clientID))
@@ -26,13 +26,12 @@ extension AppModel {
         openHome()
     }
 
-    /// Creates a user with their first account, signs in and opens Home.
+    /// Creates a user with their first account, signs in and opens the app.
     /// Security-check tokens work once, so reset the challenge when this throws.
-    func register(name: String, email: String, password: String, turnstileToken: String) async throws {
-        let (first, last) = RegisterRequest.split(name: name)
-        let answer = try await api.client.send(.register(RegisterRequest(
-            first: first, last: last, email: email, password: password,
-            clientID: AppConfig.clientID, turnstileToken: turnstileToken)))
+    func register(firstName first: String, lastName last: String, email: String, password: String, company: String = "",
+                  turnstileToken: String) async throws {
+        let answer = try await api.register(firstName: first, lastName: last, email: email, password: password,
+                                            company: company, turnstileToken: turnstileToken)
         session.start(token: answer.accessToken, userID: answer.userID, email: email, accountID: answer.accountID)
         api.tracker.identify(userID: answer.userID, firstName: first, lastName: last, email: email)
         // Mixpanel needs a moment to create the profile before the first event.
@@ -52,7 +51,7 @@ extension AppModel {
     /// Clears a leftover session. The login and register screens call this when they open. SwiftUI can report them as
     /// opening again while they slide away after a sign-in, and that must not end the session that just began.
     func forgetSession() {
-        guard router.root == .signedOut else { return }
+        guard router.flow == .signedOut else { return }
         session.clear()
         clearSessionState()
     }
@@ -61,8 +60,8 @@ extension AppModel {
     func becameActive() {
         purchases.start()
         ping.start { [weak self] verdict in self?.handle(verdict) }
-        guard router.root == .home else { return }
-        Task { await refreshHome() }
+        guard router.flow == .home else { return }
+        Task { await refresh() }
     }
 
     /// Stops pinging while nobody is looking.
@@ -70,7 +69,7 @@ extension AppModel {
 
     /// Acts on a ping. The paywall and the signed-out screens are left alone.
     func handle(_ verdict: PingMonitor.Verdict) {
-        guard router.root == .home, router.path.last != .paywall else { return }
+        guard router.flow == .home, router.path.last != .paywall else { return }
         switch verdict {
         case .ok: break
         case .paymentRequired: Task { await showPaywallIfItHelps() }
@@ -79,19 +78,20 @@ extension AppModel {
     }
 
     /// Forces the paywall, but only on an account that can pay through the App Store. Anyone who pays another way
-    /// could not get past it, so they keep Home.
+    /// could not get past it, so they keep the app.
     private func showPaywallIfItHelps() async {
         let accountID = session.accountID
         guard let billing = try? await api.billing(), billing.processor == .none, session.accountID == accountID,
-              router.root == .home, router.path.last != .paywall else { return }
+              router.flow == .home, router.path.last != .paywall else { return }
         router.show(.paywall)
     }
 
-    /// Opens a fresh Home and loads it.
+    /// Opens the app on a fresh Dashboard and loads it.
     private func openHome() {
         clearStores()
         router.show(.home)
-        Task { await refreshHome() }
+        Haptics.success()
+        Task { await refresh() }
     }
 
     /// Clears everything the user could see before the next one signs in.
@@ -111,7 +111,7 @@ extension AppModel {
     /// Drops loaded data.
     private func clearStores() {
         discardDraft()
-        home.reset()
+        isSwitchingAccount = false
         ledger.reset()
         receipts.reset()
     }
