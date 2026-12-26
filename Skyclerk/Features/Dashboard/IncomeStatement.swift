@@ -44,29 +44,10 @@ struct IncomeStatement: Equatable, Sendable {
     /// The file the share key hands over.
     var file: ReportFile { ReportFile(name: "skyclerk-income-statement.csv", text: csv) }
 
-    /// The statement as plain text, with the amounts lined up on the right for a fixed-width face.
-    func text(business: String, account: Account?, calendar: Calendar = .current) -> String {
-        /// An amount in the account's currency.
-        func money(_ amount: Decimal) -> String { Money.text(amount, in: account, sign: .minus) }
-        var lines: [(String, String)] = []
-        lines.append(("INCOME", ""))
-        lines += income.map { ($0.name, money($0.amount)) }
-        lines.append(("Total income", money(totalIncome)))
-        lines.append(("", ""))
-        lines.append(("EXPENSES", ""))
-        lines += expenses.map { ($0.name, money($0.amount)) }
-        lines.append(("Total expenses", money(totalExpenses)))
-        lines.append(("", ""))
-        lines.append(("PROFIT", money(profit)))
-        let nameWidth = lines.map(\.0.count).max() ?? 0
-        let amountWidth = lines.map(\.1.count).max() ?? 0
-        let body = lines.map { name, amount -> String in
-            guard !amount.isEmpty else { return name }
-            return name.padding(toLength: nameWidth, withPad: " ", startingAt: 0) + "  "
-                + String(repeating: " ", count: amountWidth - amount.count) + amount
-        }
-        let head = [business, "Income Statement", range.text(calendar: calendar)].filter { !$0.isEmpty }
-        return (head + [""] + body).joined(separator: "\n")
+    /// The name of the PDF for some days, the same one the server gives it.
+    static func pdfName(for range: ReportRange, calendar: Calendar = .current) -> String {
+        let start = ServerDate.day(from: range.start, timeZone: calendar.timeZone)
+        return "income-statement-\(start)-to-\(ServerDate.day(from: range.end, timeZone: calendar.timeZone)).pdf"
     }
 }
 
@@ -74,11 +55,16 @@ struct IncomeStatement: Equatable, Sendable {
 @MainActor
 @Observable
 final class IncomeStatementModel {
-    var range: ReportRange
+    /// The chosen days. Other days make a PDF that is on its way the wrong one.
+    var range: ReportRange { didSet { if range != oldValue { pdfRange = nil } } }
     /// The loaded statement, or nil while there is none to show.
     private(set) var statement: IncomeStatement?
     /// Why the statement could not be loaded, or nil.
     private(set) var errorMessage: String?
+    /// The days a PDF is being fetched for, or nil. The screen runs `fetchPDF` for as long as it is set.
+    private(set) var pdfRange: ReportRange?
+    /// The fetched PDF on this device, until the share sheet has it.
+    var pdf: URL?
 
     /// The account the statement belongs to, so another account's never shows under this one's name.
     @ObservationIgnored private var accountID: Int?
@@ -92,6 +78,7 @@ final class IncomeStatementModel {
 
     /// Whether the statement on screen is for the chosen days.
     var isCurrent: Bool { statement?.range == range }
+    var isFetchingPDF: Bool { pdfRange != nil }
 
     /// Loads the profit and loss by category for the chosen days and turns it into the statement.
     func load(from app: AppModel) async {
@@ -111,6 +98,25 @@ final class IncomeStatementModel {
             guard current == generation, !(error is CancellationError) else { return }
             statement = nil
             errorMessage = error.userMessage
+        }
+    }
+
+    /// Asks for the PDF of the days on screen.
+    func requestPDF() { pdfRange = range }
+
+    /// Downloads the PDF that was asked for and hands it to the share sheet, or says why there is none.
+    func fetchPDF(from app: AppModel) async {
+        guard let range = pdfRange else { return }
+        do {
+            let data = try await app.api.incomeStatementPDF(range)
+            let file = try ReportFile.save(data, as: IncomeStatement.pdfName(for: range))
+            guard !Task.isCancelled else { return }
+            pdf = file
+            pdfRange = nil
+        } catch {
+            guard !Task.isCancelled else { return }
+            pdfRange = nil
+            await app.overlays.message("Oops!", error.userMessage)
         }
     }
 }

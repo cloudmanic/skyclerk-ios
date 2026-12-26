@@ -37,29 +37,6 @@ struct IncomeStatementTests {
         #expect(statement.file.name == "skyclerk-income-statement.csv")
     }
 
-    /// The text lines its figures up on the right and leads with whose statement it is.
-    @Test func text() {
-        let statement = IncomeStatement(range: range, rows: rows)
-        #expect(statement.text(business: "Juniper Studio", account: nil, calendar: Sample.calendar) == """
-        Juniper Studio
-        Income Statement
-        Jan 1, 2026 – Dec 24, 2026
-
-        INCOME
-        Consulting         $300.00
-        sales              $900.50
-        Total income     $1,200.50
-
-        EXPENSES
-        Meals               $40.25
-        Rent             $2,400.00
-        Total expenses   $2,440.25
-
-        PROFIT          \u{2212}$1,239.75
-        """)
-        #expect(statement.text(business: "", account: Sample.euros, calendar: Sample.calendar).hasPrefix("Income Statement\n"))
-    }
-
     /// The screen opens on this year so far and loads the profit and loss by category for it.
     @Test func loading() async {
         let fails = Locked(false)
@@ -73,9 +50,60 @@ struct IncomeStatementTests {
         await model.load(from: app)
         #expect(model.statement?.profit == 300 && model.isCurrent)
         #expect(transport.requests.last?.url?.path().hasSuffix("/reports/pnl-category") == true)
-        #expect(transport.requests.last?.url?.query() == "start=2026-01-01&end=2026-03-16&sort=asc")
+        #expect(transport.requests.last?.url?.query() == "start=2026-01-01&end=2026-03-15&sort=asc")
         fails.value = true
         await model.load(from: app)
         #expect(model.statement == nil && model.errorMessage == "Try later.")
+    }
+
+    /// The PDF is asked for by the days on screen and lands on this device under the server's name for it.
+    @Test func pdf() async throws {
+        let transport = StubTransport(body: "%PDF-1.4 statement")
+        let model = IncomeStatementModel()
+        model.range = ReportRange(start: Sample.local(2026, 1, 1), end: Sample.local(2026, 3, 15))
+        await model.fetchPDF(from: Make.app(transport))
+        #expect(transport.requests.isEmpty && !model.isFetchingPDF)
+        model.requestPDF()
+        #expect(model.isFetchingPDF)
+        await model.fetchPDF(from: Make.app(transport))
+        #expect(transport.requests.last?.url?.query() == "start=2026-01-01&end=2026-03-15")
+        let file = try #require(model.pdf)
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        #expect(file.lastPathComponent == "income-statement-2026-01-01-to-2026-03-15.pdf")
+        #expect(try Data(contentsOf: file) == Data("%PDF-1.4 statement".utf8) && !model.isFetchingPDF)
+    }
+
+    /// A refusal shows the server's words, and a page that is no PDF is never shared. Both leave the key ready again.
+    @Test(arguments: [(500, #"{"errors":{"system":"Unable to create the income statement."}}"#, "Unable to create the income statement."),
+                      (200, "<!DOCTYPE html>", "Something went wrong. Please try again.")])
+    func pdfFailure(status: Int, body: String, message: String) async {
+        let app = Make.app(StubTransport(status: status, body: body))
+        let model = IncomeStatementModel()
+        model.requestPDF()
+        let fetch = Task { await model.fetchPDF(from: app) }
+        #expect(await Make.eventually { !app.overlays.items.isEmpty })
+        guard case let .alert(alert) = app.overlays.items.last?.layer else {
+            Issue.record("No alert")
+            return
+        }
+        #expect(alert.message == message && model.pdf == nil && !model.isFetchingPDF)
+        alert.close(0)
+        await fetch.value
+    }
+
+    /// Other days drop a PDF that is on its way, without a word.
+    @Test func pdfOfOtherDays() async {
+        let app = Make.app(StubTransport { _ in
+            try await Task.sleep(for: .seconds(30))
+            return .init(body: "%PDF")
+        })
+        let model = IncomeStatementModel()
+        model.requestPDF()
+        let fetch = Task { await model.fetchPDF(from: app) }
+        model.range = Sample.range("2026-02-01", "2026-02-28")
+        #expect(!model.isFetchingPDF)
+        fetch.cancel()
+        await fetch.value
+        #expect(model.pdf == nil && app.overlays.items.isEmpty)
     }
 }

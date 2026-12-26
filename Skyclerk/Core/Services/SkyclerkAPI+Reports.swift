@@ -21,6 +21,14 @@ extension SkyclerkAPI {
         try await client.send(.report(report, range, order: order, accountID: accountID()))
     }
 
+    /// Loads the income statement as a PDF, laid out by the server.
+    func incomeStatementPDF(_ range: ReportRange) async throws -> Data {
+        let data = try await client.send(.incomeStatementPDF(range, accountID: accountID()))
+        // A web page can come back with a 200 too, and must not be shared under a PDF's name.
+        guard data.starts(with: Data("%PDF".utf8)) else { throw APIError.invalidResponse }
+        return data
+    }
+
     /// Loads one page of the account's log, latest first.
     func activities(page: Int = 1, limit: Int = 25) async throws -> Page<Activity> {
         try await client.sendPage(.activities(page: page, limit: limit, accountID: accountID()))

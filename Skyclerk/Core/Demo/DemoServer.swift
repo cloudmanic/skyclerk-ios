@@ -32,6 +32,12 @@ struct DemoServer: Sendable {
                        "X-No-Limit-Count": String(rows.count)]
         }
 
+        /// A PDF.
+        init(pdf: Data) {
+            body = pdf
+            headers = ["Content-Type": "application/pdf"]
+        }
+
         /// Success without a body.
         static let done: Answer = {
             var answer = Answer([:], status: 204)
@@ -383,9 +389,20 @@ struct DemoServer: Sendable {
     /// Reports. The current year is the sample year.
     private static func report(_ call: Call, in account: DemoAccount) -> Answer {
         let name = call.path.last ?? ""
+        if name == "income-statement" { return statement(call, in: account) }
         guard name == "pnl-current-year" else { return Answer(account.report(name, query: call.query)) }
         let profit = account.entries.filter { $0.day.hasPrefix("2026") }.map(\.cents).reduce(0, +)
         return Answer(["year": 2026, "value": DemoAccount.amount(profit)] as [String: Any])
+    }
+
+    /// The income statement as a PDF, with only its sums. The server asks for both days.
+    private static func statement(_ call: Call, in account: DemoAccount) -> Answer {
+        guard let start = call.query["start"], let end = call.query["end"] else {
+            return .refuse(fields: ["start": "The start field must be a date formatted as YYYY-MM-DD."])
+        }
+        let totals = DemoAccount.totals(account.entries(from: start, through: end))
+        let lines = [account.name, "\(start) to \(end)"] + ["income", "expense", "profit"].map { "\($0): \(totals[$0] ?? 0)" }
+        return Answer(pdf: DemoFiles.draw(name: "statement.pdf", title: "Income Statement", lines: lines))
     }
 }
 #endif

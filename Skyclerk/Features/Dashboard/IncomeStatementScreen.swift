@@ -38,6 +38,8 @@ struct IncomeStatementScreen: View {
         .task(id: Question(start: model.range.start, end: model.range.end, books: app.booksVersion)) {
             await model.load(from: app)
         }
+        // Tied to the screen, so leaving it or choosing other days stops the download.
+        .task(id: model.pdfRange) { await model.fetchPDF(from: app) }
     }
 
     /// The result in one figure, with both totals where the hero has a column to itself.
@@ -140,17 +142,20 @@ struct IncomeStatementScreen: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// The two ways out of the app: the statement as text to paste anywhere, and as a file for a spreadsheet.
+    /// The two ways out of the app: the statement as a PDF to read or print, and as a file for a spreadsheet.
+    /// Both rest while the PDF is on its way, since only one share sheet can be open.
     @ViewBuilder private var share: some View {
+        @Bindable var model = model
         let statement = model.isCurrent ? model.statement : nil
-        let isOff = statement?.isEmpty != false
-        ShareLink(item: statement?.text(business: app.activeAccount?.name ?? "", account: app.activeAccount) ?? "") {
-            Label("Text", systemImage: "square.and.arrow.up")
+        let isOff = statement?.isEmpty != false || model.isFetchingPDF
+        Button { model.requestPDF() } label: {
+            if model.isFetchingPDF { ButtonSpinner(size: 8) } else { Label("PDF", systemImage: "square.and.arrow.up") }
         }
         .buttonStyle(.pill(.plain, size: .big))
         .disabled(isOff)
-        .accessibilityLabel("Share as text")
-        .accessibilityIdentifier("statement-share-text")
+        .accessibilityLabel(model.isFetchingPDF ? "Loading the PDF" : "Share as PDF")
+        .accessibilityIdentifier("statement-share-pdf")
+        .shareSheet(file: $model.pdf)
         ShareLink(item: statement?.file ?? ReportFile(name: "skyclerk-income-statement.csv", text: ""),
                   preview: SharePreview("skyclerk-income-statement.csv")) {
             Label("CSV", systemImage: "square.and.arrow.up")

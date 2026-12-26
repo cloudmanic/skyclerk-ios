@@ -285,7 +285,7 @@ struct DemoAccount: Sendable {
         type == "income" ? cents >= 0 : type == "expense" ? cents < 0 : true
     }
 
-    /// Whether an entry lies in a range, which ends as the end day begins.
+    /// Whether an entry lies in a range of the ledger's filter, which ends as the end day begins.
     static func isBetween(_ entry: DemoEntry, _ start: String?, _ end: String?) -> Bool {
         (start.map { entry.day >= $0 } ?? true) && (end.map { entry.day < $0 } ?? true)
     }

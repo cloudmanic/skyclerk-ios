@@ -37,13 +37,16 @@ struct ReportFile: Transferable, Sendable, Equatable {
     var name: String
     var text: String
 
-    /// Writes the file into a folder of its own, so the name stays as given, and returns where it is.
-    /// It starts with a byte order mark, without which Excel misreads names with accents.
-    func write(in directory: URL = FileManager.default.temporaryDirectory) throws -> URL {
-        let folder = directory.appending(path: "reports-\(UUID().uuidString)", directoryHint: .isDirectory)
+    /// Writes the file and returns where it is. It starts with a byte order mark, without which Excel misreads
+    /// names with accents.
+    func write() throws -> URL { try Self.save(Data(("\u{FEFF}" + text).utf8), as: name) }
+
+    /// Writes data into a temporary folder of its own, so the name stays as given, and returns where it is.
+    static func save(_ data: Data, as name: String) throws -> URL {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "reports-\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let url = folder.appending(path: name)
-        try Data(("\u{FEFF}" + text).utf8).write(to: url, options: .atomic)
+        try data.write(to: url, options: .atomic)
         return url
     }
 

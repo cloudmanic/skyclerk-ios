@@ -44,8 +44,8 @@ struct DashboardModelTests {
         #expect(books.topExpenses.map(\.name) == ["Rent", "Software"])
         #expect(books.activities.map(\.id) == [9] && !books.isFirstRun)
         let queries = Dictionary(uniqueKeysWithValues: transport.requests.map { ($0.url!.lastPathComponent, $0.url!.query() ?? "") })
-        #expect(queries["pnl"]?.contains("start=2025-12-01&end=2027-01-01&group=month") == true)
-        #expect(queries["pnl-category"]?.contains("start=2026-01-01&end=2027-01-01") == true)
+        #expect(queries["pnl"]?.contains("start=2025-12-01&end=2026-12-31&group=month") == true)
+        #expect(queries["pnl-category"]?.contains("start=2026-01-01&end=2026-12-31") == true)
         #expect(queries["activities"] == "page=1&limit=10")
         #expect(queries["ledger-summary"] == "type=")
     }

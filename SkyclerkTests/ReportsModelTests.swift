@@ -83,7 +83,7 @@ struct ReportsModelTests {
         await model.load(from: app)
         #expect(model.table?.rows.map(\.name) == ["Rent"] && model.isCurrent && model.errorMessage == nil)
         #expect(transport.requests.last?.url?.path().hasSuffix("/reports/pnl-category") == true)
-        #expect(transport.requests.last?.url?.query() == "start=2026-01-01&end=2026-03-16&sort=asc")
+        #expect(transport.requests.last?.url?.query() == "start=2026-01-01&end=2026-03-15&sort=asc")
 
         model.kind = .incomeByContact
         #expect(!model.isCurrent)

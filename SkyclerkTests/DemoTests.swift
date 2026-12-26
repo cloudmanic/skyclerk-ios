@@ -42,6 +42,7 @@ struct DemoTests {
         #expect(try await api.report(.incomeByContact, year).map(\.amount).reduce(0, +) == totals.income)
         #expect(try await api.report(.expensesByContact, year).map(\.amount).reduce(0, +) == totals.expense)
         #expect(try await !api.report(.label, year).isEmpty)
+        #expect(try await api.incomeStatementPDF(year).starts(with: Data("%PDF".utf8)))
     }
 
     /// Lists fill more than one page and show every kind of detail.

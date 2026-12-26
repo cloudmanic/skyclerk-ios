@@ -17,11 +17,10 @@ struct ReportRange: Sendable, Equatable {
         ReportRange(start: calendar.dateInterval(of: .year, for: today)?.start ?? today, end: today)
     }
 
-    /// The query the server understands. Its reports stop when the end day begins, so the day after is sent.
+    /// The query the server understands. The server counts both days in full.
     func query(calendar: Calendar = .current) -> [URLQueryItem] {
-        let dayAfter = calendar.date(byAdding: .day, value: 1, to: end) ?? end
-        return [URLQueryItem(name: "start", value: ServerDate.day(from: start, timeZone: calendar.timeZone)),
-                URLQueryItem(name: "end", value: ServerDate.day(from: dayAfter, timeZone: calendar.timeZone))]
+        [URLQueryItem(name: "start", value: ServerDate.day(from: start, timeZone: calendar.timeZone)),
+         URLQueryItem(name: "end", value: ServerDate.day(from: end, timeZone: calendar.timeZone))]
     }
 }
 

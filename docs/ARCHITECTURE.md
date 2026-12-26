@@ -102,6 +102,13 @@ LoadMoreButton(isLoading: store.isLoading) { … }
 
 Big buttons fill the width and belong at the bottom of a screen; one main button per screen. `fills:` overrides the default. A main button is dark on paper and yellow on a slate hero.
 
+**Sharing** (`ShareSheet.swift`)
+
+```swift
+ShareLink(item: table.file) { … }                 // a file the app writes itself
+Button("PDF") { … }.shareSheet(file: $model.pdf)  // a file that is fetched first: the sheet opens once it is set
+```
+
 **Groups** (`Cards.swift`)
 
 ```swift
@@ -224,7 +231,7 @@ Everything else a screen loads itself, into its own `@State`, from `app.api` (`C
 | Lists | `contacts(search:page:limit:)`, `contact(id:)`, `createContact`, `updateContact`, `deleteContact(id:)`, `categories()`, `categories(_ kind:)`, `createCategory(name:kind:)`, `renameCategory(_:to:)`, `deleteCategory(id:)`, `labels()`, `createLabel(name:)`, `renameLabel(_:to:)`, `deleteLabel(id:)` |
 | Files | `uploadFile(_: UploadFile)` for a chosen image or PDF (wrap it in `UploadProgress.$report.withValue { share in … }` to follow it), `uploadFile(_: UploadImage)` for a prepared photo |
 | Snap!Clerk | `receiptUsage()`, `receipts(page:)`; sending goes through `app.submitReceipt(_:)` with `ReceiptUpload(image:…)` or `ReceiptUpload(file:…)` |
-| Reports | `profitAndLoss(_ range:by:order:)` gives `[PeriodTotals]` (`PeriodTotals.everyMonth(in:from:)` fills empty months); `report(.category / .label / .incomeByContact / .expensesByContact, range)` gives `[NamedAmount]`, sorted by name; `activities(page:limit:)` |
+| Reports | `profitAndLoss(_ range:by:order:)` gives `[PeriodTotals]` (`PeriodTotals.everyMonth(in:from:)` fills empty months); `report(.category / .label / .incomeByContact / .expensesByContact, range)` gives `[NamedAmount]`, sorted by name; `incomeStatementPDF(_ range)` gives the file as `Data`; `activities(page:limit:)` |
 
 Money is written in the account's currency: `MoneyText` does it by itself, and plain text uses `Money.text(amount, in: app.activeAccount, sign:cents:)`. `Currency.all` is the list for the currency picker.
 

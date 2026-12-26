@@ -30,6 +30,8 @@ struct Endpoint<Response: Decodable & Sendable>: Sendable {
     var body: RequestBody = .none
     /// Login, registration and its configuration are called before a token exists.
     var requiresAuth = true
+    /// The kind of body asked for. A call for a file has `Data` as its response and gets the body as it came.
+    var accepts = "application/json"
 }
 
 /// The response of calls that answer 204 or whose body nobody needs.

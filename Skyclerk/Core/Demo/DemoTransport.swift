@@ -18,7 +18,7 @@ struct DemoTransport: HTTPTransport {
         let isHeld = LaunchOptions.demoHold.map { "\(request.httpMethod ?? "GET") \(url.path())".hasSuffix($0) } ?? false
         try await Task.sleep(for: isHeld ? .seconds(10) : .milliseconds(150))
         let answer = server.update { $0.answer(request) }
-        let headers = answer.headers.merging(["Content-Type": "application/json"]) { $1 }
+        let headers = answer.headers.merging(["Content-Type": "application/json"]) { own, _ in own }
         return (answer.body, HTTPURLResponse(url: url, statusCode: answer.status, httpVersion: nil, headerFields: headers)!)
     }
 }

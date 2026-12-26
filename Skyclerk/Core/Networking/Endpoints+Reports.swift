@@ -43,6 +43,13 @@ extension Endpoint where Response == [NamedAmount] {
     }
 }
 
+extension Endpoint where Response == Data {
+    /// The income statement as a PDF.
+    static func incomeStatementPDF(_ range: ReportRange, accountID: Int, calendar: Calendar = .current) -> Endpoint {
+        Endpoint(path: "/api/v3/\(accountID)/reports/income-statement", query: range.query(calendar: calendar), accepts: "application/pdf")
+    }
+}
+
 extension Endpoint where Response == [Activity] {
     /// One page of the account's log, latest first.
     static func activities(page: Int, limit: Int, accountID: Int) -> Endpoint {

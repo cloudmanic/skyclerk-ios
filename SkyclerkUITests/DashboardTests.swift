@@ -79,7 +79,7 @@ final class DashboardTests: SkyclerkUITestCase {
         scrollTo("Income Statement").tap()
         waitFor(element("statement-profit"))
         waitFor(element("statement-share-csv"))
-        XCTAssertTrue(element("statement-share-text").isEnabled)
+        XCTAssertTrue(element("statement-share-pdf").isEnabled)
         if !usesServer {
             XCTAssertTrue(element("statement-Total income").label.contains("$12,851.60"), element("statement-Total income").label)
             XCTAssertTrue(element("statement-profit").label.contains("$2,176.12"), element("statement-profit").label)
@@ -100,6 +100,35 @@ final class DashboardTests: SkyclerkUITestCase {
         XCTAssertTrue(sheet.waitForExistence(timeout: 10) || app.navigationBars["UIActivityContentView"].waitForExistence(timeout: 5),
                       "The share sheet did not open")
         attachScreenshot("Reports share sheet")
+    }
+
+    /// The PDF key fetches the statement and hands it to the system's share sheet, and is ready again after that.
+    func testStatementPDFOpensTheShareSheet() throws {
+        try launch(signedIn: true, extra: ["SKYCLERK_SCREEN": "income-statement"])
+        waitFor(element("statement-profit"))
+        let key = app.buttons["statement-share-pdf"]
+        key.tap()
+        let sheet = app.otherElements["ActivityListView"].firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 15) || app.navigationBars["UIActivityContentView"].waitForExistence(timeout: 5),
+                      "The share sheet did not open")
+        attachScreenshot("Statement share sheet")
+        XCTAssertTrue(key.isEnabled)
+    }
+
+    /// While the PDF is on its way both keys rest, and other days call it off.
+    func testStatementPDFWaits() throws {
+        guard !usesServer else { throw XCTSkip("Only the sample server can be told to be slow.") }
+        try launch(signedIn: true, extra: ["SKYCLERK_SCREEN": "income-statement", "SKYCLERK_DEMO_HOLD": "/reports/income-statement"])
+        waitFor(element("statement-profit"))
+        let key = app.buttons["statement-share-pdf"]
+        key.tap()
+        let rests = NSPredicate(format: "isEnabled == false"), isReady = NSPredicate(format: "isEnabled == true")
+        wait(for: [expectation(for: rests, evaluatedWith: key)], timeout: 5)
+        XCTAssertFalse(element("statement-share-csv").isEnabled)
+        attachScreenshot("Statement PDF loading")
+        element("range-thisMonth").tap()
+        wait(for: [expectation(for: isReady, evaluatedWith: key)], timeout: 5)
+        XCTAssertFalse(app.otherElements["ActivityListView"].firstMatch.waitForExistence(timeout: 11), "A PDF of other days was shared")
     }
 
     /// The log opens from the Dashboard, its rows lead to their entries, and it pages.

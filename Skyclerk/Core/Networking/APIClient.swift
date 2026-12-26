@@ -48,7 +48,7 @@ struct APIClient: Sendable {
         guard let url = components.url else { throw APIError.invalidResponse }
         var request = URLRequest(url: url)
         request.httpMethod = endpoint.method.rawValue
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue(endpoint.accepts, forHTTPHeaderField: "Accept")
         if endpoint.requiresAuth, let token {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
@@ -86,6 +86,7 @@ struct APIClient: Sendable {
             throw APIError(status: response.statusCode, body: data)
         }
         if let empty = EmptyResponse() as? Response { return (empty, response) }
+        if let file = data as? Response { return (file, response) }
         do {
             return (try JSONCoding.decoder().decode(Response.self, from: data), response)
         } catch {

@@ -223,19 +223,22 @@ struct RequestTests {
         #expect(line(try build(.receiptUsage(accountID: 7))) == "GET /api/v3/7/snapclerk/usage")
     }
 
-    /// Reports include their last day, so the day after is sent.
+    /// Reports are asked for by their first and last day, on the calendar of the time zone at hand.
     @Test func reports() throws {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "America/Los_Angeles")!
         let end = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 31, hour: 23)))
         let range = ReportRange.yearToDate(end, calendar: calendar)
         let pnl = try build(.profitAndLoss(range, by: .quarter, order: .descending, accountID: 7, calendar: calendar))
-        #expect(line(pnl) == "GET /api/v3/7/reports/pnl?start=2026-01-01&end=2027-01-01&group=quarter&sort=desc")
+        #expect(line(pnl) == "GET /api/v3/7/reports/pnl?start=2026-01-01&end=2026-12-31&group=quarter&sort=desc")
         let paths = try NamedReport.allCases.map {
             line(try build(.report($0, range, order: .ascending, accountID: 7, calendar: calendar)))
         }
         #expect(paths == ["pnl-category", "pnl-label", "income-by-contact", "expenses-by-contact"]
-            .map { "GET /api/v3/7/reports/\($0)?start=2026-01-01&end=2027-01-01&sort=asc" })
+            .map { "GET /api/v3/7/reports/\($0)?start=2026-01-01&end=2026-12-31&sort=asc" })
+        let pdf = try build(.incomeStatementPDF(range, accountID: 7, calendar: calendar))
+        #expect(line(pdf) == "GET /api/v3/7/reports/income-statement?start=2026-01-01&end=2026-12-31")
+        #expect(pdf.value(forHTTPHeaderField: "Accept") == "application/pdf" && pnl.value(forHTTPHeaderField: "Accept") == "application/json")
     }
 
     /// The log of the account and of one entry.

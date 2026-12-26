@@ -120,9 +120,14 @@ extension DemoAccount {
         ]
     }
 
+    /// The entries a report covers, those of its last day included.
+    func entries(from start: String?, through end: String?) -> [DemoEntry] {
+        entries.filter { entry in (start.map { entry.day >= $0 } ?? true) && (end.map { entry.day <= $0 } ?? true) }
+    }
+
     /// A report by its path. Periods and names without entries are left out, as on the server.
     func report(_ name: String, query: [String: String]) -> [[String: Any]] {
-        let rows = entries.filter { Self.isBetween($0, query["start"], query["end"]) }
+        let rows = entries(from: query["start"], through: query["end"])
         var groups: [String: [DemoEntry]] = [:]
         for entry in rows {
             let keys = name == "pnl" ? [Self.period(of: entry, by: query["group"])] : names(of: entry, in: name)
