@@ -30,6 +30,8 @@ struct Endpoint<Response: Decodable & Sendable>: Sendable {
     var body: RequestBody = .none
     /// Login, registration and its configuration are called before a token exists.
     var requiresAuth = true
+    /// The kind of body asked for. A call for a file has `Data` as its response and gets the body as it came.
+    var accepts = "application/json"
 }
 
 /// The response of calls that answer 204 or whose body nobody needs.
@@ -41,10 +43,14 @@ struct EmptyResponse: Decodable, Sendable, Equatable {
     init(from decoder: Decoder) throws {}
 }
 
-/// A list response plus the paging header that came with it.
+/// A list response plus the paging headers that came with it.
 struct Page<Element: Sendable>: Sendable {
     var items: [Element]
     var isLastPage: Bool
+    /// How many items come before this page.
+    var offset = 0
+    /// How many items there are on all pages, or nil when the server does not say.
+    var total: Int?
 }
 
 extension Page: Equatable where Element: Equatable {}

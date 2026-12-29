@@ -33,6 +33,8 @@ final class PurchaseService {
 
     /// App Store prices, or the list prices until the store answers.
     private(set) var prices: [SubscriptionPlan: String] = [.monthly: "$6.00", .yearly: "$60.00"]
+    /// The same prices as numbers, for comparing the plans.
+    private(set) var amounts: [SubscriptionPlan: Decimal] = [.monthly: 6, .yearly: 60]
 
     /// Called once the server knows about a new subscription.
     @ObservationIgnored var onSubscribed: () -> Void = {}
@@ -65,6 +67,7 @@ final class PurchaseService {
             products[product.id] = product
             if let plan = SubscriptionPlan.allCases.first(where: { $0.productID == product.id }) {
                 prices[plan] = product.displayPrice
+                amounts[plan] = product.price
             }
         }
     }

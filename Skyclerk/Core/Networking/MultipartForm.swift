@@ -29,10 +29,16 @@ struct MultipartForm: Sendable, Equatable {
         for field in fields {
             data.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(field.name)\"\r\n\r\n\(field.value)\r\n".utf8))
         }
-        data.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(file.field)\"; filename=\"\(file.name)\"\r\nContent-Type: \(file.contentType)\r\n\r\n".utf8))
+        data.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(file.field)\"; filename=\"\(Self.quoted(file.name))\"\r\nContent-Type: \(file.contentType)\r\n\r\n".utf8))
         data.append(file.data)
         data.append(Data("\r\n--\(boundary)--\r\n".utf8))
         return data
+    }
+
+    /// Escapes what would end the quoted file name early, the way browsers do.
+    private static func quoted(_ name: String) -> String {
+        name.replacingOccurrences(of: "\"", with: "%22").replacingOccurrences(of: "\r", with: "%0D")
+            .replacingOccurrences(of: "\n", with: "%0A")
     }
 
     /// Compares every part; written by hand because tuples are not Equatable.

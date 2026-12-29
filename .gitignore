@@ -16,3 +16,6 @@ xcuserdata/
 
 # Secrets - see Secrets.example.swift
 Secrets.swift
+
+# Agent checkouts
+.claude/worktrees/

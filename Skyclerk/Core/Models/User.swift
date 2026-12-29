@@ -7,27 +7,30 @@
 
 import Foundation
 
-/// The signed-in person and the accounts they can open.
+/// A person who can open an account. The accounts are only filled in for the signed-in user.
 struct User: Decodable, Sendable, Equatable {
     var id: Int
     var email: String
     var firstName: String
     var lastName: String
     var accounts: [Account]
+    var lastActivity: Date?
 
     enum CodingKeys: String, CodingKey {
         case id, email, accounts
         case firstName = "first_name"
         case lastName = "last_name"
+        case lastActivity = "last_activity"
     }
 
     /// Creates a user directly, for sample data and tests.
-    init(id: Int, email: String, firstName: String, lastName: String, accounts: [Account]) {
+    init(id: Int, email: String, firstName: String, lastName: String, accounts: [Account], lastActivity: Date? = nil) {
         self.id = id
         self.email = email
         self.firstName = firstName
         self.lastName = lastName
         self.accounts = accounts
+        self.lastActivity = lastActivity
     }
 
     /// Tolerates missing optional fields.
@@ -38,5 +41,6 @@ struct User: Decodable, Sendable, Equatable {
         firstName = try values.value(.firstName, default: "")
         lastName = try values.value(.lastName, default: "")
         accounts = try values.value(.accounts, default: [])
+        lastActivity = try values.setDate(.lastActivity)
     }
 }

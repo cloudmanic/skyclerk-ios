@@ -53,7 +53,7 @@ class SkyclerkUITestCase: XCTestCase {
         XCTAssertTrue(element.waitForExistence(timeout: timeout), "\(element) did not appear", file: file, line: line)
     }
 
-    /// Scrolls down until something can be tapped. The footer covers what is below it, so existing is not enough.
+    /// Scrolls down until something can be tapped. The bottom bar covers what is below it, so existing is not enough.
     @discardableResult
     func scrollTo(_ identifier: String) -> XCUIElement {
         let target = element(identifier)
@@ -67,10 +67,20 @@ class SkyclerkUITestCase: XCTestCase {
 
     /// Keeps a picture of the screen in the test results.
     func attachScreenshot(_ name: String) {
-        let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        let picture = XCTAttachment(image: upright(XCUIScreen.main.screenshot().image))
         picture.name = name
         picture.lifetime = .keepAlways
         add(picture)
+    }
+
+    /// A picture of a turned device carries its turn as a note that the attachment drops, so it is drawn upright first.
+    private func upright(_ image: UIImage) -> UIImage {
+        guard image.imageOrientation != .up else { return image }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = image.scale
+        return UIGraphicsImageRenderer(size: image.size, format: format).image { _ in
+            image.draw(in: CGRect(origin: .zero, size: image.size))
+        }
     }
 
     /// Drags from the left edge the way a person swipes back.

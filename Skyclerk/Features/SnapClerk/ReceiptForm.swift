@@ -1,25 +1,30 @@
 //
 // ReceiptForm.swift
 //
-// Created on 2026-12-23.
+// Created on 2026-12-24.
 // Copyright © 2026 Cloudmanic Labs, LLC. All rights reserved.
 //
 
 import Foundation
 
-/// What the user has filled in on Upload Receipt.
+/// What the user has filled in on the snap sheet. Only the picture or PDF is needed.
 struct ReceiptForm: Equatable {
-    var image: UploadImage?
+    var file: UploadFile?
+    /// The category's name, or empty.
     var category = ""
     var note = ""
+    /// Label names.
     var labels: [String] = []
     var coordinate: Coordinate?
 
     /// The chosen labels as the screen lists them.
     var labelText: String { labels.joined(separator: ", ") }
 
-    /// The upload, or nil without a photo, which the server would refuse.
+    /// The upload, or nil without a file, which the server would refuse.
     var upload: ReceiptUpload? {
-        image.map { ReceiptUpload(image: $0, note: note, category: category, labels: labels, coordinate: coordinate) }
+        file.map {
+            ReceiptUpload(file: $0, note: note.trimmingCharacters(in: .whitespacesAndNewlines), category: category,
+                          labels: labels, coordinate: coordinate)
+        }
     }
 }

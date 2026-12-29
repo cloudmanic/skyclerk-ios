@@ -7,7 +7,7 @@
 
 import Foundation
 
-/// Body for creating a ledger entry. Separate from LedgerEntry because the server rewrites
+/// Body for creating or updating a ledger entry. Separate from LedgerEntry because the server rewrites
 /// the contact and category it is given, so only known-good values may be sent.
 struct LedgerEntryRequest: Encodable, Sendable, Equatable {
     var accountID: Int
@@ -19,10 +19,15 @@ struct LedgerEntryRequest: Encodable, Sendable, Equatable {
     var category: Category
     var labels: [LedgerLabel]
     var files: [Attachment]
+    /// 0 creates an entry. An update has to carry the entry's id, or the server creates a second one.
+    var id = 0
+    /// The user who entered it. The server fills it in for a new entry but overwrites it on an update.
+    var addedByID = 0
 
     private enum Keys: String, CodingKey {
         case id, date, amount, note, lat, lon, contact, category, labels, files, name, email, type
         case accountID = "account_id"
+        case addedByID = "added_by_id"
         case firstName = "first_name"
         case lastName = "last_name"
     }
@@ -30,7 +35,8 @@ struct LedgerEntryRequest: Encodable, Sendable, Equatable {
     /// Writes the keys by hand; they differ from the names the models decode.
     func encode(to encoder: Encoder) throws {
         var body = encoder.container(keyedBy: Keys.self)
-        try body.encode(0, forKey: .id)
+        try body.encode(id, forKey: .id)
+        if addedByID != 0 { try body.encode(addedByID, forKey: .addedByID) }
         try body.encode(accountID, forKey: .accountID)
         try body.encode(date, forKey: .date)
         try body.encode(amount, forKey: .amount)
@@ -66,5 +72,15 @@ struct LedgerEntryRequest: Encodable, Sendable, Equatable {
             var attachment = attachments.nestedContainer(keyedBy: Keys.self)
             try attachment.encode(file.id, forKey: .id)
         }
+    }
+}
+
+extension LedgerEntryRequest {
+    /// Starts from a saved entry with nothing changed. The server replaces every field, so change only what the user
+    /// changed. An expense keeps its negative amount.
+    init(editing entry: LedgerEntry, accountID: Int) {
+        self.init(accountID: accountID, date: entry.date, amount: entry.amount, note: entry.note, coordinate: entry.coordinate,
+                  contact: entry.contact, category: entry.category, labels: entry.labels, files: entry.files,
+                  id: entry.id, addedByID: entry.addedByID)
     }
 }

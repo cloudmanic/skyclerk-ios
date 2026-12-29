@@ -15,12 +15,27 @@ protocol Tracker: Sendable {
     func track(_ event: TrackedEvent, accountID: Int?)
 }
 
-/// The events the hybrid sends, with its names.
+/// Something done to a contact, category or label.
+enum TrackedChange: String, Sendable {
+    case create, update, delete
+}
+
+/// The events, with the names the hybrid and web apps use.
 enum TrackedEvent: Sendable, Equatable {
     case register
     case ledgerCreate(EntryKind)
+    case ledgerUpdate
     case ledgerDelete
+    case contact(TrackedChange)
+    case category(TrackedChange)
+    case label(TrackedChange)
+    case fileUpload
     case receiptCreate
+    case userInvite
+    case userInviteDelete
+    case userDelete
+    case accountCreate
+    case accountClear
     case accountUpdate
     case accountDelete
     case subscribed
@@ -29,8 +44,18 @@ enum TrackedEvent: Sendable, Equatable {
         switch self {
         case .register: "register"
         case .ledgerCreate: "ledger-create"
+        case .ledgerUpdate: "ledger-update"
         case .ledgerDelete: "ledger-delete"
+        case let .contact(change): "contact-\(change.rawValue)"
+        case let .category(change): "category-\(change.rawValue)"
+        case let .label(change): "label-\(change.rawValue)"
+        case .fileUpload: "file-upload"
         case .receiptCreate: "snapclerk-create"
+        case .userInvite: "user-invite"
+        case .userInviteDelete: "user-invite-delete"
+        case .userDelete: "user-delete"
+        case .accountCreate: "account-new"
+        case .accountClear: "account-clear"
         case .accountUpdate: "account-update"
         case .accountDelete: "account-delete"
         case .subscribed: "account-apple-in-app-token"

@@ -16,11 +16,11 @@ struct AppModelTests {
     @Test func login() async throws {
         let tracker = RecordingTracker()
         let app = Make.app(Make.server(), tracker: tracker, signedIn: false)
-        #expect(app.router.root == .signedOut)
+        #expect(app.router.flow == .signedOut)
         try await app.logIn(email: "a@b.co", password: "pw")
-        #expect(app.router.root == .home && app.session.accountID == 7 && app.session.token == "new")
+        #expect(app.router.flow == .home && app.session.accountID == 7 && app.session.token == "new")
         #expect(await Make.eventually { app.ledger.hasLoaded && app.receipts.hasLoaded })
-        #expect(app.home.headerMode == .account && app.ledger.profitAndLoss.year == 2026)
+        #expect(app.router.place == .dashboard && app.ledger.profitAndLoss.year == 2026)
         #expect(tracker.events.contains("identify 3"))
     }
 
@@ -31,14 +31,14 @@ struct AppModelTests {
         }
         let app = Make.app(transport, signedIn: false)
         await #expect(throws: APIError.self) { try await app.logIn(email: "a", password: "b") }
-        #expect(!app.session.isSignedIn && app.router.root == .signedOut)
+        #expect(!app.session.isSignedIn && app.router.flow == .signedOut)
     }
 
     /// Registration uses the account the server returns.
     @Test func register() async throws {
         let app = Make.app(Make.server(), signedIn: false)
-        try await app.register(name: "Jane Doe", email: "e", password: "p", turnstileToken: "t")
-        #expect(app.session.accountID == 9 && app.router.root == .home)
+        try await app.register(firstName: "Jane", lastName: "Doe", email: "e", password: "p", turnstileToken: "t")
+        #expect(app.session.accountID == 9 && app.router.flow == .home)
     }
 
     /// The login and register screens clear a leftover session, but not the one they just started.
@@ -47,16 +47,16 @@ struct AppModelTests {
         app.session.start(token: "old", userID: 1, email: "e", accountID: 1)
         app.forgetSession()
         #expect(!app.session.isSignedIn)
-        try await app.register(name: "Jane Doe", email: "e", password: "p", turnstileToken: "t")
+        try await app.register(firstName: "Jane", lastName: "Doe", email: "e", password: "p", turnstileToken: "t")
         app.forgetSession()
-        #expect(app.session.isSignedIn && app.router.root == .home)
+        #expect(app.session.isSignedIn && app.router.flow == .home)
     }
 
     /// Logging out shows the intro; an expired session shows the login screen.
     @Test func signOut() {
         let app = Make.app(Make.server())
         app.logOut()
-        #expect(app.router.root == .signedOut && app.router.path.isEmpty && !app.session.isSignedIn)
+        #expect(app.router.flow == .signedOut && app.router.path.isEmpty && !app.session.isSignedIn)
         let other = Make.app(Make.server())
         other.sessionExpired()
         #expect(other.router.path == [.login])
@@ -66,11 +66,11 @@ struct AppModelTests {
     @Test func pingVerdicts() async {
         let app = Make.app(StubTransport(body: #"{"payment_processor":"None","status":"Expired"}"#))
         app.handle(.ok)
-        #expect(app.router.root == .home)
+        #expect(app.router.flow == .home)
         app.handle(.paymentRequired)
-        #expect(await Make.eventually { app.router.root == .paywall })
+        #expect(await Make.eventually { app.router.flow == .paywall })
         app.handle(.signedOut)
-        #expect(app.router.root == .paywall && app.session.isSignedIn)
+        #expect(app.router.flow == .paywall && app.session.isSignedIn)
     }
 
     /// Someone who pays another way could never leave the paywall, so they stay on Home.
@@ -80,26 +80,70 @@ struct AppModelTests {
         app.handle(.paymentRequired)
         #expect(await Make.eventually { !transport.requests.isEmpty })
         try? await Task.sleep(for: .milliseconds(50))
-        #expect(app.router.root == .home)
+        #expect(app.router.flow == .home)
     }
 
-    /// Saving an entry returns Home with everything reset and a toast.
+    /// Saving an entry closes the editor, clears the ledger's filter and says so.
     @Test func entryCreated() {
         let app = Make.app(Make.server())
-        app.home.tab = .search
         app.ledger.setQuery(kind: .income, search: "x")
         app.addEntry(.expense)
-        #expect(app.router.path == [.ledgerEditor(.expense)] && app.draft.kind == .expense)
-        app.ledgerEntryCreated()
-        #expect(app.router.path.isEmpty && app.ledger.kind == nil && app.ledger.search.isEmpty)
+        #expect(app.router.sheet == .entryEditor(.add(.expense)) && app.draft.kind == .expense)
+        app.entryCreated()
+        #expect(app.router.sheet == nil && app.ledger.kind == nil && app.ledger.search.isEmpty)
         #expect(app.overlays.toast?.text == "Your ledger entry has been saved.")
+    }
+
+    /// An update keeps the filter; a delete also leaves the entry's screen.
+    @Test func entryUpdatedAndDeleted() {
+        let app = Make.app(Make.server())
+        app.ledger.setQuery(kind: .income, search: "x")
+        app.router.push(.entry(id: 5), in: .ledger)
+        app.editEntry(id: 5)
+        #expect(app.router.sheet == .entryEditor(.edit(id: 5)))
+        app.entryUpdated()
+        #expect(app.router.sheet == nil && app.router.path == [.entry(id: 5)] && app.ledger.kind == .income)
+        #expect(app.overlays.toast?.text == "Your ledger entry has been updated.")
+        app.entryDeleted()
+        #expect(app.router.path.isEmpty && app.overlays.toast?.text == "Your ledger entry has been deleted.")
+    }
+
+    /// The Add key and its three choices each open their sheet.
+    @Test func addSheets() {
+        let app = Make.app(Make.server())
+        app.openAddChooser()
+        #expect(app.router.sheet == .addChooser)
+        app.snapReceipt()
+        #expect(app.router.sheet == .snapReceipt)
+        app.addEntry(.income)
+        #expect(app.router.sheet == .entryEditor(.add(.income)) && app.draft.kind == .income)
+    }
+
+    /// Sending a receipt closes the sheet and shows Snap!Clerk while it uploads.
+    @Test func submitReceipt() {
+        let app = Make.app(Make.server())
+        app.snapReceipt()
+        app.submitReceipt(ReceiptUpload(image: UploadImage(jpeg: Data()), note: "", category: "", labels: []))
+        #expect(app.router.sheet == nil && app.router.place == .snapClerk)
+        #expect(app.overlays.toast?.text == "Uploading receipt... (You can close the app)")
+    }
+
+    /// The paywall that was pushed is left by going back; the forced one by returning to the app.
+    @Test func leavePaywall() {
+        let app = Make.app(Make.server())
+        app.router.push(.paywall, in: .more)
+        app.leavePaywall()
+        #expect(app.router.flow == .home && app.router.path.isEmpty)
+        app.router.show(.paywall)
+        app.leavePaywall()
+        #expect(app.router.flow == .home)
     }
 
     /// Switching accounts never leaves the old rows behind.
     @Test func switchAccount() async {
         let transport = Make.server()
         let app = Make.app(transport)
-        await app.refreshHome()
+        await app.refresh()
         await app.switchAccount(to: 8)
         #expect(app.activeAccount?.name == "Second" && app.ledger.entries.count == 1)
         #expect(transport.requests.last { $0.url!.path().hasSuffix("/ledger") }?.url?.path() == "/api/v3/8/ledger")

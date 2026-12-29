@@ -31,4 +31,9 @@ enum ServerDate {
         let base = Date(timeIntervalSince1970: seconds).formatted(.iso8601)
         return base.dropLast() + "." + String(format: "%03d", rest) + "Z"
     }
+
+    /// Writes a calendar day, e.g. 2026-12-22, for the filters that take one.
+    static func day(from date: Date, timeZone: TimeZone = .current) -> String {
+        date.formatted(Date.ISO8601FormatStyle(timeZone: timeZone).year().month().day())
+    }
 }

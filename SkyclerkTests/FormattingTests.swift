@@ -24,6 +24,32 @@ struct FormattingTests {
         #expect(Money.plain(Decimal(string: "-45.50")!) == "-45.5")
     }
 
+    /// The account's currency and number format, with a true minus sign.
+    @Test func accountMoney() {
+        let amount = Decimal(string: "-1234.5")!
+        let us = Account(id: 1, ownerID: 1, name: "")
+        let german = Account(id: 1, ownerID: 1, name: "", locale: "de-DE", currency: "EUR")
+        let japanese = Account(id: 1, ownerID: 1, name: "", locale: "ja-JP", currency: "JPY")
+        #expect(Money.text(amount, in: us) == "\u{2212}$1,234.50")
+        #expect(Money.text(amount, in: nil) == "\u{2212}$1,234.50")
+        #expect(Money.text(-amount, in: us) == "$1,234.50")
+        #expect(Money.text(-amount, in: us, sign: .both) == "+$1,234.50")
+        #expect(Money.text(amount, in: us, sign: .none) == "$1,234.50")
+        #expect(Money.text(amount, in: us, cents: false) == "\u{2212}$1,235")
+        #expect(Money.text(amount, in: german) == "\u{2212}1.234,50\u{A0}€")
+        #expect(Money.text(1200, in: japanese).filter(\.isNumber) == "1200")
+        #expect(Money.text(0, in: us, sign: .both) == "$0.00")
+        #expect(Money.text(Decimal(string: "-0.004")!, in: us) == "$0.00")
+        #expect(Money.symbol(in: us) == "$" && Money.symbol(in: german) == "€")
+    }
+
+    /// A day in the calendar of the phone, not in UTC.
+    @Test func serverDay() {
+        let date = Date(timeIntervalSince1970: 1_772_683_200) // 2026-03-05 04:00 UTC
+        #expect(ServerDate.day(from: date, timeZone: TimeZone(identifier: "UTC")!) == "2026-03-05")
+        #expect(ServerDate.day(from: date, timeZone: TimeZone(identifier: "America/Los_Angeles")!) == "2026-03-04")
+    }
+
     /// Typed amounts, including other countries' decimal keys and nonsense.
     @Test func parsing() {
         #expect(Money.parse("12.34", locale: us) == Decimal(string: "12.34"))

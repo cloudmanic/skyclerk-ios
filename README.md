@@ -1,6 +1,6 @@
 # Skyclerk iOS
 
-Native SwiftUI iOS app for [Skyclerk](https://skyclerk.com), a simple bookkeeping platform. It replaces the Ionic app and looks and works the same.
+Native SwiftUI app for [Skyclerk](https://skyclerk.com), a simple bookkeeping platform. It runs on iPhone, iPad and foldables, in light and dark.
 
 ## Requirements
 
@@ -32,7 +32,7 @@ To work in Xcode, run `make open`. The project is generated from `project.yml`; 
 | `make uitest` | UI tests |
 | `make typecheck` | Fast check without a full build |
 | `make logs` | Stream the app's logs |
-| `make screenshot SHOT=file.png` | Save the simulator's screen |
+| `scripts/shot.sh phone file.png` | Launch on sample data and save a picture (`phone`, `duo`, `pad`) |
 | `make clean` | Remove build output |
 
 Choose another simulator with `SIMULATOR=<name>` or `SIMULATOR_ID=<UDID>`.
@@ -43,8 +43,7 @@ Choose another simulator with `SIMULATOR=<name>` or `SIMULATOR_ID=<UDID>`.
 
 ## More
 
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the app is built and how to work on it
-- [docs/REBUILD-NOTES.md](docs/REBUILD-NOTES.md): every intentional difference from the Ionic app
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the app is built, its components, and how to work on it
 
 ## License
 

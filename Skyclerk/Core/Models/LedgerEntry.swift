@@ -19,6 +19,8 @@ struct LedgerEntry: Decodable, Sendable, Equatable, Identifiable {
     var category: Category
     var labels: [LedgerLabel]
     var files: [Attachment]
+    /// The user who entered it. An update has to send it back or the server forgets it.
+    var addedByID: Int
 
     var isExpense: Bool { amount < 0 }
 
@@ -30,12 +32,13 @@ struct LedgerEntry: Decodable, Sendable, Equatable, Identifiable {
     enum CodingKeys: String, CodingKey {
         case id, date, amount, note, contact, category, labels, files
         case latitude = "lat"
+        case addedByID = "added_by_id"
         case longitude = "lon"
     }
 
     /// Creates an entry directly, for sample data and tests.
     init(id: Int, date: Date, amount: Decimal, note: String = "", latitude: Double = 0, longitude: Double = 0,
-         contact: Contact, category: Category, labels: [LedgerLabel] = [], files: [Attachment] = []) {
+         contact: Contact, category: Category, labels: [LedgerLabel] = [], files: [Attachment] = [], addedByID: Int = 0) {
         self.id = id
         self.date = date
         self.amount = amount
@@ -46,6 +49,7 @@ struct LedgerEntry: Decodable, Sendable, Equatable, Identifiable {
         self.category = category
         self.labels = labels
         self.files = files
+        self.addedByID = addedByID
     }
 
     /// Tolerates missing fields; the server sends null for empty labels and files.
@@ -61,5 +65,6 @@ struct LedgerEntry: Decodable, Sendable, Equatable, Identifiable {
         category = try values.value(.category, default: Category(id: 0, name: "", kind: amount < 0 ? .expense : .income))
         labels = try values.value(.labels, default: [])
         files = try values.value(.files, default: [])
+        addedByID = try values.value(.addedByID, default: 0)
     }
 }

@@ -64,7 +64,7 @@ private struct PhotoSourceModifier: ViewModifier {
 }
 
 /// The system camera.
-private struct CameraView: UIViewControllerRepresentable {
+struct CameraView: UIViewControllerRepresentable {
     /// Gets nil when the user cancels.
     var onFinish: (UIImage?) -> Void
 

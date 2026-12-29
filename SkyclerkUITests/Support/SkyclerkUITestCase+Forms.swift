@@ -21,11 +21,11 @@ extension SkyclerkUITestCase {
         return user
     }
 
-    /// Opens the Settings tab.
-    func openSettings() {
-        waitFor(element("tab-Settings"), timeout: 20)
-        element("tab-Settings").tap()
-        waitFor(element("User Profile"))
+    /// Opens the More place, from the bottom bar or the sidebar.
+    func openMore() {
+        waitFor(element("tab-more"), timeout: 20)
+        element("tab-more").tap()
+        waitFor(element("logout"))
     }
 
     /// Types into a field, first removing what is there. iOS decides where a tap puts the cursor, often at the end of
@@ -70,7 +70,7 @@ extension SkyclerkUITestCase {
         typePassword(text, into: field)
     }
 
-    /// Scrolls up until something is clear of the footer, which rides on top of the keyboard and would take the tap.
+    /// Scrolls up until something is clear of the bottom keys, which ride on top of the keyboard and would take the tap.
     func revealAboveFooter(_ target: XCUIElement) {
         waitFor(target)
         for _ in 0..<6 where target.frame.maxY > element("back").frame.minY - 8 {
@@ -104,6 +104,17 @@ extension SkyclerkUITestCase {
         if let screenshot { settleAndShoot(screenshot) }
         app.buttons[button].tap()
         XCTAssertTrue(app.staticTexts[title].waitForNonExistence(timeout: 5), "\(title) did not close", file: file, line: line)
+    }
+
+    /// Taps something until what it should open is there. A sheet slides when the simulator puts its keyboard
+    /// away, and a tap aimed at where a button was then misses it.
+    func tap(_ target: XCUIElement, toOpen result: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        waitFor(target, file: file, line: line)
+        for _ in 0..<3 where !result.exists {
+            target.tap()
+            if result.waitForExistence(timeout: 3) { break }
+        }
+        waitFor(result, file: file, line: line)
     }
 
     /// Takes a picture once animations are over.

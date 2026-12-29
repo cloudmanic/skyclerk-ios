@@ -39,6 +39,16 @@ struct APIClientTests {
         #expect(page.isLastPage == isLast)
     }
 
+    /// The numbers behind "Viewing 26-50 of 60". A search without results still reports the count of everything.
+    @Test func pagingNumbers() async throws {
+        let headers = ["X-Last-Page": "false", "X-Offset": "25", "X-Limit": "25", "X-No-Limit-Count": "60"]
+        let page = try await client(body: "[{\"id\":1}]", headers: headers).sendPage(.receipts(page: 2, accountID: 1))
+        #expect(page.offset == 25 && page.total == 60)
+        let none = try await client(body: "[]", headers: ["X-Offset": "0", "X-No-Limit-Count": "60"]).sendPage(.receipts(page: 1, accountID: 1))
+        #expect(none.total == 0)
+        #expect(try await client(body: "[]").sendPage(.receipts(page: 1, accountID: 1)).total == nil)
+    }
+
     /// `{"error": …}`.
     @Test func plainError() async throws {
         #expect(try await failure(status: 400, body: #"{"error":"Nope."}"#).userMessage == "Nope.")

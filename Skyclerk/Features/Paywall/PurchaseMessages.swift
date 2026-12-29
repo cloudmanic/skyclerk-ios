@@ -22,4 +22,10 @@ extension Error {
             userMessage
         }
     }
+
+    /// Whether the user closed one of the App Store's own dialogs, which needs no message.
+    var isPurchaseCancelled: Bool {
+        if case StoreKitError.userCancelled = self as any Error { return true }
+        return false
+    }
 }

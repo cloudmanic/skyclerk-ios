@@ -29,6 +29,11 @@ struct Account: Codable, Sendable, Equatable, Identifiable {
         self.currency = currency
     }
 
+    /// Whether the name, owner, currency and locale agree, which is all a save can change.
+    func hasSameSettings(as other: Account) -> Bool {
+        (name, ownerID, currency, locale) == (other.name, other.ownerID, other.currency, other.locale)
+    }
+
     /// Tolerates missing optional fields.
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)

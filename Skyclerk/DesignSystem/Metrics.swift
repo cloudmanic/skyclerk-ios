@@ -1,42 +1,51 @@
 //
 // Metrics.swift
 //
-// Created on 2026-12-22.
+// Created on 2026-12-23.
 // Copyright © 2026 Cloudmanic Labs, LLC. All rights reserved.
 //
 
-import SwiftUI
+import CoreGraphics
 
-/// Measurements that repeat, taken from the running hybrid at 402 x 874 points.
+/// The sizes the look is built from. Use these instead of loose numbers so every screen is drawn alike.
 enum Metrics {
-    static let pagePadding: CGFloat = 16
-    static let cardPadding: CGFloat = 16
-    static let cardRadius: CGFloat = 10
-    static let fieldRadius: CGFloat = 5
-    static let fieldHeight: CGFloat = 36
-    static let dateFieldHeight: CGFloat = 42
-    static let footerHeight: CGFloat = 56
-    static let hairline: CGFloat = 1
-}
-
-/// The hybrid's animation curves.
-enum IonicMotion {
-    static let page = Animation.timingCurve(0.36, 0.66, 0.04, 1, duration: 0.5)
-    static let dialog = Animation.easeInOut(duration: 0.2)
-    static let picker = Animation.timingCurve(0.36, 0.66, 0.04, 1, duration: 0.4)
-    static let toastIn = Animation.timingCurve(0.155, 1.105, 0.295, 1.12, duration: 0.4)
-    static let toastOut = Animation.timingCurve(0.36, 0.66, 0.04, 1, duration: 0.3)
-}
-
-extension View {
-    /// The dark line under light text on dark bars.
-    func darkTextShadow() -> some View { shadow(color: .black.opacity(0.45), radius: 0, y: 1) }
-
-    /// The light line under dark text on light rows.
-    func lightTextShadow() -> some View { shadow(color: .white.opacity(0.4), radius: 0, y: 1) }
-
-    /// The hybrid's font sizes do not follow the system text size, and neither do its layouts.
-    func ionicFont(_ size: CGFloat, _ weight: Font.Weight = .regular, tight: Bool = false) -> some View {
-        font(.system(size: size, weight: weight)).tracking(tight ? -0.03 * size : 0)
+    /// Line weights.
+    enum Border {
+        /// The thin rule between rows.
+        static let rule: CGFloat = 1
+        /// The firm rule that opens a list.
+        static let rule2: CGFloat = 1.5
+        /// The outline of a plain button and of a dashed chip.
+        static let button: CGFloat = 1.5
     }
+
+    /// Corner radii. The look is square: only avatars and the paper of sheets are rounded.
+    enum Radius {
+        static let avatar: CGFloat = 9
+        static let sheet: CGFloat = 22
+    }
+
+    /// Steps of the spacing rhythm.
+    enum Space {
+        static let xs: CGFloat = 4
+        static let s: CGFloat = 8
+        static let m: CGFloat = 12
+        static let l: CGFloat = 16
+        static let xl: CGFloat = 24
+    }
+
+    /// The gap between content and the screen's edge.
+    static let gutter: CGFloat = 24
+    /// The gap between two sections of a page.
+    static let sectionGap: CGFloat = 26
+    /// The smallest side of anything that can be tapped.
+    static let minTap: CGFloat = 44
+    /// The flat part of the bottom bar, without the home indicator's room.
+    static let barHeight: CGFloat = 56
+    /// How far the Add dot stands above the bottom bar.
+    static let addKeyRise: CGFloat = 18
+    /// The sidebar on wide windows.
+    static let sidebarWidth: CGFloat = 232
+    /// The width of the italic label in front of a value.
+    static let labelWidth: CGFloat = 96
 }
