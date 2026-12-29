@@ -49,6 +49,11 @@ final class OverlayCenter {
                              isDestructive: isDestructive)) != nil
     }
 
+    /// Asks before a form that was filled in is closed without saving.
+    func confirmLeaving() async -> Bool {
+        await confirm("Leave without saving?", "What you filled in will be lost.", cancel: "Keep editing", confirm: "Leave", isDestructive: true)
+    }
+
     /// Asks for text. Returns the fields' texts in order.
     func prompt(_ title: String, message: String? = nil, fields: [AlertField], cancel: String = "Cancel", confirm: String) async -> [String]? {
         let model = AlertModel(title: title, message: message, buttons: [cancel, confirm], cancelIndex: 0, fields: fields)

@@ -77,6 +77,18 @@ targets:
         UIRequiresFullScreen: false
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
+        # The long press on the app's icon. The first one sits closest to the icon. The types are QuickAction's raw values.
+        UIApplicationShortcutItems:
+          - UIApplicationShortcutItemType: snap-receipt
+            UIApplicationShortcutItemTitle: Snap!Clerk
+            UIApplicationShortcutItemSubtitle: Snap a receipt
+            UIApplicationShortcutItemIconSymbolName: camera.fill
+          - UIApplicationShortcutItemType: add-expense
+            UIApplicationShortcutItemTitle: Add Expense
+            UIApplicationShortcutItemIconSymbolName: minus
+          - UIApplicationShortcutItemType: add-income
+            UIApplicationShortcutItemTitle: Add Income
+            UIApplicationShortcutItemIconSymbolName: plus
         NSCameraUsageDescription: Skyclerk uses the camera to take pictures of your receipts and add them to your ledger.
         NSPhotoLibraryUsageDescription: Skyclerk uses your photos so you can add a picture of a receipt to your ledger.
         NSPhotoLibraryAddUsageDescription: Skyclerk saves the receipts you photograph to your photo library so you keep a copy.

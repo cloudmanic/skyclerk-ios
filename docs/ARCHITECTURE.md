@@ -68,7 +68,8 @@ app.router.dismissSheet()
 Routes: `reports`, `incomeStatement`, `activity`, `entry(id:)`, `receipt(id:)`, `profile`, `password`, `accountSettings`, `users`, `contacts`, `contact(id:)`, `newContact`, `categoriesAndLabels`, `billing`, `support`, `paywall`, `login`, `register`, `forgotPassword`. Sheets: `addChooser`, `entryEditor(.add(kind))`, `entryEditor(.edit(id:))`, `ledgerFilter`, `snapReceipt`.
 
 **Add a route:** a case in `Route` (`App/Router.swift`), its place in `Route.place` if it is not under More, its screen in `Route.screen` (`Features/Shell/Screens.swift`), and a name in `LaunchTarget` (`App/LaunchTarget.swift`) with a line in `ShellTests`.
-**Add a sheet:** a case in `Sheet`, its screen in `Sheet.screen`, its height in `SheetHost` (`Features/Shell/HomeShell.swift`), a name in `LaunchTarget`.
+**Add a sheet:** a case in `Sheet`, its screen in `Sheet.screen`, its height in `SheetHost` (`Features/Shell/HomeShell.swift`), a name in `LaunchTarget`. A form sets `app.sheetHasChanges` while it holds something unsaved, and back to false in `onDisappear`.
+**Add a choice to the icon's menu** (long press on the Home Screen): an item under `UIApplicationShortcutItems` in `project.yml`, a case in `QuickAction` with the same type, and what it opens in `AppModel+QuickActions.swift`.
 
 Sheets are drawn by the app, not the system, so overlays always sit above them. A sheet's content is a normal `Screen`. Only one sheet is open at a time: a sheet that needs a second screen shows it in place of its own content, with `.step { showsStep = false }` to give it a Back key.
 
@@ -249,6 +250,7 @@ Call these instead of reloading or navigating by hand.
 | `showLedger(_:)` | Opens the Ledger with a filter, such as one label |
 | `entryCreated()`, `entryUpdated()`, `entryDeleted()` | Close the editor or leave the entry, reload, toast |
 | `submitReceipt(_:)` | Closes the sheet, opens Snap!Clerk, toast, uploads in the background |
+| `perform(_:)` | Carries out a choice from the icon's menu: asks before unsaved work is lost, asks which account when there are several, then opens the form |
 | `pickAccount()`, `switchAccount(to:)`, `accountRenamed(_:)`, `accountClosed(left:)` | Account changes. Offer the switcher only when `hasSeveralAccounts` |
 | `subscriptionUpdated()`, `leavePaywall()` | Back from either paywall. Offer leaving only when `Billing.isTrial` |
 
@@ -314,6 +316,7 @@ Debug builds read these from the environment; Release builds ignore them (`App/L
 | `SKYCLERK_EMAIL`, `SKYCLERK_PASSWORD` | Signs in at launch |
 | `SKYCLERK_RESET=1` | Forgets the saved session |
 | `SKYCLERK_DEMO_BILLING=Expired/None` | Subscription status and payment processor of the sample account |
+| `SKYCLERK_DEMO_ACCOUNTS=1` | A sample user with one account instead of two |
 | `SKYCLERK_DEMO_BOOKS=empty/hard` | Other sample books: an account without entries (a first run), or a year with a loss, a huge amount, very long names and euros |
 | `SKYCLERK_DEMO_HOLD=GET /oauth/me` | Makes the sample server answer this request only after ten seconds |
 | `SKYCLERK_SHOW_LINKS=1` | Shows the address of an outside page instead of opening it |
@@ -329,5 +332,7 @@ Unit tests use `Make.app(StubTransport…)`. UI tests subclass `SkyclerkUITestCa
 Identifiers the shell provides: `tab-dashboard`, `tab-ledger`, `tab-add`, `tab-snapClerk`, `tab-more`, `add-income`, `add-expense`, `snap-receipt`, `back`, `close`, `screen-title`, `logout`, `toast`, `loading`, `dialog`, `dialog-title`, `dialog-message`, `dialog-button-0…`, `picker`, `picker-confirm`, `picker-cancel`, `picker-add`, `date-picker`, `date-confirm`, `load-more`, `account-switcher`. A `NavRow`'s identifier is its title.
 
 The local server is in `tools/local-backend`: `./start.sh` runs it and `./reset.sh` gives it fresh sample data (see its README). `make uitest SERVER=local` signs in as its seeded user `tester@example.com`; tests that write make their own users, and only on this Mac. The billing tests set a user's subscription with `tools/local-backend/set-billing.sh`.
+
+The icon's menu also has to work while the app is not running. iOS then starts it without a test's variables, so that test skips itself unless the simulator was booted with them: `SIMCTL_CHILD_SKYCLERK_DEMO=1 xcrun simctl boot <UDID>`.
 
 The purchase test skips itself on the run that first installs the app on a simulator, because iOS then still answers from the real App Store. Run `make test` again to include it.

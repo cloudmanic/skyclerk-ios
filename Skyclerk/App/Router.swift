@@ -150,6 +150,9 @@ final class Router {
         if flow == .signedOut { signedOutPath = [] } else { paths[place] = [] }
     }
 
+    /// Takes every place back to its first screen.
+    func popAllToRoot() { paths = [:] }
+
     /// Shows a sheet. A second one takes the first one's place.
     func present(_ sheet: Sheet) {
         Motion.animate(Motion.sheet) { self.sheet = sheet }

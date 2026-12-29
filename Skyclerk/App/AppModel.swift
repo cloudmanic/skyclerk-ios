@@ -28,11 +28,15 @@ final class AppModel {
     private(set) var draft = EntryDraft(kind: .income)
     /// While another account's data loads, empty lists do not mean there is nothing. Only `switchAccount` writes it.
     var isSwitchingAccount = false
+    /// Whether the form in the open sheet holds something that is not saved. The form keeps this up to date.
+    var sheetHasChanges = false
     /// Goes up whenever the books on screen may differ from the server's: an entry, contact, category or label changed,
     /// or another account was opened. Screens reload with `.task(id: app.booksVersion)`.
     private(set) var booksVersion = 0
 
     @ObservationIgnored let ping: PingMonitor
+    /// The quick action being carried out. Only `perform` writes it.
+    @ObservationIgnored var quickAction: Task<Void, Never>?
 
     /// Wires everything together. See AppModel+Live for the real and sample-data versions.
     init(transport: any HTTPTransport, tokens: any TokenStore, defaults: UserDefaults, tracker: any Tracker,

@@ -34,6 +34,8 @@ struct SnapReceiptScreen: View {
             }
         }
         .receiptSource($source, onPick: take(from:_:))
+        .onChange(of: form.file != nil, initial: true) { app.sheetHasChanges = $1 }
+        .onDisappear { app.sheetHasChanges = false }
         .task { form.coordinate = await app.location.current() }
         .task { categories = (try? await app.api.categories(.expense)) ?? [] }
         .task { labels = (try? await app.api.labels()) ?? [] }

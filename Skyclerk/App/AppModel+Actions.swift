@@ -11,14 +11,20 @@ import Foundation
 extension AppModel {
     /// Loads the user, then the total, ledger and receipts of the active account.
     func refresh() async {
-        guard let token = session.token else { return }
-        let accountID = session.accountID
+        guard session.token != nil, (try? await loadUser()) == true else { return }
+        await reloadLists()
+    }
+
+    /// Loads the user and makes sure one of their accounts is open. False when the answer came too late to use.
+    func loadUser() async throws -> Bool {
+        let token = session.token, accountID = session.accountID
+        let user = try await api.me()
         // An answer that was asked for before the user signed out or opened another account describes the past.
         // Using it could drop an account that was just added and open the first one instead.
-        guard let user = try? await api.me(), session.token == token, session.accountID == accountID else { return }
+        guard session.token == token, session.accountID == accountID else { return false }
         setUser(user)
         if activeAccount == nil, let first = user.accounts.first { session.select(accountID: first.id) }
-        await reloadLists()
+        return true
     }
 
     /// Loads the total, ledger and receipts again from page one. Pull to refresh uses this.
@@ -82,14 +88,19 @@ extension AppModel {
 
     /// Offers the user's accounts and switches to the chosen one. Does nothing with a single account.
     func pickAccount() async {
-        guard hasSeveralAccounts else { return }
-        let options = accounts.map { PickerOption(value: $0.id, label: $0.name) }
-        guard let id = await overlays.pickOne("Your accounts", options: options, selected: session.accountID) else { return }
+        guard hasSeveralAccounts, let id = await askForAccount("Your accounts") else { return }
         await switchAccount(to: id)
     }
 
-    /// Shows another account's books. The ledger's filter and search stay in effect.
-    func switchAccount(to id: Int) async {
+    /// Offers the user's accounts. Nil when they back out.
+    func askForAccount(_ title: String) async -> Int? {
+        let options = accounts.map { PickerOption(value: $0.id, label: $0.name) }
+        return await overlays.pickOne(title, options: options, selected: session.accountID)
+    }
+
+    /// Shows another account's books. The ledger's filter and search stay in effect. `onOpen` runs once the account is
+    /// the active one, while its books still load.
+    func switchAccount(to id: Int, onOpen: () -> Void = {}) async {
         guard id != session.accountID else { return await reloadLists() }
         session.select(accountID: id)
         // One account's rows must never sit under another's name, even if the reload fails.
@@ -98,6 +109,7 @@ extension AppModel {
         isSwitchingAccount = true
         defer { isSwitchingAccount = false }
         booksChanged()
+        onOpen()
         await reloadLists()
     }
 

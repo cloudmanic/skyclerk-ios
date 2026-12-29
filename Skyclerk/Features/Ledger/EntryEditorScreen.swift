@@ -52,6 +52,8 @@ struct EntryEditorScreen: View {
             }
         }
         .motion(Motion.quick, value: step)
+        .onChange(of: draft?.hasChanges ?? false, initial: true) { app.sheetHasChanges = $1 }
+        .onDisappear { app.sheetHasChanges = false }
         .task { await prepare() }
     }
 
@@ -85,8 +87,7 @@ struct EntryEditorScreen: View {
     private func leave() {
         Task {
             if let draft, draft.hasChanges {
-                guard await app.overlays.confirm("Leave without saving?", "What you filled in will be lost.", cancel: "Keep editing",
-                                                 confirm: "Leave", isDestructive: true) else { return }
+                guard await app.overlays.confirmLeaving() else { return }
                 draft.files.cancel()
             }
             close()

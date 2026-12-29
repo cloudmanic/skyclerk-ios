@@ -10,6 +10,7 @@ import SwiftUI
 /// The app's entry point.
 @main
 struct SkyclerkApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var app = AppModel.forLaunch()
 
     var body: some Scene {

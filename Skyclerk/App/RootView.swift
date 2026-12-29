@@ -11,6 +11,7 @@ import SwiftUI
 /// and passes app-wide events on.
 struct RootView: View {
     @Environment(AppModel.self) private var app
+    @Environment(SceneDelegate.self) private var scene: SceneDelegate?
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -35,6 +36,9 @@ struct RootView: View {
             case .background: app.enteredBackground()
             default: break
             }
+        }
+        .onChange(of: scene?.quickAction, initial: true) {
+            if let action = scene?.takeQuickAction() { app.perform(action) }
         }
         .task {
             await signInFromLaunchOptions()
