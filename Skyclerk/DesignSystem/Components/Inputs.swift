@@ -391,6 +391,8 @@ struct PickerRow: View {
                         .type(hasValue ? Typography.field : Typography.bodyStrong)
                         .foregroundStyle(hasValue ? Theme.ink : Theme.pen)
                         .lineLimit(1)
+                        // A year cut off a date makes it useless, so a narrow column shrinks the value first.
+                        .minimumScaleFactor(0.8)
                     Spacer(minLength: 0)
                     Image(systemName: icon).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.ink2)
                 }

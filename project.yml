@@ -77,10 +77,10 @@ targets:
         UIRequiresFullScreen: false
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
-        NSCameraUsageDescription: To Take Photos and Video
-        NSPhotoLibraryUsageDescription: To Pick Photos from Library
-        NSPhotoLibraryAddUsageDescription: Store camera photos to camera
-        NSLocationWhenInUseUsageDescription: Allow Geolocation?
+        NSCameraUsageDescription: Skyclerk uses the camera to take pictures of your receipts and add them to your ledger.
+        NSPhotoLibraryUsageDescription: Skyclerk uses your photos so you can add a picture of a receipt to your ledger.
+        NSPhotoLibraryAddUsageDescription: Skyclerk saves the receipts you photograph to your photo library so you keep a copy.
+        NSLocationWhenInUseUsageDescription: Skyclerk saves where you are with a new entry or receipt so you can see the place on a map later.
         ITSAppUsesNonExemptEncryption: false
 
   SkyclerkTests:

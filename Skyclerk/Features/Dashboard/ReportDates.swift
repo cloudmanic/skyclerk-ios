@@ -76,6 +76,16 @@ struct ReportPresetRow: View {
     @Environment(\.surface) private var surface
 
     var body: some View {
+        // The hero beside the page is narrow on an open Duo, where the wide row would cut off the years.
+        ViewThatFits(in: .horizontal) {
+            words(inset: 15)
+            words(inset: 9)
+        }
+        .motion(Motion.quick, value: range)
+    }
+
+    /// The row of words, with this much room on both sides of each.
+    private func words(inset: CGFloat) -> some View {
         HStack(spacing: 2) {
             ForEach(ReportPreset.allCases) { preset in
                 let isOn = preset.range() == range
@@ -88,7 +98,7 @@ struct ReportPresetRow: View {
                         .foregroundStyle(surface.ink)
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
-                        .padding(.horizontal, 15)
+                        .padding(.horizontal, inset)
                         .frame(minHeight: 32)
                         .looped(isOn)
                         .frame(minHeight: Metrics.minTap)
@@ -101,8 +111,7 @@ struct ReportPresetRow: View {
             }
         }
         // The first word starts at the text edge, not its padding.
-        .padding(.leading, -15)
-        .motion(Motion.quick, value: range)
+        .padding(.leading, -inset)
     }
 }
 
