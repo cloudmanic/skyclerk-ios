@@ -13,7 +13,7 @@ extension DemoAccount {
     /// Cents as an amount that is written without binary rounding.
     static func amount(_ cents: Int) -> NSDecimalNumber { NSDecimalNumber(decimal: Decimal(cents) / 100) }
 
-    var json: [String: Any] { ["id": id, "owner_id": owner, "name": name, "locale": locale, "currency": currency] }
+    var json: [String: Any] { ["id": id, "owner_id": owner, "name": name, "locale": locale, "currency": currency, "starred": isStarred] }
 
     /// A person as a user.
     static func json(user person: DemoPerson) -> [String: Any] {

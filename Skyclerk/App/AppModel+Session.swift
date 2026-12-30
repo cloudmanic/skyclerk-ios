@@ -16,7 +16,7 @@ extension AppModel {
         session.start(token: login.accessToken, userID: login.userID, email: email, accountID: nil)
         do {
             let user = try await api.me()
-            guard let first = user.accounts.first else { throw APIError.noActiveAccount }
+            guard let first = user.accounts.starredFirst.first else { throw APIError.noActiveAccount }
             session.select(accountID: first.id)
             setUser(user)
         } catch {
@@ -105,6 +105,7 @@ extension AppModel {
     /// Drops the user and all loaded data.
     private func clearSessionState() {
         setUser(nil)
+        starChanges = StarChanges()
         clearStores()
     }
 

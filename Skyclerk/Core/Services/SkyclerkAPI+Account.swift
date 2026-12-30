@@ -86,6 +86,14 @@ extension SkyclerkAPI {
         return account
     }
 
+    /// Turns an account's star on or off and returns the account as the server now has it. Anyone who can open the
+    /// account may do this. Screens call `AppModel.toggleStar(accountID:)`, which also changes the lists.
+    func starAccount(id: Int, isStarred: Bool) async throws -> Account {
+        let account = try await client.send(.starAccount(isStarred, accountID: id))
+        track(.accountStar(accountID: id, isStarred: isStarred))
+        return account
+    }
+
     /// Deletes everything in the active account and puts the default categories back. Only the owner may do this.
     func clearAccount() async throws {
         _ = try await client.send(.clearAccount(accountID: accountID()))

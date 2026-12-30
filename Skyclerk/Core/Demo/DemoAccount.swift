@@ -112,6 +112,7 @@ struct DemoAccount: Sendable {
     var owner = 1
     var locale = "en-US"
     var currency = "USD"
+    var isStarred = false
     var people = [DemoData.owner]
     var invites: [DemoPerson] = []
     var contacts: [DemoContact] = []

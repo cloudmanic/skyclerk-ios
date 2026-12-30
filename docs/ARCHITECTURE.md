@@ -214,7 +214,7 @@ catch { await app.overlays.message("Oops!", error.userMessage) }
 ## Shared data and actions
 
 - `app.session`: token, user id, `accountID`, email. Only `AppModel` writes it.
-- `app.user`, `app.accounts`, `app.activeAccount`, `app.hasSeveralAccounts`, `app.isSwitchingAccount`.
+- `app.user`, `app.accounts` (the starred ones first, then by name; use it for every list of accounts), `app.activeAccount`, `app.hasSeveralAccounts`, `app.isSwitchingAccount`.
 - `app.ledger`: `entries`, `filter`, `totals` (income, expense, profit for the filter), `summary` (categories, labels and years with counts), `totalCount`, `profitAndLoss` (this year), `hasLoaded`, `isLoading`, `errorMessage`, `canLoadMore`, `loadMore()`. Change the filter with `await app.ledger.apply { $0.year = 2026 }`; it holds `kind`, `search`, `category`, `labels` and `year`.
 - `app.receipts`: `receipts`, `usage`, `hasLoaded`, `errorMessage`, `canLoadMore`, `loadMore()`.
 - `app.draft`: the entry being added; `app.addEntry(_:)` starts a fresh one.
@@ -226,7 +226,7 @@ Everything else a screen loads itself, into its own `@State`, from `app.api` (`C
 | Area | Calls |
 |---|---|
 | Sign-up | `forgotPassword(email:)`, `contactSupport(…)`; registering goes through `app.register(firstName:lastName:email:password:company:turnstileToken:)` |
-| Account | `account()`, `updateAccount { $0.currency = "EUR" }`, `createAccount(name:)`, `clearAccount()`, `deleteAccount()` (returns the accounts left; hand them to `app.accountClosed(left:)`), `billing()`, `billingHistory()` |
+| Account | `account()`, `updateAccount { $0.currency = "EUR" }`, `createAccount(name:)`, `starAccount(id:isStarred:)` (screens call `app.toggleStar(accountID:)`), `clearAccount()`, `deleteAccount()` (returns the accounts left; hand them to `app.accountClosed(left:)`), `billing()`, `billingHistory()` |
 | People | `users()`, `invites()`, `inviteUser(…)`, `removeUser(id:)`, `removeInvite(id:)`, `updateProfile(…)`, `changePassword(…)` |
 | Ledger | `ledgerEntry(id:)`, `createLedgerEntry(_:)`, `updateLedgerEntry(_:)` (build the request with `LedgerEntryRequest(editing:accountID:)`, then load the entry again for working file links), `deleteLedgerEntry(id:)`, `deleteLedgerEntries(ids:)`, `ledgerHistory(id:)` |
 | Lists | `contacts(search:page:limit:)`, `contact(id:)`, `createContact`, `updateContact`, `deleteContact(id:)`, `categories()`, `categories(_ kind:)`, `createCategory(name:kind:)`, `renameCategory(_:to:)`, `deleteCategory(id:)`, `labels()`, `createLabel(name:)`, `renameLabel(_:to:)`, `deleteLabel(id:)` |
@@ -252,6 +252,7 @@ Call these instead of reloading or navigating by hand.
 | `submitReceipt(_:)` | Closes the sheet, opens Snap!Clerk, toast, uploads in the background |
 | `perform(_:)` | Carries out a choice from the icon's menu: asks before unsaved work is lost, asks which account when there are several, then opens the form |
 | `pickAccount()`, `switchAccount(to:)`, `accountRenamed(_:)`, `accountClosed(left:)` | Account changes. Offer the switcher only when `hasSeveralAccounts` |
+| `toggleStar(accountID:)` | Turns an account's star on or off: the lists change at once, and go back with a message when the server refuses |
 | `subscriptionUpdated()`, `leavePaywall()` | Back from either paywall. Offer leaving only when `Billing.isTrial` |
 
 Closing an account opens another of the user's accounts when one is left, and signs out otherwise. The ping runs every 10 seconds while the app is active and is the only thing that signs a user out or forces the paywall, and it forces the paywall only on accounts without a payment processor.
@@ -317,6 +318,7 @@ Debug builds read these from the environment; Release builds ignore them (`App/L
 | `SKYCLERK_RESET=1` | Forgets the saved session |
 | `SKYCLERK_DEMO_BILLING=Expired/None` | Subscription status and payment processor of the sample account |
 | `SKYCLERK_DEMO_ACCOUNTS=1` | A sample user with one account instead of two |
+| `SKYCLERK_DEMO_STARS=2` | The ids of the sample accounts that start with a star, such as `1,2` |
 | `SKYCLERK_DEMO_BOOKS=empty/hard` | Other sample books: an account without entries (a first run), or a year with a loss, a huge amount, very long names and euros |
 | `SKYCLERK_DEMO_HOLD=GET /oauth/me` | Makes the sample server answer this request only after ten seconds |
 | `SKYCLERK_SHOW_LINKS=1` | Shows the address of an outside page instead of opening it |

@@ -24,6 +24,8 @@ enum LaunchOptions {
     static var demoBilling: String? { value("SKYCLERK_DEMO_BILLING") }
     /// With sample data: how many of the two accounts the user has, e.g. 1 to see the app without an account switcher.
     static var demoAccounts: Int? { value("SKYCLERK_DEMO_ACCOUNTS").flatMap(Int.init) }
+    /// With sample data: the ids of the accounts that start with a star, e.g. "2" or "1,2".
+    static var demoStars: [Int] { (value("SKYCLERK_DEMO_STARS") ?? "").split(separator: ",").compactMap { Int($0) } }
     /// With sample data: other books than the usual year. "empty" is an account without entries, to see a first run;
     /// "hard" is a year with a loss, a huge amount, very long names and euros, to see what a layout does under strain.
     static var demoBooks: String? { value("SKYCLERK_DEMO_BOOKS") }

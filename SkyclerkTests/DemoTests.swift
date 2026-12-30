@@ -66,6 +66,13 @@ struct DemoTests {
         #expect(try await api.labels().contains { $0.count == 0 })
     }
 
+    /// A star is kept with its account.
+    @Test func stars() async throws {
+        #expect(try await api.starAccount(id: 2, isStarred: true).isStarred)
+        #expect(try await api.me().accounts.map(\.isStarred) == [false, true])
+        #expect(try await !api.starAccount(id: 2, isStarred: false).isStarred)
+    }
+
     /// Entries can be created, changed and deleted, and the log follows.
     @Test func entryChanges() async throws {
         let saved = try await api.createLedgerEntry(LedgerEntryRequest(
