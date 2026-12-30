@@ -179,6 +179,40 @@ struct RowAction: View {
     }
 }
 
+/// The star at the end of a row that decides whether the row is listed first: yellow when it is on, an outline when not.
+struct StarKey: View {
+    var name: String
+    var isOn: Bool
+    var action: () async -> Void
+
+    /// Creates the star. The name is that of the row, for VoiceOver.
+    init(_ name: String, isOn: Bool, action: @escaping () async -> Void) {
+        self.name = name
+        self.isOn = isOn
+        self.action = action
+    }
+
+    var body: some View {
+        Button {
+            Haptics.select()
+            Task { await action() }
+        } label: {
+            ZStack {
+                if isOn { Image(systemName: "star.fill").foregroundStyle(Theme.sun) }
+                Image(systemName: "star").foregroundStyle(isOn ? Theme.ink : Theme.ink2)
+            }
+            .font(.system(size: 19, weight: .semibold))
+            // As high as the row, so a tap just above or below the star does not land on the row.
+            .frame(width: Metrics.minTap, alignment: .trailing)
+            .frame(minHeight: Metrics.minTap, maxHeight: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressDimStyle())
+        .accessibilityLabel(isOn ? "Remove the star from \(name)" : "Star \(name)")
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
 /// The last row of a group: the yellow dot that means Add everywhere, and what it adds.
 struct AddRow: View {
     var title: String

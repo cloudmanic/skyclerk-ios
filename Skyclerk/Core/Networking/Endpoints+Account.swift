@@ -22,6 +22,11 @@ extension Endpoint where Response == Account {
     static func createAccount(name: String, accountID: Int) -> Endpoint {
         Endpoint(method: .post, path: "/api/v3/\(accountID)/account/new", body: .json(["name": name]))
     }
+
+    /// Turns an account's star on or off. The account in the path is the one to star, and need not be the open one.
+    static func starAccount(_ isStarred: Bool, accountID: Int) -> Endpoint {
+        Endpoint(method: .put, path: "/api/v3/\(accountID)/account/star", body: .json(["starred": isStarred]))
+    }
 }
 
 extension Endpoint where Response == [Account] {

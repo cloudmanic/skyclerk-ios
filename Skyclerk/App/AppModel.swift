@@ -37,6 +37,8 @@ final class AppModel {
     @ObservationIgnored let ping: PingMonitor
     /// The quick action being carried out. Only `perform` writes it.
     @ObservationIgnored var quickAction: Task<Void, Never>?
+    /// The stars that are on their way to the server.
+    @ObservationIgnored var starChanges = StarChanges()
 
     /// Wires everything together. See AppModel+Live for the real and sample-data versions.
     init(transport: any HTTPTransport, tokens: any TokenStore, defaults: UserDefaults, tracker: any Tracker,
@@ -52,11 +54,12 @@ final class AppModel {
         purchases.onSubscribed = { [weak self] in self?.subscriptionUpdated() }
     }
 
-    var accounts: [Account] { user?.accounts ?? [] }
-    var hasSeveralAccounts: Bool { accounts.count > 1 }
+    /// The user's accounts in the order every list shows them. The first one is opened when none was chosen.
+    var accounts: [Account] { user?.accounts.starredFirst ?? [] }
+    var hasSeveralAccounts: Bool { (user?.accounts.count ?? 0) > 1 }
 
     /// The account whose books are on screen.
-    var activeAccount: Account? { accounts.first { $0.id == session.accountID } }
+    var activeAccount: Account? { user?.accounts.first { $0.id == session.accountID } }
 
     /// Opens the three ways to add.
     func openAddChooser() { router.present(.addChooser) }

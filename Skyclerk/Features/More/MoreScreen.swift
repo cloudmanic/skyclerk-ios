@@ -22,7 +22,7 @@ struct MoreScreen: View {
             if app.user == nil, didFail {
                 ErrorState("We could not load your account. Please check your connection and try again.") { Task { await load() } }
             }
-            if app.hasSeveralAccounts { MoreAccounts(openID: app.session.accountID) }
+            if app.hasSeveralAccounts { MoreAccounts(accounts: app.accounts, openID: app.session.accountID) }
             Columns {
                 VStack(spacing: Metrics.sectionGap) {
                     you
@@ -138,27 +138,48 @@ private struct MorePerson: View {
     }
 }
 
-/// The user's accounts, the open one highlighted and ticked. A tap anywhere on another one opens it.
+/// The user's accounts, the open one highlighted and ticked. A tap on another one opens it, and the star at its end
+/// moves it to the list of starred accounts above the others.
 private struct MoreAccounts: View {
-    /// The open account. The screen hands it in, because this list can miss a change made while another screen
-    /// covers it, and would then keep the tick on the old account.
+    /// The accounts in order, and the open one. The screen hands them in, because this list can miss a change made
+    /// while another screen covers it, and would then keep the tick on the old account.
+    var accounts: [Account]
     var openID: Int?
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        RowGroup("Your accounts") {
-            ForEach(app.accounts) { account in
-                let isOpen = account.id == openID
-                let role = account.ownerID == app.user?.id ? "Owner" : "Member"
-                Button { Task { await open(account) } } label: { row(account.name, role: role, isOpen: isOpen) }
-                    .buttonStyle(RowButtonStyle())
-                    .accessibilityLabel(isOpen ? "\(account.name), \(role), Open now" : "\(account.name), \(role)")
-                    .accessibilityHint(isOpen ? "" : "Switches to this account")
-                    .accessibilityAddTraits(isOpen ? .isSelected : [])
-                    .accessibilityIdentifier("account-\(account.id)")
-            }
-            if app.isAccountOwner { AddRow("Add account") { await app.addAccount() } }
+        let starred = accounts.filter(\.isStarred), others = accounts.filter { !$0.isStarred }
+        VStack(spacing: Metrics.sectionGap) {
+            if !starred.isEmpty { group("Starred accounts", starred, isLast: others.isEmpty) }
+            if !others.isEmpty { group(starred.isEmpty ? "Your accounts" : "Other accounts", others, isLast: true) }
         }
+    }
+
+    /// Some of the accounts under a heading. The last list also holds the way to add one.
+    private func group(_ title: String, _ accounts: [Account], isLast: Bool) -> some View {
+        RowGroup(title) {
+            ForEach(accounts) { account in
+                HStack(spacing: 0) {
+                    opener(account)
+                    StarKey(account.name, isOn: account.isStarred) { await app.toggleStar(accountID: account.id) }
+                        .accessibilityIdentifier("star-\(account.id)")
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            if isLast, app.isAccountOwner { AddRow("Add account") { await app.addAccount() } }
+        }
+    }
+
+    /// The part of a row that opens its account.
+    private func opener(_ account: Account) -> some View {
+        let isOpen = account.id == openID
+        let role = account.ownerID == app.user?.id ? "Owner" : "Member"
+        return Button { Task { await open(account) } } label: { row(account.name, role: role, isOpen: isOpen) }
+            .buttonStyle(RowButtonStyle())
+            .accessibilityLabel(isOpen ? "\(account.name), \(role), Open now" : "\(account.name), \(role)")
+            .accessibilityHint(isOpen ? "" : "Switches to this account")
+            .accessibilityAddTraits(isOpen ? .isSelected : [])
+            .accessibilityIdentifier("account-\(account.id)")
     }
 
     /// One account with the user's part in it, and at the end either the tick or the word that says a tap switches.

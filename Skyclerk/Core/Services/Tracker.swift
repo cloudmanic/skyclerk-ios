@@ -38,6 +38,7 @@ enum TrackedEvent: Sendable, Equatable {
     case accountClear
     case accountUpdate
     case accountDelete
+    case accountStar(accountID: Int, isStarred: Bool)
     case subscribed
 
     var name: String {
@@ -58,6 +59,7 @@ enum TrackedEvent: Sendable, Equatable {
         case .accountClear: "account-clear"
         case .accountUpdate: "account-update"
         case .accountDelete: "account-delete"
+        case .accountStar: "account-star"
         case .subscribed: "account-apple-in-app-token"
         }
     }
@@ -65,6 +67,10 @@ enum TrackedEvent: Sendable, Equatable {
     var properties: [String: String] {
         var values = ["app": "mobile"]
         if case let .ledgerCreate(kind) = self { values["ledgerEntryType"] = kind.rawValue }
+        if case let .accountStar(accountID, isStarred) = self {
+            values["starredAccountId"] = String(accountID)
+            values["starred"] = String(isStarred)
+        }
         return values
     }
 }

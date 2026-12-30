@@ -158,6 +158,10 @@ struct DemoServer: Sendable {
         case (_, "new"):
             accounts.append(DemoAccount(id: (accounts.map(\.id).max() ?? 0) + 1, name: call.text("name")))
             return Answer(accounts[accounts.count - 1].json)
+        case ("PUT", "star"):
+            guard let isStarred = call.json["starred"] as? Bool else { return .refuse(fields: ["starred": "The starred field must be true or false."]) }
+            accounts[index].isStarred = isStarred
+            return Answer(accounts[index].json)
         case (_, "clear"):
             accounts[index].clear()
             return .done

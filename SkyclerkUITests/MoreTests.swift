@@ -33,6 +33,68 @@ final class MoreTests: SkyclerkUITestCase {
         waitForToast("Side Project is open.")
     }
 
+    /// A star moves an account to a list of its own above the others and back, and never opens it.
+    func testStarAccounts() throws {
+        guard !usesServer else { throw XCTSkip("The sample user has two accounts.") }
+        try launch(signedIn: true)
+        openMore()
+        waitFor(app.staticTexts["Your accounts"])
+        XCTAssertFalse(app.staticTexts["Starred accounts"].exists)
+        XCTAssertEqual(element("star-2").label, "Star Side Project")
+        XCTAssertFalse(element("star-2").isSelected)
+        settleAndShoot("stars-none")
+
+        element("star-2").tap()
+        waitFor(app.staticTexts["Starred accounts"])
+        waitFor(app.staticTexts["Other accounts"])
+        XCTAssertFalse(app.staticTexts["Your accounts"].exists)
+        XCTAssertEqual(element("star-2").label, "Remove the star from Side Project")
+        XCTAssertTrue(element("star-2").isSelected)
+        XCTAssertLessThan(element("account-2").frame.maxY, element("account-1").frame.minY)
+        XCTAssertGreaterThan(element("Add account").frame.minY, element("account-1").frame.minY)
+        XCTAssertTrue(element("account-1").label.contains("Open now"), "A star must not open the account")
+        settleAndShoot("stars-one")
+
+        element("star-1").tap()
+        XCTAssertTrue(app.staticTexts["Other accounts"].waitForNonExistence(timeout: 5))
+        XCTAssertLessThan(element("account-1").frame.maxY, element("account-2").frame.minY)
+        XCTAssertGreaterThan(element("Add account").frame.minY, element("account-2").frame.minY)
+        settleAndShoot("stars-all")
+
+        element("star-1").tap()
+        waitFor(app.staticTexts["Other accounts"])
+        element("star-2").tap()
+        waitFor(app.staticTexts["Your accounts"])
+        element("account-2").tap()
+        waitForToast("Side Project is open.")
+    }
+
+    /// With one account there is no list of accounts, so there is nothing to star.
+    func testNoStarWithOneAccount() throws {
+        guard !usesServer else { throw XCTSkip("The number of accounts comes from the sample data.") }
+        try launch(signedIn: true, extra: ["SKYCLERK_DEMO_ACCOUNTS": "1"])
+        openMore()
+        XCTAssertFalse(element("star-1").exists)
+        XCTAssertFalse(app.staticTexts["Your accounts"].exists)
+    }
+
+    /// The switcher in the sidebar and the icon's question list the starred accounts first.
+    func testStarredAccountLeadsTheSwitcher() throws {
+        guard UIDevice.current.userInterfaceIdiom == .pad, !usesServer else { throw XCTSkip("Needs an iPad and sample data.") }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        for look in ["light", "dark"] {
+            try launch(signedIn: true, extra: ["SKYCLERK_DEMO_STARS": "2", "SKYCLERK_LOOK": look])
+            openMore()
+            settleAndShoot("stars-wide-\(look)")
+            element("account-switcher").tap()
+            waitFor(element("picker"))
+            let starred = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Side Project' AND label CONTAINS 'Starred'")).firstMatch
+            waitFor(starred)
+            settleAndShoot("stars-switcher-\(look)")
+        }
+    }
+
     /// The name is required, and what was saved is shown on More and known to the server.
     func testProfile() async throws {
         let user = try await launchAsNewUser()

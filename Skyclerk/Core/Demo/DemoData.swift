@@ -18,7 +18,10 @@ enum DemoData {
         switch LaunchOptions.demoBooks {
         case "empty": return [DemoAccount(id: 1, name: "Juniper Studio")]
         case "hard": return [hardYear()]
-        default: return Array([studio(), sideProject()].prefix(max(1, LaunchOptions.demoAccounts ?? 2)))
+        default:
+            var accounts = Array([studio(), sideProject()].prefix(max(1, LaunchOptions.demoAccounts ?? 2)))
+            for index in accounts.indices { accounts[index].isStarred = LaunchOptions.demoStars.contains(accounts[index].id) }
+            return accounts
         }
     }
 

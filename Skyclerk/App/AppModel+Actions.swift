@@ -17,13 +17,14 @@ extension AppModel {
 
     /// Loads the user and makes sure one of their accounts is open. False when the answer came too late to use.
     func loadUser() async throws -> Bool {
-        let token = session.token, accountID = session.accountID
-        let user = try await api.me()
+        let token = session.token, accountID = session.accountID, finishedStars = starChanges.finished
+        var user = try await api.me()
         // An answer that was asked for before the user signed out or opened another account describes the past.
         // Using it could drop an account that was just added and open the first one instead.
         guard session.token == token, session.accountID == accountID else { return false }
+        keepNewerStars(in: &user, since: finishedStars)
         setUser(user)
-        if activeAccount == nil, let first = user.accounts.first { session.select(accountID: first.id) }
+        if activeAccount == nil, let first = accounts.first { session.select(accountID: first.id) }
         return true
     }
 
@@ -94,7 +95,7 @@ extension AppModel {
 
     /// Offers the user's accounts. Nil when they back out.
     func askForAccount(_ title: String) async -> Int? {
-        let options = accounts.map { PickerOption(value: $0.id, label: $0.name) }
+        let options = accounts.map { PickerOption(value: $0.id, label: $0.name, detail: $0.isStarred ? "Starred" : nil) }
         return await overlays.pickOne(title, options: options, selected: session.accountID)
     }
 
@@ -115,7 +116,7 @@ extension AppModel {
 
     /// Continues after the active account was closed: opens one of the accounts that are left, or signs out when none is.
     func accountClosed(left: [Account]) async {
-        guard let next = left.first else { return logOut() }
+        guard let next = left.starredFirst.first else { return logOut() }
         router.popToRoot()
         await switchAccount(to: next.id)
         await refresh()

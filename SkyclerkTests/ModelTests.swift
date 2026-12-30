@@ -23,6 +23,13 @@ struct ModelTests {
         #expect(user.accounts[0].ownerID == 3)
     }
 
+    /// The star is read, and a server that does not know stars means no star.
+    @Test func accountStar() throws {
+        #expect(try decode(Account.self, #"{"id":7,"owner_id":3,"name":"First","starred":true}"#).isStarred)
+        #expect(try !decode(Account.self, #"{"id":7,"owner_id":3,"name":"First","starred":false}"#).isStarred)
+        #expect(try !decode(Account.self, #"{"id":7,"owner_id":3,"name":"First"}"#).isStarred)
+    }
+
     /// Every part of an entry is read, and the stored category type "1" means expense.
     @Test func ledgerEntry() throws {
         let entry = try decode(LedgerEntry.self, Fixtures.ledger)
