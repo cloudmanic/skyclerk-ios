@@ -65,11 +65,18 @@ struct PlaceStack: View {
                 // Room for the bar has to be made in here, because a NavigationStack does not pass outer padding on.
                 .safeAreaPadding(.bottom, showsBottomBar ? Metrics.barHeight : 0)
                 .environment(\.screenContext, .root)
+                .environment(\.switchAccount, switchAccount)
                 .shellChrome()
                 .navigationDestination(for: Route.self) { route in
                     route.screen.pushed(back: app.router.back)
                 }
         }
+    }
+
+    /// What a tap on the business name does. Nothing with a single account.
+    private var switchAccount: SwitchAccountAction? {
+        guard app.hasSeveralAccounts else { return nil }
+        return SwitchAccountAction { [app] in Task { await app.pickAccount() } }
     }
 }
 
