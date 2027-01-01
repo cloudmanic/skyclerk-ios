@@ -49,6 +49,7 @@ struct PaywallScreen: View {
             .disabled(isBusy)
             .accessibilityIdentifier("subscribe")
         }
+        .environment(\.switchAccount, app.hasSeveralAccounts ? SwitchAccountAction { Task { await switchAccount() } } : nil)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("paywall")
         .task { await app.purchases.loadProducts() }

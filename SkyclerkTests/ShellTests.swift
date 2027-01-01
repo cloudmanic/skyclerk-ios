@@ -49,6 +49,19 @@ struct ShellTests {
         #expect(router.path.isEmpty)
     }
 
+    /// Entries and receipts close with whatever is on top of them, in every place. Lists and reports stay.
+    @Test func popAccountItems() {
+        let router = Router(flow: .home)
+        router.push(.activity)
+        router.push(.entry(id: 3))
+        router.push(.reports)
+        router.push(.receipt(id: 5), in: .snapClerk)
+        router.push(.contacts, in: .more)
+        router.popAccountItems()
+        #expect(router.path(for: .dashboard) == [.activity] && router.path(for: .snapClerk).isEmpty)
+        #expect(router.place == .more && router.path == [.contacts])
+    }
+
     /// One sheet at a time, and a change of flow closes it.
     @Test func sheets() {
         let router = Router(flow: .home)

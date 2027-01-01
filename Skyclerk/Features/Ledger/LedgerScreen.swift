@@ -135,6 +135,7 @@ private struct LedgerList: View {
                 sentSearch = text
             }
             .onChange(of: ledger.entries) { _, entries in selection?.keep(only: entries) }
+            .onChange(of: app.session.accountID) { endSelecting() }
         }
     }
 

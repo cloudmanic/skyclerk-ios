@@ -29,8 +29,41 @@ final class MoreTests: SkyclerkUITestCase {
         guard !usesServer else { throw XCTSkip("The sample user has two accounts.") }
         try launch(signedIn: true)
         openMore()
-        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'account-' AND NOT (label CONTAINS 'Open now')")).firstMatch.tap()
+        element("account-2").tap()
         waitForToast("Side Project is open.")
+    }
+
+    /// The business name at the top left of every place opens the switcher, and a pick there opens the other books.
+    func testSwitchAccountFromTheName() throws {
+        guard !usesServer else { throw XCTSkip("The sample user has two accounts.") }
+        try launch(signedIn: true)
+        for place in ["tab-ledger", "tab-snapClerk", "tab-more", "tab-dashboard"] {
+            element(place).tap()
+            tap(element("account-switcher"), toOpen: element("picker"))
+            XCTAssertTrue(app.staticTexts["Your accounts"].exists)
+            settleAndShoot("switcher-\(place)")
+            element("picker-cancel").tap()
+            XCTAssertTrue(element("picker").waitForNonExistence(timeout: 5))
+        }
+        XCTAssertEqual(element("account-switcher").label, "Account: Juniper Studio")
+        element("account-switcher").tap()
+        waitFor(element("picker"))
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Side Project'")).firstMatch.tap()
+        waitFor(app.buttons.matching(NSPredicate(format: "label == 'Account: Side Project'")).firstMatch)
+        settleAndShoot("switcher-switched")
+    }
+
+    /// Another account has other entries, so a switch ends the ticking of rows.
+    func testSwitchAccountEndsSelecting() throws {
+        guard !usesServer else { throw XCTSkip("The sample user has two accounts.") }
+        try launch(signedIn: true, extra: ["SKYCLERK_SCREEN": "ledger"])
+        tap(element("ledger-select"), toOpen: element("ledger-select-cancel"))
+        element("account-switcher").tap()
+        waitFor(element("picker"))
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Side Project'")).firstMatch.tap()
+        waitFor(app.buttons.matching(NSPredicate(format: "label == 'Account: Side Project'")).firstMatch)
+        XCTAssertTrue(element("ledger-select-cancel").waitForNonExistence(timeout: 5))
+        settleAndShoot("switcher-ledger")
     }
 
     /// A star moves an account to a list of its own above the others and back, and never opens it.
@@ -76,6 +109,8 @@ final class MoreTests: SkyclerkUITestCase {
         openMore()
         XCTAssertFalse(element("star-1").exists)
         XCTAssertFalse(app.staticTexts["Your accounts"].exists)
+        XCTAssertFalse(element("account-switcher").exists)
+        waitFor(element("account-name"))
     }
 
     /// The switcher in the sidebar and the icon's question list the starred accounts first.

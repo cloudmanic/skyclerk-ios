@@ -139,12 +139,14 @@ struct AppModelTests {
         #expect(app.router.flow == .home)
     }
 
-    /// Switching accounts never leaves the old rows behind.
+    /// Switching accounts never leaves the old rows or an open entry behind.
     @Test func switchAccount() async {
         let transport = Make.server()
         let app = Make.app(transport)
         await app.refresh()
+        app.router.push(.entry(id: 1), in: .ledger)
         await app.switchAccount(to: 8)
+        #expect(app.router.path(for: .ledger).isEmpty)
         #expect(app.activeAccount?.name == "Second" && app.ledger.entries.count == 1)
         #expect(transport.requests.last { $0.url!.path().hasSuffix("/ledger") }?.url?.path() == "/api/v3/8/ledger")
     }

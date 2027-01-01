@@ -104,6 +104,7 @@ extension AppModel {
     func switchAccount(to id: Int, onOpen: () -> Void = {}) async {
         guard id != session.accountID else { return await reloadLists() }
         session.select(accountID: id)
+        router.popAccountItems()
         // One account's rows must never sit under another's name, even if the reload fails.
         ledger.clearRows()
         receipts.reset()

@@ -30,7 +30,7 @@ enum HeroPlacement: Sendable {
 /// The frame every screen stands in: a dark hero with the headline, a page that scrolls and never grows past a
 /// reading width, and a row of buttons at the bottom that stays above the bottom bar and the keyboard.
 ///
-/// A pushed screen gets a Back link at the top left of its hero and a sheet a Close link.
+/// A first screen has the business name at the top left of its hero, a pushed screen a Back link and a sheet a Close link.
 struct Screen<HeroContent: View, Content: View, Bottom: View>: View {
     /// The screen's plain name. VoiceOver and the tests read it; the eye reads `headline`.
     var title: String
@@ -183,10 +183,7 @@ struct Screen<HeroContent: View, Content: View, Bottom: View>: View {
             switch context {
             case .root:
                 // The sidebar already names the business on a wide window.
-                if !layout.usesSidebar {
-                    Text(account?.name ?? "Skyclerk").type(Typography.business).foregroundStyle(tone.ink).lineLimit(1)
-                        .accessibilityIdentifier("business-name")
-                }
+                if !layout.usesSidebar { BusinessName(name: account?.name ?? "Skyclerk") }
             case .pushed:
                 LeaveLink(title: "Back", icon: "chevron.left", identifier: "back")
             case .sheet:
@@ -273,6 +270,37 @@ extension Screen where HeroContent == EmptyView, Bottom == EmptyView {
 extension Surface {
     /// The colour of a hero in this tone.
     var heroFill: Color { self == .sun ? Theme.sun : self == .hero ? Theme.hero : Theme.paper }
+}
+
+/// The business name at the top left of a first screen. With several accounts it is a button that opens the switcher.
+private struct BusinessName: View {
+    var name: String
+
+    @Environment(\.switchAccount) private var switchAccount
+    @Environment(\.surface) private var surface
+
+    var body: some View {
+        if let switchAccount {
+            Button { switchAccount() } label: {
+                HStack(spacing: 8) {
+                    label
+                    Image(systemName: "chevron.up.chevron.down").font(.system(size: 12, weight: .bold)).foregroundStyle(surface.ink)
+                }
+                .frame(minWidth: Metrics.minTap, minHeight: Metrics.minTap, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(PressDimStyle())
+            .accessibilityLabel("Account: \(name)")
+            .accessibilityHint("Switches account")
+            .accessibilityIdentifier("account-switcher")
+        } else {
+            label.accessibilityIdentifier("account-name")
+        }
+    }
+
+    private var label: some View {
+        Text(name).type(Typography.business).foregroundStyle(surface.ink).lineLimit(1)
+    }
 }
 
 /// The link at the top left of a hero that leaves the screen: Back on a pushed screen, Cancel or Close in a sheet.

@@ -48,6 +48,7 @@ struct ContactsScreen: View {
 - `placement: .side` stands the hero in a column on the left on medium and wide windows, where it stays while the page scrolls.
 - `width`: `.form` (560), `.regular` (760), `.wide` (1120, for `Columns`).
 - `scrolls: false` when the content scrolls itself. `hidesHeadline: true` when the hero brings its own headline, as the Dashboard does. `showsKeys: false` hides the bottom buttons while they have nothing to do.
+- **The business name is at the top left of a place's first screen.** With several accounts it is a button that opens the switcher (identifier `account-switcher`), otherwise plain text (`account-name`). On a wide window the sidebar has it instead. The shell provides it as `\.switchAccount`.
 - **Back is a link at the top left of the hero.** A pushed screen gets Back (identifier `back`) and a sheet gets Cancel or Close (identifier `close`) without any code. The swipe from the left edge works too. Never add another back control.
 - The bottom bar shows on a place's first screen only. Buttons in `bottom:` there are kept clear of the raised Add dot.
 - Signed-out screens use `AuthLayout("Sign in", headline: "Welcome back.") { fields } bottom: { buttons }`.
@@ -251,7 +252,7 @@ Call these instead of reloading or navigating by hand.
 | `entryCreated()`, `entryUpdated()`, `entryDeleted()` | Close the editor or leave the entry, reload, toast |
 | `submitReceipt(_:)` | Closes the sheet, opens Snap!Clerk, toast, uploads in the background |
 | `perform(_:)` | Carries out a choice from the icon's menu: asks before unsaved work is lost, asks which account when there are several, then opens the form |
-| `pickAccount()`, `switchAccount(to:)`, `accountRenamed(_:)`, `accountClosed(left:)` | Account changes. Offer the switcher only when `hasSeveralAccounts` |
+| `pickAccount()`, `switchAccount(to:)`, `accountRenamed(_:)`, `accountClosed(left:)` | Account changes. Offer the switcher only when `hasSeveralAccounts`. A switch closes the entries and receipts that are open |
 | `toggleStar(accountID:)` | Turns an account's star on or off: the lists change at once, and go back with a message when the server refuses |
 | `subscriptionUpdated()`, `leavePaywall()` | Back from either paywall. Offer leaving only when `Billing.isTrial` |
 
@@ -277,7 +278,6 @@ Don't:
 - No cards, rounded boxes, shadows, gradients or blurs.
 - No hex colours, `.font(.system(…))` for text or magic paddings in a screen.
 - Nothing hidden behind a long press, double tap or swipe alone.
-- No account switcher in a screen header. It lives in More and in the sidebar, and only with several accounts.
 - No second highlighted figure on a screen, and no handwriting for anything the user must read to use the app.
 
 ## Build, run, test
@@ -331,7 +331,7 @@ Debug builds read these from the environment; Release builds ignore them (`App/L
 
 Unit tests use `Make.app(StubTransport…)`. UI tests subclass `SkyclerkUITestCase`: `try launch(signedIn: true)`, `element("identifier")`, `scrollTo(_:)`, `attachScreenshot("Name")`. They run on sample data unless `SERVER` is given; then `launch(signedIn: true)` needs the email and password above.
 
-Identifiers the shell provides: `tab-dashboard`, `tab-ledger`, `tab-add`, `tab-snapClerk`, `tab-more`, `add-income`, `add-expense`, `snap-receipt`, `back`, `close`, `screen-title`, `logout`, `toast`, `loading`, `dialog`, `dialog-title`, `dialog-message`, `dialog-button-0…`, `picker`, `picker-confirm`, `picker-cancel`, `picker-add`, `date-picker`, `date-confirm`, `load-more`, `account-switcher`. A `NavRow`'s identifier is its title.
+Identifiers the shell provides: `tab-dashboard`, `tab-ledger`, `tab-add`, `tab-snapClerk`, `tab-more`, `add-income`, `add-expense`, `snap-receipt`, `back`, `close`, `screen-title`, `logout`, `toast`, `loading`, `dialog`, `dialog-title`, `dialog-message`, `dialog-button-0…`, `picker`, `picker-confirm`, `picker-cancel`, `picker-add`, `date-picker`, `date-confirm`, `load-more`, `account-switcher`, `account-name`. A `NavRow`'s identifier is its title.
 
 The local server is in `tools/local-backend`: `./start.sh` runs it and `./reset.sh` gives it fresh sample data (see its README). `make uitest SERVER=local` signs in as its seeded user `tester@example.com`; tests that write make their own users, and only on this Mac. The billing tests set a user's subscription with `tools/local-backend/set-billing.sh`.
 

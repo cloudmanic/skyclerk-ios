@@ -45,6 +45,15 @@ final class PaywallTests: SkyclerkUITestCase {
         waitFor(element("intro-login"))
     }
 
+    /// Someone with another account can open that one from the name at the top of the paywall.
+    func testSwitchAccountFromTheName() throws {
+        try launchSample(["SKYCLERK_DEMO_BILLING": "Expired/None"])
+        waitFor(element("subscribe"), timeout: 25)
+        tap(element("account-switcher"), toOpen: element("picker"))
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Side Project'")).firstMatch.tap()
+        waitFor(app.buttons.matching(NSPredicate(format: "label == 'Account: Side Project'")).firstMatch)
+    }
+
     /// An account that pays on the website is never sent to the App Store.
     func testPaidOnWebsite() throws {
         try launchSample(["SKYCLERK_DEMO_BILLING": "Delinquent/Stripe"])

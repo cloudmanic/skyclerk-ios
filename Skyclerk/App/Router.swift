@@ -73,6 +73,14 @@ enum Route: Hashable, Sendable {
         }
     }
 
+    /// Whether the route shows one entry or receipt, which exists in one account only.
+    var isAccountItem: Bool {
+        switch self {
+        case .entry, .receipt: true
+        default: false
+        }
+    }
+
     /// Whether the route belongs to the signed-out flow.
     var isSignedOut: Bool { [.login, .register, .forgotPassword].contains(self) }
 }
@@ -148,6 +156,12 @@ final class Router {
     /// Goes back to the first screen of the current place or flow.
     func popToRoot() {
         if flow == .signedOut { signedOutPath = [] } else { paths[place] = [] }
+    }
+
+    /// Closes the entries and receipts that are open in any place, with everything on top of them. Another account does
+    /// not have them, while a list or a report just loads again.
+    func popAccountItems() {
+        paths = paths.mapValues { path in Array(path.prefix { !$0.isAccountItem }) }
     }
 
     /// Takes every place back to its first screen.

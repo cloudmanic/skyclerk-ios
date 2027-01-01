@@ -51,6 +51,14 @@ struct LeaveAction: Sendable {
     @MainActor func callAsFunction() { run() }
 }
 
+/// What a tap on the business name of a first screen does. The shell provides it.
+struct SwitchAccountAction: Sendable {
+    var run: @MainActor @Sendable () -> Void
+
+    /// Offers the user's accounts.
+    @MainActor func callAsFunction() { run() }
+}
+
 /// How much room a pane beside a list takes, and the way to change that. The screen that hosts the pane provides it.
 struct PaneSize: Sendable {
     /// Whether the pane covers the list.
@@ -65,6 +73,8 @@ extension EnvironmentValues {
     @Entry var screenContext = ScreenContext.root
     /// Leaves the screen below.
     @Entry var leaveScreen = LeaveAction {}
+    /// Offers the user's accounts. Nil when there is no other account to switch to.
+    @Entry var switchAccount: SwitchAccountAction?
     /// The size of the pane below, when it can grow over its list.
     @Entry var paneSize: PaneSize?
     /// The account whose currency and number format amounts are written in.
